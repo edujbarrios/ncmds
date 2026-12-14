@@ -2,7 +2,7 @@
   "name": "ncmds",
   "version": "5.0.0",
   "description": "No Code Markdown Documentation Sites",
-  "main": "dist/src/server.js",
+  "main": "dist/src/app.js",
   "directories": {
     "doc": "docs"
   },
@@ -13,15 +13,21 @@
     "test": "npm run build:server && node --test tests/*.test.cjs",
     "predev": "npm run build:frontend",
     "build:server": "tsc",
-    "build:frontend": "tsc -p tsconfig.frontend.json",
-    "prestart": "npm run build:frontend"
+    "build:frontend": "tsc -p tsconfig.frontend.json && node scripts/copy-highlight.cjs",
+    "prestart": "npm run build:frontend",
+    "prepare": "npm run build"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/edujbarrios/ncmds.git"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "markdown",
+    "documentation",
+    "documentation-site",
+    "vercel"
+  ],
+  "author": "Eduardo J. Barrios",
   "license": "MIT",
   "type": "commonjs",
   "bugs": {
@@ -35,7 +41,9 @@
     "js-yaml": "^4.1.1",
     "markdown-it": "^14.1.1",
     "markdown-it-anchor": "^9.2.0",
-    "nunjucks": "^3.2.4"
+    "nunjucks": "^3.2.4",
+    "highlight.js": "11.11.1",
+    "fflate": "0.8.2"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
@@ -47,5 +55,17 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "bin": {
+    "ncmds": "bin/ncmds.cjs"
+  },
+  "files": [
+    "bin/",
+    "dist/src/",
+    "templates/",
+    "static/",
+    "config/config.yaml",
+    "LICENSE",
+    "README.md"
+  ]
 }

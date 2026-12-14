@@ -4,7 +4,6 @@
     <meta name="description" content="{{ config.description }}">
     <meta name="author" content="{{ config.author }}">
     <title>{{ title }}</title>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="stylesheet" href="/static/default_theme/base.css">
     <link rel="stylesheet" href="/static/default_theme/header.css">
     <link rel="stylesheet" href="/static/default_theme/hero.css">
@@ -17,8 +16,8 @@
     <link rel="stylesheet" href="/static/default_theme/responsive.css">
     <link rel="stylesheet" href="/static/default_theme/utilities.css">
     <link rel="stylesheet" href="/static/ai_chat.css">
-    <link rel="stylesheet" id="hljs-theme-dark" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/{{ config.highlighting.cdn_version }}/styles/{{ config.highlighting.theme_dark }}.min.css">
-    <link rel="stylesheet" id="hljs-theme-light" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/{{ config.highlighting.cdn_version }}/styles/{{ config.highlighting.theme_light }}.min.css" disabled>
+    <link rel="stylesheet" id="hljs-theme-dark" href="/static/vendor/highlight/{{ config.highlighting.theme_dark }}.min.css">
+    <link rel="stylesheet" id="hljs-theme-light" href="/static/vendor/highlight/{{ config.highlighting.theme_light }}.min.css" disabled>
     <style>
         :root {
             /* Dark theme (default) */

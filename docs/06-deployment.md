@@ -2,60 +2,40 @@
 tags:
   - deployment
   - hosting
-  - production
 ---
 
-# Deployment Guide
+# Deploy your own NCMDS site
 
-NCMDS now runs on a **TypeScript + Node.js** runtime.
+NCMDS is a reusable Node.js documentation engine. You do not need to fork the engine repository.
 
-## Local
+## Create a site
 
 ```bash
+npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+cd my-docs
 npm install
 npm run dev
 ```
 
-Default URL: `http://localhost:5000`
+Open http://localhost:5000. Edit the Markdown files in docs/ and config/config.yaml. Put site-owned static files in public/ (served under /static/). The engine is installed as a dependency; commit package-lock.json to pin it.
 
-## Vercel (Recommended)
+## Vercel
 
-This repository includes a ready-to-use `vercel.json` pointing all routes to `api/index.ts` with static file passthrough for `/static/*`.
+1. Create a GitHub repository for your generated project and push it, including package-lock.json.
+2. Import your repository in Vercel. Select the Other framework preset.
+3. Keep the provided vercel.json and default install command. The build command is npm run build.
+4. Deploy. The API function loads your own documents and config, and the build copies engine assets into ncmds-runtime/ (a generated directory, not committed).
 
-### Steps
+Local development listens on 127.0.0.1. Vercel invokes the Express app directly and does not use this listener.
 
-1. Push your repository to GitHub.
-2. Import it in Vercel.
-3. Deploy (no extra build config required).
-4. Add environment variables if using AI chat:
-   - `LLM7_API_KEY`
+AI chat is off in new sites. If enabled, set LLM7_API_KEY in the Vercel project environment, not in Git.
 
-## Runtime files
-
-- `api/index.ts`: Serverless entrypoint for Vercel
-- `src/app.ts`: Main Express app and routes
-- `src/server.ts`: Local server bootstrap
-- `vercel.json`: Vercel routing and function settings
-
-## Production build
+## Other Node.js hosts
 
 ```bash
-npm install
+npm ci
 npm run build
 npm start
 ```
 
-## API routes
-
-- `GET /api/search`
-- `POST /api/ai-chat`
-- `GET /api/ai-chat/status`
-- `GET /api/ai-chat/models`
-- `GET /export/config`
-- `GET /export/qmd/all`
-
-## Notes
-
-- Keep secrets in environment variables, not in `config/config.yaml`.
-- Set `PORT` in your hosting provider if required.
-- Use preview deployments to validate docs before production releases.
+Set HOST=0.0.0.0 and PORT as required by the host. This is a server-rendered site, not a static HTML export. Raw HTML in Markdown is disabled by default; config and templates are trusted inputs.

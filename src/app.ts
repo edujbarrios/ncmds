@@ -6,7 +6,7 @@ import yaml from 'js-yaml';
 import nunjucks from 'nunjucks';
 import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
-import matter from 'gray-matter';
+import hljs from 'highlight.js';
 
 type Config = Record<string, any>;
 
@@ -59,12 +59,13 @@ const slugify = (value: string): string =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-') || 'section';
 
-const md = new MarkdownIt({ html: true, linkify: true }).use(markdownItAnchor, { slugify });
-
 function parseFrontMatter(raw: string): { data: Record<string, any>; content: string } {
+  // Only plain YAML frontmatter is supported. Never dispatch to executable engines.
+  const match = raw.match(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
+  if (!match || match.index !== 0) return { data: {}, content: raw };
   try {
-    const parsed = matter(raw);
-    return { data: (parsed.data as Record<string, any>) ?? {}, content: parsed.content };
+    const data = yaml.load(match[1], { schema: yaml.JSON_SCHEMA });
+    return { data: data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, any> : {}, content: raw.slice(match[0].length) };
   } catch {
     return { data: {}, content: raw };
   }
@@ -114,6 +115,19 @@ export const config = loadConfig();
 if (process.env.LLM7_API_KEY) {
   config.ai_chat = { ...config.ai_chat, api_key: process.env.LLM7_API_KEY };
 }
+const md = new MarkdownIt({
+  html: config.markdown?.allow_html === true,
+  linkify: true,
+  highlight: (code, language) => {
+    if (config.features?.syntax_highlighting === false) return '';
+    const lang = language.trim().toLowerCase();
+    if (!lang || !hljs.getLanguage(lang)) return '';
+    const highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+    return '<pre><code class="hljs language-' + hljsEscape(lang) + '">' + highlighted + '</code></pre>';
+  }
+}).use(markdownItAnchor, { slugify });
+function hljsEscape(value: string): string { return value.replace(/[^a-z0-9_+-]/g, ''); }
+
 const docsDir = path.join(ROOT_DIR, config.directories?.docs ?? 'docs');
 const templatesDir = path.join(ROOT_DIR, config.directories?.templates ?? 'templates');
 const staticDir = path.join(ROOT_DIR, config.directories?.static ?? 'static');
@@ -586,8 +600,11 @@ function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: 
 
 const app = express();
 app.disable('x-powered-by');
+app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
 app.use(express.json({ limit: '1mb' }));
-app.use('/static', express.static(staticDir));
+// User-owned assets are independent of the installed engine's templates and styles.
+app.use('/static', express.static(path.join(ROOT_DIR, 'public'), { dotfiles: 'deny', index: false }));
+app.use('/static', express.static(staticDir, { dotfiles: 'deny', index: false }));
 
 const exportRateLimiter = rateLimit({
   windowMs: 60_000,

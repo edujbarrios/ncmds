@@ -14,12 +14,11 @@ html:
   viewport: "width=device-width, initial-scale=1.0"
 
 # Syntax Highlighting Theme
-# See: https://cdnjs.com/libraries/highlight.js for more themes
+# Themes are bundled locally from the highlight.js npm package.
 # Popular options: github-dark, monokai, atom-one-dark, nord, dracula, tokyo-night-dark
 highlighting:
   theme_dark: "atom-one-dark"
   theme_light: "atom-one-light"
-  cdn_version: "11.9.0"
 
 # UI Text Configuration (for easy translation/customization)
 ui_text:
@@ -212,12 +211,16 @@ directories:
   static: "static"
   templates: "templates"
 
+# Markdown security (only enable raw HTML for trusted authors)
+markdown:
+  allow_html: false
+
 # Features
 features:
   table_of_contents: true
   syntax_highlighting: true
   auto_reload: true
-  search: false  # Coming soon
+  search: true
 
 # Export Configuration
 export:

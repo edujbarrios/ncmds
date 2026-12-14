@@ -194,7 +194,7 @@ Built with modern, reliable technologies:
 - **Markdown**: Markdown-it with anchors and linkify
 - **Templating**: Nunjucks
 - **Styling**: Modular CSS with variables for theming
-- **Syntax Highlighting**: Highlight.js (client-side; CDN connection required for syntax coloring)
+- **Syntax Highlighting**: Highlight.js (server-side, locally bundled styles; no CDN)
 - **QMD Export**: Quarto Markdown generation (render with Quarto CLI)
 - **AI Integration**: LLM7.io API (supports multiple providers)
 - **Text-to-Speech**: Web Speech API (browser-native)

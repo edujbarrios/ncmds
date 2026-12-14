@@ -25,3 +25,7 @@ config/config.local.yaml
 node_modules/
 dist/
 .npm/
+
+# Generated runtime and local syntax highlighting assets
+ncmds-runtime/
+static/vendor/highlight/

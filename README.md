@@ -32,7 +32,20 @@ NCMDS is a zero-configuration documentation site builder that converts Markdown 
 - 📱 **Responsive Design** - Works seamlessly on desktop and mobile
 - 🔍 **Auto Navigation** - Automatic table of contents and page navigation
 
-## 🚀 Quick Start (Local Development)
+## 🚀 Create your own documentation site
+
+Requires Node.js 22+ and npm. No fork, GitHub template or cloning the engine is needed.
+
+```bash
+npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+cd my-docs
+npm install
+npm run dev
+```
+
+Open `http://localhost:5000`. Edit `docs/` and `config/config.yaml`; add assets to `public/`. The project has its own package.json, content and Vercel configuration. NCMDS is installed as a dependency from GitHub until npm publication. Commit the generated lockfile for reproducible installs.
+
+## 🚀 Contribute to the engine (Local Development)
 
 > [!CAUTION]
 > **Default Mode:** NCMDS runs locally on your machine. Cloud deployment is completely optional.
@@ -66,7 +79,7 @@ npm run build
 npm start
 ```
 
-Use `PORT=8000 npm run dev` to change the local port. The server binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only when LAN access is intended. Markdown with raw HTML is trusted author content; do not serve untrusted contributions without review. The AI chat sends page text and questions to the configured external provider.
+Use `PORT=8000 npm run dev` to change the local port. The server binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only when LAN access is intended. Raw HTML in Markdown is disabled by default; enable `markdown.allow_html` only for fully trusted authors. Site configuration and templates must always be trusted. The AI chat sends page text and questions to the configured external provider.
 
 Run `npm test` for regression tests and `npm run build` for the production build.
 
@@ -126,9 +139,12 @@ NCMDS includes a powerful export module that allows you to export your documenta
 
 **NEW:** NCMDS now supports publishing your site via **Vercel** with auto-detection!
 
-### Deploy to Vercel (One-Click)
+### Deploy your own site to Vercel
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fedujbarrios%2Fncmds&project-name=my-ncmds-docs&repository-name=my-ncmds-docs)
+1. Create a new site with `ncmds init` above and run `npm install`.
+2. Push that generated project (including its lockfile) to your own GitHub repository.
+3. Import your repository in Vercel, using Framework Preset **Other** and the supplied `vercel.json`.
+4. Deploy. The build prepares the runtime assets; the Vercel function serves your own docs. No AI key is required unless you explicitly enable AI chat.
 
 See the [Deployment Guide](docs/06-deployment.md) for complete instructions on deploying to production.
 
@@ -184,7 +200,7 @@ Full documentation available at `/docs` when running the server, or view:
 - **TypeScript** - Typed backend implementation
 - **Markdown-it** - Markdown rendering with heading anchors
 - **Nunjucks** - Template rendering
-- **Highlight.js** - Syntax highlighting
+- **Highlight.js** - Server-side syntax highlighting with locally bundled CSS (no CDN)
 - **LLM7.io** - AI chat integration with model switching
 - **Quarto** - QMD rendering support in PDF format (optional)
 

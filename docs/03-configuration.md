@@ -52,10 +52,9 @@ Configure the syntax highlighting themes for dark and light modes:
 highlighting:
   theme_dark: "atom-one-dark"     # Highlight.js theme for dark mode
   theme_light: "atom-one-light"   # Highlight.js theme for light mode
-  cdn_version: "11.9.0"           # Highlight.js CDN version
 ```
 
-See [cdnjs.com/libraries/highlight.js](https://cdnjs.com/libraries/highlight.js) for available themes.
+See [cdnjs.com/libraries/highlight.js](https://highlightjs.org/) for available themes.
 
 ### Logo Configuration
 
@@ -420,7 +419,7 @@ features:
 **Feature Details:**
 
 - `table_of_contents`: Shows clickable TOC for current page (H1 and H2 headings by default)
-- `syntax_highlighting`: Uses Highlight.js in the browser for code blocks
+- `syntax_highlighting`: Uses Highlight.js on the server with locally bundled styles
 - `auto_reload`: Browser auto-refreshes when files change (dev only)
 - `search`: Full-text search with tag, difficulty, owner, and writer filtering
 
