@@ -69,12 +69,12 @@ function parseFrontMatter(raw: string): { data: Record<string, any>; content: st
   try {
     const data = yaml.load(match[1], { schema: yaml.JSON_SCHEMA });
     if (data != null && (typeof data !== 'object' || Array.isArray(data))) {
-      return { data: {}, content: raw, error: 'Frontmatter must be a YAML mapping' };
+      return { data: {}, content: raw.slice(match[0].length), error: 'Frontmatter must be a YAML mapping' };
     }
     return { data: (data ?? {}) as Record<string, any>, content: raw.slice(match[0].length) };
   } catch (error) {
     const mark = (error as { mark?: { line?: number } }).mark;
-    return { data: {}, content: raw, error: 'Invalid YAML frontmatter' + (mark?.line === undefined ? '' : ' at line ' + (mark.line + 2)) };
+    return { data: {}, content: raw.slice(match[0].length), error: 'Invalid YAML frontmatter' + (mark?.line === undefined ? '' : ' at line ' + (mark.line + 2)) };
   }
 }
 

@@ -51,6 +51,11 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     const report = require(path.join(root, 'dist/src/app.js')).checkDocumentation();
     assert.equal(report.errors.length, 1);
     assert.match(report.errors[0].message, /missing/);
+    const { spawnSync } = require('node:child_process');
+    const check = () => spawnSync(process.execPath, [path.join(root, 'bin/ncmds.cjs'), 'check', '--json'], { cwd: tmp, encoding: 'utf8' });
+    const invalid = check();
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.deepEqual(JSON.parse(invalid.stdout).errors, report.errors);
     const initialSearch = await (await get('/api/search?q=Setup')).json();
     assert.equal(initialSearch.results[0].path, '02-guide');
     assert.equal((await get('/api/search?limit=2junk&q=Setup')).status, 400);
@@ -112,6 +117,10 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     assert.equal((await (await get('/api/search?q=Unique%20phrase')).json()).results.length, 0);
     assert.equal((await (await get('/api/search?q=Another%20phrase')).json()).results[0].title, 'Updated heading');
     fs.unlinkSync(unusual);
+    fs.writeFileSync(path.join(docs, '01-index.md'), '# Start\nValid documentation.');
+    const valid = check();
+    assert.equal(valid.status, 0, valid.stderr);
+    assert.equal(JSON.parse(valid.stdout).errors.length, 0);
     const denied = await fetch(base + '/api/ai-chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: 'test', page_content: 'test', model: 'not-allowed' })

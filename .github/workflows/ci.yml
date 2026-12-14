@@ -43,6 +43,7 @@ jobs:
           node bin/ncmds.cjs init "$RUNNER_TEMP/ncmds-site" --package-source "file:$RUNNER_TEMP/$tarball"
           npm --prefix "$RUNNER_TEMP/ncmds-site" install
           npm --prefix "$RUNNER_TEMP/ncmds-site" run build
+          npm --prefix "$RUNNER_TEMP/ncmds-site" run check
       - name: Install browser test runner
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2

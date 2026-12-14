@@ -186,7 +186,10 @@ interface SearchResult {
     }
 
     function handleSearchInput(e: Event) {
-        const rawInput = (e.target as HTMLInputElement).value.trim();
+        scheduleSearch((e.target as HTMLInputElement).value.trim());
+    }
+
+    function scheduleSearch(rawInput: string) {
         const parsed = parseSearchInput(rawInput);
         
         cancelPendingSearch();
@@ -216,7 +219,7 @@ interface SearchResult {
         const parsed = parseSearchInput(searchInput.value.trim());
         if (parsed.query.length >= MIN_QUERY_LENGTH || hasActiveFilters(parsed.filters)) {
             if (currentResults.length > 0) showResults();
-            else if (!pendingRequest && searchTimeout === null) handleSearchInput({ target: searchInput } as unknown as Event);
+            else if (!pendingRequest && searchTimeout === null) scheduleSearch(searchInput.value.trim());
         }
     }
     
