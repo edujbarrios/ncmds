@@ -26,7 +26,7 @@ NCMDS is a zero-configuration documentation site builder that converts Markdown 
 
 - 🏠 **Local-First** - Runs on localhost by default, no cloud required
 - 🤖 **AI-Powered Chat** - Ask questions about documentation with built-in AI assistant and switchable models
-- 📤 **Export Functionality** - Export documentation to PDF and QMD (Quarto Markdown) formats
+- 📤 **Export Functionality** - Export to QMD (Quarto Markdown), then render PDF, HTML or DOCX with Quarto
 - 🧭 **Backlinks + Insights** - See which pages reference a doc, and a site-wide dashboard with link health
 - 🎨 **Dark Theme** - Optimized for comfortable reading and coding
 - 📱 **Responsive Design** - Works seamlessly on desktop and mobile
@@ -43,7 +43,7 @@ git clone https://github.com/edujbarrios/ncmds.git
 cd ncmds
 
 # Install dependencies
-npm install
+npm ci
 
 # Run locally (default)
 npm run dev
@@ -66,9 +66,11 @@ npm run build
 npm start
 ```
 
-Use `PORT=8000 npm run dev` to change the local port.
+Use `PORT=8000 npm run dev` to change the local port. The server binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only when LAN access is intended. Markdown with raw HTML is trusted author content; do not serve untrusted contributions without review. The AI chat sends page text and questions to the configured external provider.
 
-## �📝 Usage
+Run `npm test` for regression tests and `npm run build` for the production build.
+
+## 📝 Usage
 
 1. Add `.md` files to the `docs/` folder
 2. Use numeric prefixes for ordering: `01-index.md`, `02-guide.md`
@@ -95,7 +97,7 @@ hero:
 ai_chat:
   enabled: true
   api_url: "https://api.llm7.io/v1/chat/completions"
-  api_key: "your-api-key"  # Get your key from LLM7.io
+  api_key: "${LLM7_API_KEY}"  # Set in the process environment
   model: "gpt-4o-mini"  # Default model (switchable in chat UI)
   provider: "LLM7.io"
 ```
@@ -110,16 +112,15 @@ ai_chat:
 
 NCMDS includes a powerful export module that allows you to export your documentation to different formats:
 
-- **PDF Export** - Generate professional PDFs with WeasyPrint
-- **QMD Export** - Export to Quarto Markdown format for rendering with Quarto
+- **QMD Export** - Export documentation to Quarto Markdown; use `quarto render file.qmd --to pdf` (or `html` / `docx`) to produce other formats. Quarto is optional and installed separately.
 - **Customizable Settings** - Configure project name, paper size, and more
 - **Easy to Use** - Click floating export buttons on any documentation page
 
 ### Export Options
 
-- Automatic table of contents generation
-- Professional cover page with project branding
-- Optimized for print and digital reading
+- Configurable project title and target format
+- One document with a single YAML frontmatter block
+- Rendering is performed by Quarto, not the NCMDS server.
 
 ## 🆕 Cloud Deployment Support
 

@@ -202,7 +202,7 @@ ui_controls:
 # Access at: http://localhost:5000
 # host: 0.0.0.0 allows access from local network devices
 server:
-  host: "0.0.0.0"
+  host: "127.0.0.1"
   port: 5000
   debug: true  # Set to false for production
 
@@ -261,6 +261,7 @@ ai_chat:
   api_url: "https://api.llm7.io/v1/chat/completions"
   api_key: "Unused"  # Add your LLM7.io API key here (use "unused" for free tier)
   model: "gpt-4o-mini"  # Model to use
+  # allowed_models: ["gpt-4o-mini"]  # Additional allowed models; default is always allowed
   provider: "LLM7.io"  # Provider name to display in chat
   
   # UI Configuration

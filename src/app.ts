@@ -73,6 +73,7 @@ function deepMerge(base: any, update: any): any {
   if (!update || typeof update !== 'object') return base;
   const result = { ...base };
   for (const [key, value] of Object.entries(update)) {
+    if (['__proto__', 'constructor', 'prototype'].includes(key)) continue;
     if (
       value &&
       typeof value === 'object' &&
@@ -108,7 +109,10 @@ function loadConfig(): Config {
   return resolveEnvVars(deepMerge(defaultConfig, parsed));
 }
 
-const config = loadConfig();
+export const config = loadConfig();
+if (process.env.LLM7_API_KEY) {
+  config.ai_chat = { ...config.ai_chat, api_key: process.env.LLM7_API_KEY };
+}
 const docsDir = path.join(ROOT_DIR, config.directories?.docs ?? 'docs');
 const templatesDir = path.join(ROOT_DIR, config.directories?.templates ?? 'templates');
 const staticDir = path.join(ROOT_DIR, config.directories?.static ?? 'static');
@@ -226,7 +230,7 @@ type BrokenLink = {
 };
 
 type DocsGraph = {
-  fingerprint: number;
+  fingerprint: string;
   outgoing: Map<string, Set<string>>;
   incoming: Map<string, Set<string>>;
   broken_links: BrokenLink[];
@@ -239,34 +243,16 @@ let docsGraphCache: DocsGraph | null = null;
 
 function buildToc(markdownText: string): string {
   const tokens = md.parse(markdownText, {});
-  const slugCount = new Map<string, number>();
-  const items: Array<{ level: number; title: string; slug: string }> = [];
-
-  for (let i = 0; i < tokens.length; i += 1) {
+  const rows: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
-    if (token.type !== 'heading_open') continue;
-    const level = Number.parseInt(token.tag.replace('h', ''), 10);
-    if (![1, 2, 3].includes(level)) continue; // TOC includes h1, h2, and h3
-    const next = tokens[i + 1];
-    const title = next?.content?.trim() ?? '';
-    if (!title) continue;
-    const base = slugify(title);
-    const seen = slugCount.get(base) ?? 0;
-    slugCount.set(base, seen + 1);
-    const slug = seen > 0 ? `${base}-${seen}` : base;
-    items.push({ level, title, slug });
+    if (token.type !== 'heading_open' || !['h1', 'h2', 'h3'].includes(token.tag)) continue;
+    const id = token.attrGet('id');
+    const title = tokens[i + 1]?.content?.trim();
+    if (!id || !title) continue;
+    rows.push(`<li class="toc-level-${token.tag.slice(1)}"><a href="#${md.utils.escapeHtml(id)}">${md.utils.escapeHtml(title)}</a></li>`);
   }
-
-  if (!items.length) return '';
-
-  const rows = items
-    .map(
-      (item) =>
-        `<li class="toc-level-${item.level}"><a href="#${item.slug}">${item.title}</a></li>`
-    )
-    .join('');
-
-  return `<ul>${rows}</ul>`;
+  return rows.length ? `<ul>${rows.join('')}</ul>` : '';
 }
 
 function formatDate(date: Date): string {
@@ -274,44 +260,38 @@ function formatDate(date: Date): string {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function safeDocumentFile(candidate: string): string | null {
+  try {
+    const root = fs.realpathSync(docsDir);
+    const file = fs.realpathSync(candidate);
+    const relative = path.relative(root, file);
+    if (!relative || relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) return null;
+    return fs.statSync(file).isFile() && path.extname(file) === '.md' ? file : null;
+  } catch {
+    return null;
+  }
+}
+
 function resolveDocumentPath(docPath: string): string | null {
-  if (!docPath || docPath === 'index') {
-    const preferred = path.join(docsDir, '01-index.md');
-    if (fs.existsSync(preferred)) return preferred;
-    const fallback = path.join(docsDir, 'index.md');
-    return fs.existsSync(fallback) ? fallback : null;
-  }
-
-  const markdownFiles = listMarkdownFiles(docsDir);
-  for (const file of markdownFiles) {
-    const stem = path.basename(file, '.md');
-    if (stem === docPath) return file;
-    const match = stem.match(/^(\d+)-(.+)$/);
-    if (match && match[2] === docPath) return file;
-  }
-
-  const direct = path.join(docsDir, `${docPath}.md`);
-  if (!fs.existsSync(direct)) return null;
-
-  const resolvedDirect = path.resolve(direct);
-  const resolvedDocs = path.resolve(docsDir);
-  if (!resolvedDirect.startsWith(resolvedDocs)) return null;
-  return direct;
+  const canonical = canonicalizeDocPath(docPath);
+  const item = navigation.find((entry) => entry.path === canonical);
+  return item ? safeDocumentFile(path.join(docsDir, item.file)) : null;
 }
 
 function canonicalizeDocPath(docPath: string): string {
   if (!docPath || docPath === 'index') {
-    return navigation[0]?.path ?? 'index';
+    return navigation.find((item) => item.path === '01-index')?.path
+      ?? navigation.find((item) => item.path === 'index')?.path
+      ?? navigation[0]?.path ?? 'index';
   }
-
   if (navigation.some((item) => item.path === docPath)) return docPath;
-
-  for (const item of navigation) {
-    const match = item.path.match(/^(\d+)-(.+)$/);
-    if (match && match[2] === docPath) return item.path;
-  }
-
-  return docPath;
+  // Preserve numeric-prefix aliases only when they identify a unique document.
+  const aliases = navigation.filter((item) => {
+    const folder = path.posix.dirname(item.path);
+    const stem = path.posix.basename(item.path).replace(/^\d+-/, '');
+    return (folder === '.' ? stem : folder + '/' + stem) === docPath;
+  });
+  return aliases.length === 1 ? aliases[0].path : docPath;
 }
 
 function countWords(markdownText: string): number {
@@ -338,7 +318,18 @@ function getDocument(docPath: string): DocumentData | null {
 
   const raw = fs.readFileSync(filePath, 'utf8');
   const { data, content } = parseFrontMatter(raw);
-  const html = md.render(content);
+  const tokens = md.parse(content, {});
+  for (const token of walkTokens(tokens)) {
+    if (token.type !== 'link_open') continue;
+    const href = token.attrGet('href');
+    if (!href || href.startsWith('#')) continue;
+    const target = resolveHrefToDocTarget(canonicalPath, href);
+    if (!target || !navigation.some((item) => item.path === target.targetDocPath)) continue;
+    const query = href.split('#')[0].match(/\?.*$/)?.[0] ?? '';
+    const route = target.targetDocPath.split('/').map(encodeURIComponent).join('/');
+    token.attrSet('href', '/docs/' + route + query + (target.anchor ? '#' + encodeURIComponent(target.anchor) : ''));
+  }
+  const html = md.renderer.render(tokens, md.options, {});
   const metadata = buildDocMetadata((data as Record<string, any>) ?? {});
   const stat = fs.statSync(filePath);
   const wordCount = countWords(content);
@@ -368,38 +359,33 @@ function renderTemplate(template: string, context: Record<string, any>): string 
   return env.render(template, context);
 }
 
-function getDocsFingerprint(): number {
-  let maxMtime = 0;
-  for (const file of listMarkdownFiles(docsDir)) {
+function getDocsFingerprint(): string {
+  const entries = listMarkdownFiles(docsDir).sort().flatMap((file) => {
     try {
       const stat = fs.statSync(file);
-      if (stat.mtimeMs > maxMtime) maxMtime = stat.mtimeMs;
-    } catch {
-      // Ignore transient file errors
-    }
-  }
-  return maxMtime;
+      return [[path.relative(docsDir, file), stat.size, stat.mtimeMs, stat.ctimeMs]];
+    } catch { return []; }
+  });
+  return JSON.stringify(entries);
 }
 
 function buildHeadingSlugSet(markdownText: string): Set<string> {
-  const tokens = md.parse(markdownText, {});
-  const slugCount = new Map<string, number>();
   const slugs = new Set<string>();
-
-  for (let i = 0; i < tokens.length; i += 1) {
-    const token = tokens[i];
-    if (token.type !== 'heading_open') continue;
-    const next = tokens[i + 1];
-    const title = next?.content?.trim() ?? '';
-    if (!title) continue;
-    const base = slugify(title);
-    const seen = slugCount.get(base) ?? 0;
-    slugCount.set(base, seen + 1);
-    const slug = seen > 0 ? `${base}-${seen}` : base;
-    slugs.add(slug);
+  for (const token of md.parse(markdownText, {})) {
+    if (token.type === 'heading_open') {
+      const id = token.attrGet('id');
+      if (id) slugs.add(id);
+    }
   }
-
   return slugs;
+}
+
+type MarkdownToken = ReturnType<typeof md.parse>[number];
+function* walkTokens(tokens: MarkdownToken[]): Generator<MarkdownToken> {
+  for (const token of tokens) {
+    yield token;
+    if (token.children) yield* walkTokens(token.children);
+  }
 }
 
 function splitHref(href: string): { pathPart: string; anchor: string } {
@@ -414,6 +400,8 @@ function splitHref(href: string): { pathPart: string; anchor: string } {
 function isExternalHref(href: string): boolean {
   const trimmed = href.trim().toLowerCase();
   return (
+    trimmed.startsWith('//') ||
+    /^[a-z][a-z0-9+.-]*:/.test(trimmed) ||
     trimmed.startsWith('http://') ||
     trimmed.startsWith('https://') ||
     trimmed.startsWith('mailto:') ||
@@ -438,7 +426,15 @@ function resolveHrefToDocTarget(
   if (!trimmed) return null;
   if (isExternalHref(trimmed)) return null;
 
-  const { pathPart, anchor } = splitHref(trimmed);
+  const parts = splitHref(trimmed);
+  let pathPart: string;
+  let anchor: string;
+  try {
+    pathPart = decodeURIComponent(parts.pathPart);
+    anchor = decodeURIComponent(parts.anchor);
+  } catch { return null; }
+  // Asset links are not documentation links.
+  if (pathPart && /\.[a-z0-9]+$/i.test(pathPart) && !/\.md$/i.test(pathPart)) return null;
 
   // Anchor-only link within the same page.
   if (!pathPart && anchor) {
@@ -460,12 +456,12 @@ function resolveHrefToDocTarget(
   } else {
     const sourceDir = path.posix.dirname(sourceDocPath.replace(/\\/g, '/'));
     const joined = path.posix.normalize(path.posix.join(sourceDir, pathPart));
-    if (joined.startsWith('..')) return null;
+    if (joined === '..' || joined.startsWith('../')) return null;
     target = normalizeDocPath(joined);
   }
 
   if (!target) target = sourceDocPath;
-  return { targetDocPath: target, anchor };
+  return { targetDocPath: canonicalizeDocPath(target), anchor };
 }
 
 function getDocsGraph(): DocsGraph {
@@ -484,8 +480,10 @@ function getDocsGraph(): DocsGraph {
 
   const headingSlugsByDoc = new Map<string, Set<string>>();
   const fileByDocPath = new Map<string, string>();
+  const contentByDoc = new Map<string, string>();
   for (const item of navigation) {
-    fileByDocPath.set(item.path, path.join(docsDir, item.file));
+    const file = safeDocumentFile(path.join(docsDir, item.file));
+    if (file) fileByDocPath.set(item.path, file);
   }
 
   for (const item of navigation) {
@@ -499,9 +497,13 @@ function getDocsGraph(): DocsGraph {
     page_word_count.set(source, wordCount);
     page_reading_time_minutes.set(source, estimateReadingTimeMinutes(wordCount));
     headingSlugsByDoc.set(source, buildHeadingSlugSet(content));
+    contentByDoc.set(source, content);
+  }
 
+  // All anchors must be indexed before checking any cross-document link.
+  for (const [source, content] of contentByDoc) {
     const tokens = md.parse(content, {});
-    for (const token of tokens) {
+    for (const token of walkTokens(tokens)) {
       if (token.type !== 'link_open') continue;
       const href = token.attrGet('href');
       if (!href) continue;
@@ -510,7 +512,7 @@ function getDocsGraph(): DocsGraph {
       if (!resolved) continue;
 
       const { targetDocPath, anchor } = resolved;
-      if (!docPathSet.has(targetDocPath)) {
+      if (!docPathSet.has(targetDocPath) || !contentByDoc.has(targetDocPath)) {
         broken_links.push({
           source,
           href,
@@ -531,6 +533,7 @@ function getDocsGraph(): DocsGraph {
         }
       }
 
+      if (source === targetDocPath) continue; // Internal anchors are not backlinks.
       if (!outgoing.has(source)) outgoing.set(source, new Set<string>());
       outgoing.get(source)!.add(targetDocPath);
     }
@@ -579,6 +582,7 @@ function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: 
 }
 
 const app = express();
+app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
 app.use('/static', express.static(staticDir));
 
@@ -659,6 +663,7 @@ app.get('/api/insights', (_req: Request, res: Response) => {
 });
 
 app.get('/docs', (_req: Request, res: Response) => {
+  getDocsGraph();
   const first = navigation[0];
   if (first) {
     res.redirect(`/docs/${first.path}`);
@@ -668,6 +673,7 @@ app.get('/docs', (_req: Request, res: Response) => {
 });
 
 app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
+  getDocsGraph();
   const docPath = String(req.params[0] ?? '');
   const doc = getDocument(docPath);
   if (!doc) {
@@ -712,6 +718,7 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
 });
 
 app.get('/api/search', (req: Request, res: Response) => {
+  getDocsGraph();
 
   const query = String(req.query.q ?? '').trim();
   const tagFilter = String(req.query.tag ?? '').trim().toLowerCase();
@@ -821,7 +828,19 @@ app.get('/api/ai-chat/status', (_req: Request, res: Response) => {
   res.json({ enabled, configured: apiKeyConfigured, default_model: defaultModel });
 });
 
-app.get('/api/ai-chat/models', async (_req: Request, res: Response) => {
+const aiRateLimiter = rateLimit({
+  windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false,
+  message: { error: 'Too many AI requests. Please try again shortly.' }
+});
+
+function allowedAiModels(): string[] {
+  const defaultModel = String(config.ai_chat?.model ?? 'gpt-4o-mini');
+  const configured = config.ai_chat?.allowed_models;
+  return Array.isArray(configured) && configured.every((m: unknown) => typeof m === 'string')
+    ? [...new Set([defaultModel, ...configured.filter((m: string) => m.trim())])] : [defaultModel];
+}
+
+app.get('/api/ai-chat/models', aiRateLimiter, async (_req: Request, res: Response) => {
   if (!config.ai_chat?.enabled) {
     res.status(403).json({ error: 'AI chat is not enabled' });
     return;
@@ -844,6 +863,7 @@ app.get('/api/ai-chat/models', async (_req: Request, res: Response) => {
 
   try {
     const response = await fetch(modelsUrl, {
+      signal: AbortSignal.timeout(8000),
       headers: {
         Authorization: `Bearer ${apiKey}`
       }
@@ -855,25 +875,20 @@ app.get('/api/ai-chat/models', async (_req: Request, res: Response) => {
 
     const payload = await response.json() as any;
     const models = Array.isArray(payload.data)
-      ? payload.data.map((model: any) => ({ id: model.id, name: model.id }))
+      ? payload.data.filter((model: any) => allowedAiModels().includes(model?.id)).map((model: any) => ({ id: model.id, name: model.id }))
       : [];
 
-    res.json({ models, success: true });
+    res.json({ models: models.length ? models : allowedAiModels().map(id => ({ id, name: id })), success: true });
   } catch {
     res.json({
-      models: [
-        { id: 'gpt-4o-mini', name: 'GPT-4o Mini' },
-        { id: 'gpt-4o', name: 'GPT-4o' },
-        { id: 'gpt-4-turbo', name: 'GPT-4 Turbo' },
-        { id: 'gpt-3.5-turbo', name: 'GPT-3.5 Turbo' }
-      ],
+      models: allowedAiModels().map(id => ({ id, name: id })),
       success: true,
       fallback: true
     });
   }
 });
 
-app.post('/api/ai-chat', async (req: Request, res: Response) => {
+app.post('/api/ai-chat', aiRateLimiter, async (req: Request, res: Response) => {
   if (!config.ai_chat?.enabled) {
     res.status(403).json({ error: 'AI chat is not enabled' });
     return;
@@ -900,6 +915,10 @@ app.post('/api/ai-chat', async (req: Request, res: Response) => {
     return;
   }
 
+  if (question.length > 4000) {
+    res.status(400).json({ error: 'Question exceeds 4000 characters' });
+    return;
+  }
   if (typeof pageContentRaw !== 'string') {
     res.status(400).json({ error: 'Field "page_content" must be a string' });
     return;
@@ -912,29 +931,15 @@ app.post('/api/ai-chat', async (req: Request, res: Response) => {
   const temperature = Number(config.ai_chat?.behavior?.temperature ?? 0.7);
   const maxTokens = Number(config.ai_chat?.behavior?.max_tokens ?? 1000);
 
-  // Validate and select model: security measure to restrict which models can be used
-  // If config.ai_chat.allowed_models is defined, only those models are permitted.
-  // Otherwise, only the default model specified in config.ai_chat.model is allowed.
-  // This prevents clients from requesting arbitrary or unauthorized models.
-  let selectedModel = defaultModel;
-  if (typeof model === 'string') {
-    const rawAllowedModels = config.ai_chat?.allowed_models;
-    let allowedModels: string[] = [defaultModel];
-    
-    // Validate allowed_models if present and is an array
-    if (Array.isArray(rawAllowedModels) && rawAllowedModels.every((m: any) => typeof m === 'string')) {
-      allowedModels = rawAllowedModels;
-    }
-    
-    // Only use the model if it's in the allowed list
-    const trimmedModel = model.trim();
-    if (allowedModels.includes(trimmedModel)) {
-      selectedModel = trimmedModel;
-    }
+  const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : defaultModel;
+  if (!allowedAiModels().includes(selectedModel)) {
+    res.status(400).json({ error: 'Model is not allowed' });
+    return;
   }
 
   try {
     const response = await fetch(apiUrl, {
+      signal: AbortSignal.timeout(8000),
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -955,8 +960,7 @@ app.post('/api/ai-chat', async (req: Request, res: Response) => {
     });
 
     if (!response.ok) {
-      const errorBody = await response.text();
-      throw new Error(errorBody || 'AI request failed');
+      throw new Error('AI provider returned an error');
     }
 
     const payload = await response.json() as any;
@@ -968,7 +972,7 @@ app.post('/api/ai-chat', async (req: Request, res: Response) => {
 
     res.json({ answer, success: true });
   } catch (error: any) {
-    res.status(500).json({ error: String(error?.message ?? error), success: false });
+    res.status(502).json({ error: 'AI provider request failed', success: false });
   }
 });
 
@@ -981,24 +985,28 @@ app.get('/export/config', (_req: Request, res: Response) => {
 });
 
 app.get('/export/qmd/all', exportRateLimiter, (_req: Request, res: Response) => {
-  navigation = buildNavigation();
-
-  const chunks: string[] = ['---', `title: "${String(config.site_name ?? 'Documentation')}"`, 'format: gfm', '---', ''];
-
-  for (const item of navigation) {
-    const filePath = path.join(docsDir, item.file);
-    if (!fs.existsSync(filePath)) continue;
-    chunks.push(`# ${item.title}`);
-    chunks.push(fs.readFileSync(filePath, 'utf8'));
-    chunks.push('');
+  if (config.export?.qmd?.enabled === false) {
+    res.status(403).json({ error: 'QMD export is disabled' });
+    return;
   }
-
-  const qmd = chunks.join('\n');
-  const fileName = `${String(config.site_name ?? 'Documentation').replace(/\s+/g, '_')}_documentation.qmd`;
-
+  getDocsGraph();
+  const projectName = String(config.export?.qmd?.project_name || config.site_name || 'Documentation');
+  const requestedFormat = String(config.export?.qmd?.default_format ?? 'pdf');
+  const format = ['pdf', 'html', 'docx', 'gfm'].includes(requestedFormat) ? requestedFormat : 'pdf';
+  const chunks = ['---', yaml.dump({ title: projectName, format, execute: { enabled: false } }).trimEnd(), '---', ''];
+  for (const item of navigation) {
+    const filePath = safeDocumentFile(path.join(docsDir, item.file));
+    if (!filePath) continue;
+    const { content } = parseFrontMatter(fs.readFileSync(filePath, 'utf8'));
+    if (!md.parse(content, {}).some(token => token.type === 'heading_open' && token.tag === 'h1')) {
+      chunks.push('# ' + item.title.replace(/[\r\n]/g, ' '), '');
+    }
+    chunks.push(content.trimEnd(), '');
+  }
+  const fileName = projectName.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'documentation';
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-  res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-  res.status(200).send(qmd);
+  res.attachment(fileName + '_documentation.qmd');
+  res.status(200).send(chunks.join('\n'));
 });
 
 export default app;

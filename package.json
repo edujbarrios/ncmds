@@ -7,10 +7,10 @@
     "doc": "docs"
   },
   "scripts": {
-    "dev": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
     "build": "npm run build:server && npm run build:frontend",
     "start": "node dist/src/server.js",
-    "test": "echo \"No automated tests configured\"",
+    "test": "npm run build:server && node --test tests/*.test.cjs",
     "predev": "npm run build:frontend",
     "build:server": "tsc",
     "build:frontend": "tsc -p tsconfig.frontend.json",
