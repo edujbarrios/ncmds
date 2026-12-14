@@ -62,15 +62,19 @@ const slugify = (value: string): string =>
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-') || 'section';
 
-function parseFrontMatter(raw: string): { data: Record<string, any>; content: string } {
+function parseFrontMatter(raw: string): { data: Record<string, any>; content: string; error?: string } {
   // Only plain YAML frontmatter is supported. Never dispatch to executable engines.
   const match = raw.match(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
   if (!match || match.index !== 0) return { data: {}, content: raw };
   try {
     const data = yaml.load(match[1], { schema: yaml.JSON_SCHEMA });
-    return { data: data && typeof data === 'object' && !Array.isArray(data) ? data as Record<string, any> : {}, content: raw.slice(match[0].length) };
-  } catch {
-    return { data: {}, content: raw };
+    if (data != null && (typeof data !== 'object' || Array.isArray(data))) {
+      return { data: {}, content: raw, error: 'Frontmatter must be a YAML mapping' };
+    }
+    return { data: (data ?? {}) as Record<string, any>, content: raw.slice(match[0].length) };
+  } catch (error) {
+    const mark = (error as { mark?: { line?: number } }).mark;
+    return { data: {}, content: raw, error: 'Invalid YAML frontmatter' + (mark?.line === undefined ? '' : ' at line ' + (mark.line + 2)) };
   }
 }
 
@@ -110,8 +114,23 @@ function loadConfig(): Config {
   const configPath = path.join(ROOT_DIR, 'config', 'config.yaml');
   if (!fs.existsSync(configPath)) return defaultConfig;
   const raw = fs.readFileSync(configPath, 'utf8');
-  const parsed = (yaml.load(raw) as Config) ?? {};
-  return resolveEnvVars(deepMerge(defaultConfig, parsed));
+  let parsed: unknown;
+  try { parsed = yaml.load(raw, { schema: yaml.JSON_SCHEMA }); }
+  catch (error) {
+    const mark = (error as { mark?: { line?: number } }).mark;
+    throw new Error('Invalid config/config.yaml' + (mark?.line === undefined ? '' : ' at line ' + (mark.line + 1)));
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('config/config.yaml must contain a YAML mapping');
+  const resolved = resolveEnvVars(deepMerge(defaultConfig, parsed));
+  for (const key of ['docs', 'templates', 'static']) {
+    if (typeof resolved.directories?.[key] !== 'string' || !resolved.directories[key].trim()) throw new Error('directories.' + key + ' must be a non-empty path');
+  }
+  if (resolved.server?.port !== undefined && (!Number.isInteger(resolved.server.port) || resolved.server.port < 0 || resolved.server.port > 65535)) throw new Error('server.port must be an integer between 0 and 65535');
+  for (const [section, key] of [['ai_chat', 'enabled'], ['text_to_speech', 'enabled'], ['markdown', 'allow_html'], ['theme', 'toggle_enabled']]) {
+    const value = resolved[section]?.[key];
+    if (value !== undefined && typeof value !== 'boolean') throw new Error(section + '.' + key + ' must be a boolean');
+  }
+  return resolved;
 }
 
 export const config = loadConfig();
@@ -142,13 +161,18 @@ const env = nunjucks.configure(templatesDir, {
   noCache: true
 });
 env.addGlobal('now_year', String(new Date().getFullYear()));
+function docUrl(value: string): string {
+  return '/docs/' + value.split('/').map(encodeURIComponent).join('/');
+}
+env.addFilter('doc_url', docUrl);
 
 function firstHeading(markdownText: string, fallback: string): string {
-  for (const line of markdownText.split('\n')) {
-    const trimmed = line.trim();
-    if (trimmed.startsWith('#')) {
-      return trimmed.replace(/^#+\s*/, '').trim() || fallback;
-    }
+  const tokens = md.parse(markdownText, {});
+  const heading = tokens.findIndex(token => token.type === 'heading_open');
+  if (heading >= 0) {
+    const inline = tokens[heading + 1];
+    const title = inline?.children?.filter(token => ['text', 'code_inline'].includes(token.type)).map(token => token.content).join('').trim();
+    return title || inline?.content?.trim() || fallback;
   }
   return fallback;
 }
@@ -252,6 +276,8 @@ type BrokenLink = {
 
 type DocsGraph = {
   fingerprint: string;
+  search_text: Map<string, { text: string; lower: string }>;
+  diagnostics: { file: string; message: string }[];
   outgoing: Map<string, Set<string>>;
   incoming: Map<string, Set<string>>;
   broken_links: BrokenLink[];
@@ -390,7 +416,7 @@ function getDocument(docPath: string): DocumentData | null {
   const stat = fs.statSync(filePath);
   const wordCount = countWords(content);
 
-  const title = normalizeText((data as any).title);
+  const title = navigation.find(item => item.path === canonicalPath)?.title || normalizeText(data.title);
   const mdMetadata: Record<string, any> = {};
   if (title) mdMetadata.title = [title];
 
@@ -407,7 +433,7 @@ function getDocument(docPath: string): DocumentData | null {
     word_count: wordCount,
     reading_time_minutes: estimateReadingTimeMinutes(wordCount),
     last_updated_display: formatDate(stat.mtime),
-    last_updated_iso: stat.mtime.toISOString().slice(0, 19)
+    last_updated_iso: stat.mtime.toISOString()
   };
 }
 
@@ -537,6 +563,8 @@ function getDocsGraph(): DocsGraph {
   const headingSlugsByDoc = new Map<string, Set<string>>();
   const fileByDocPath = new Map<string, string>();
   const contentByDoc = new Map<string, string>();
+  const search_text: DocsGraph['search_text'] = new Map();
+  const diagnostics: DocsGraph['diagnostics'] = [];
   for (const item of navigation) {
     const file = safeDocumentFile(path.join(docsDir, item.file));
     if (file) fileByDocPath.set(item.path, file);
@@ -548,7 +576,9 @@ function getDocsGraph(): DocsGraph {
     if (!filePath || !fs.existsSync(filePath)) continue;
 
     const raw = fs.readFileSync(filePath, 'utf8');
-    const { content } = parseFrontMatter(raw);
+    const { content, error } = parseFrontMatter(raw);
+    if (error) diagnostics.push({ file: item.file.replace(/\\/g, '/'), message: error });
+    search_text.set(source, { text: content, lower: content.toLowerCase() });
     const wordCount = countWords(content);
     page_word_count.set(source, wordCount);
     page_reading_time_minutes.set(source, estimateReadingTimeMinutes(wordCount));
@@ -609,6 +639,8 @@ function getDocsGraph(): DocsGraph {
 
   docsGraphCache = {
     fingerprint,
+    search_text,
+    diagnostics,
     outgoing,
     incoming,
     broken_links,
@@ -620,14 +652,20 @@ function getDocsGraph(): DocsGraph {
   return docsGraphCache;
 }
 
+export function checkDocumentation() {
+  const graph = getDocsGraph();
+  const errors = [...graph.diagnostics, ...graph.broken_links.map(link => ({
+    file: navigation.find(item => item.path === link.source)?.file ?? link.source,
+    message: link.reason + ' (' + link.href + ')'
+  }))];
+  if (!navigation.length) errors.push({ file: 'docs', message: 'No Markdown documents found' });
+  return { pages: navigation.length, errors, orphan_docs: graph.orphan_docs };
+}
+
 function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: NavItem | null } {
   for (let i = 0; i < navigation.length; i += 1) {
     const navPath = navigation[i].path;
-    const prefixedMatch =
-      Boolean(docPath) &&
-      navPath.endsWith(`-${docPath}`) &&
-      /^\d+$/.test(navPath.slice(0, -(docPath.length + 1)).replace(/-/g, ''));
-    if (navPath === docPath || prefixedMatch) {
+    if (navPath === docPath) {
       return {
         prevDoc: i > 0 ? navigation[i - 1] : null,
         nextDoc: i < navigation.length - 1 ? navigation[i + 1] : null
@@ -731,14 +769,14 @@ app.get('/docs', (_req: Request, res: Response) => {
   getDocsGraph();
   const first = navigation[0];
   if (first) {
-    res.redirect(`/docs/${first.path}`);
+    res.redirect(docUrl(first.path));
   } else {
     res.redirect('/');
   }
 });
 
 app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
-  getDocsGraph();
+  const graph = getDocsGraph();
   const docPath = String(req.params[0] ?? '');
   const doc = getDocument(docPath);
   if (!doc) {
@@ -753,7 +791,6 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
   const canonicalPath = canonicalizeDocPath(docPath);
   const { prevDoc, nextDoc } = pickPreviousNext(canonicalPath);
 
-  const graph = getDocsGraph();
   const backlinkPaths = Array.from(graph.incoming.get(doc.path) ?? []);
   const docBacklinks = backlinkPaths
     .map((p) => navigation.find((n) => n.path === p))
@@ -777,22 +814,24 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
       doc_word_count: doc.word_count,
       doc_reading_time_minutes: doc.reading_time_minutes,
       doc_backlinks: docBacklinks,
+      active_doc_path: canonicalPath,
       config
     })
   );
 });
 
 app.get('/api/search', (req: Request, res: Response) => {
-  getDocsGraph();
+  const graph = getDocsGraph();
 
   const query = String(req.query.q ?? '').trim();
   const tagFilter = String(req.query.tag ?? '').trim().toLowerCase();
   const difficultyFilter = String(req.query.difficulty ?? '').trim().toLowerCase();
   const ownerFilter = String(req.query.owner ?? '').trim().toLowerCase();
   const writerFilter = String(req.query.writer ?? '').trim().toLowerCase();
-  const limitRaw = Number.parseInt(String(req.query.limit ?? '10'), 10);
+  const limitValue = String(req.query.limit ?? '10');
+  const limitRaw = Number(limitValue);
 
-  if (Number.isNaN(limitRaw)) {
+  if (!/^\d+$/.test(limitValue) || !Number.isSafeInteger(limitRaw)) {
     res.status(400).json({ error: 'Invalid limit parameter. It must be an integer.' });
     return;
   }
@@ -820,8 +859,9 @@ app.get('/api/search', (req: Request, res: Response) => {
   const queryLower = query.toLowerCase();
 
   for (const navItem of navigation) {
-    const doc = getDocument(navItem.path);
-    if (!doc) continue;
+    const indexed = graph.search_text.get(navItem.path);
+    if (!indexed) continue;
+    const doc = navItem;
 
     const tagsLower = doc.tags.map((tag) => tag.toLowerCase());
     if (tagFilter && !tagsLower.includes(tagFilter)) continue;
@@ -829,8 +869,8 @@ app.get('/api/search', (req: Request, res: Response) => {
     if (ownerFilter && doc.owner.toLowerCase() !== ownerFilter) continue;
     if (writerFilter && doc.writer.toLowerCase() !== writerFilter) continue;
 
-    const plainText = doc.plain_text;
-    const plainLower = plainText.toLowerCase();
+    const plainText = indexed.text;
+    const plainLower = indexed.lower;
 
     const titleMatch = query ? navItem.title.toLowerCase().includes(queryLower) : false;
     const contentMatch = query ? plainLower.includes(queryLower) : false;
@@ -865,7 +905,7 @@ app.get('/api/search', (req: Request, res: Response) => {
     results.push({
       title: navItem.title,
       path: navItem.path,
-      url: `/docs/${navItem.path}`,
+      url: docUrl(navItem.path),
       title_match: titleMatch,
       tags: doc.tags,
       difficulty: doc.difficulty,

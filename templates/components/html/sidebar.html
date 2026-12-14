@@ -14,7 +14,7 @@
         <ul class="nav-list">
             {% for item in navigation %}
             <li class="nav-item">
-                <a href="/docs/{{ item.path }}" class="nav-link">
+                <a href="{{ item.path | doc_url }}" class="nav-link{% if active_doc_path == item.path %} active{% endif %}"{% if active_doc_path == item.path %} aria-current="page"{% endif %}>
                     {{ item.title }}
                 </a>
             </li>

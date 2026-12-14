@@ -48,6 +48,12 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     assert.equal(graph.broken_links[0].href, 'missing.md');
     assert.equal((await get('/docs/secret')).status, 404);
     assert.equal((await get('/docs/..%2Fdocs-other%2Fsecret')).status, 404);
+    const report = require(path.join(root, 'dist/src/app.js')).checkDocumentation();
+    assert.equal(report.errors.length, 1);
+    assert.match(report.errors[0].message, /missing/);
+    const initialSearch = await (await get('/api/search?q=Setup')).json();
+    assert.equal(initialSearch.results[0].path, '02-guide');
+    assert.equal((await get('/api/search?limit=2junk&q=Setup')).status, 400);
     const page = await (await get('/docs/01-index')).text();
     assert.match(page, /href="\/docs\/02-guide#setup"/);
     assert.match(page, /src="\/docs-assets\/assets\/pixel.png"/);
@@ -90,6 +96,22 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     fs.unlinkSync(path.join(docs, '03-renamed.md'));
     graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 1);
+    assert.equal((await (await get('/api/search?q=Setup')).json()).results.length, 0);
+    const unusual = path.join(docs, '10-a # b.md');
+    fs.writeFileSync(unusual, '---\ntitle: [broken\n---\n\x60\x60\x60sh\n# Fake heading\n\x60\x60\x60\n# Real heading\nUnique phrase\n');
+    const unusualSearch = await (await get('/api/search?q=Unique%20phrase')).json();
+    assert.equal(unusualSearch.results[0].url, '/docs/10-a%20%23%20b');
+    assert.equal(unusualSearch.results[0].title, 'Real heading');
+    const unusualPage = await get(unusualSearch.results[0].url);
+    assert.equal(unusualPage.status, 200);
+    const unusualHtml = await unusualPage.text();
+    assert.match(unusualHtml, /href="\/docs\/10-a%20%23%20b" class="nav-link active" aria-current="page"/);
+    assert.match(unusualHtml, /<title>Real heading - Test<\/title>/);
+    assert.ok(require(path.join(root, 'dist/src/app.js')).checkDocumentation().errors.some(e => e.file === '10-a # b.md' && /Invalid YAML/.test(e.message)));
+    fs.writeFileSync(unusual, '# Updated heading\nAnother phrase');
+    assert.equal((await (await get('/api/search?q=Unique%20phrase')).json()).results.length, 0);
+    assert.equal((await (await get('/api/search?q=Another%20phrase')).json()).results[0].title, 'Updated heading');
+    fs.unlinkSync(unusual);
     const denied = await fetch(base + '/api/ai-chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question: 'test', page_content: 'test', model: 'not-allowed' })

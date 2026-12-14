@@ -49,8 +49,21 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.locator('code.hljs.language-javascript').waitFor();
     await page.locator('#themeToggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    // A delayed obsolete request must not replace the results of a newer query.
+    await page.route('**/api/search?*', async route => {
+      const q = new URL(route.request().url()).searchParams.get('q');
+      if (q === 'obsolete') {
+        await new Promise(resolve => setTimeout(resolve, 900));
+        try { await route.fulfill({ json: { results: [{ title: 'OBSOLETE', url: '/docs/02-getting-started' }] } }); } catch {}
+      } else await route.continue();
+    });
+    const obsolete = page.waitForRequest(req => new URL(req.url()).searchParams.get('q') === 'obsolete');
+    await page.locator('#searchInput').fill('obsolete');
+    await obsolete;
     await page.locator('#searchInput').fill('Welcome');
     await page.locator('.search-result-item').first().waitFor();
+    await page.waitForTimeout(1000);
+    assert.equal(await page.getByText('OBSOLETE', { exact: true }).count(), 0);
     await page.locator('.search-result-item').first().click();
     await page.waitForURL('**/docs/01-index');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');

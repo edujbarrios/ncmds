@@ -28,7 +28,7 @@
 <ul class="insights-list">
     {% for page in recently_updated %}
     <li class="insights-list-item">
-        <a href="/docs/{{ page.path }}">{{ page.title }}</a>
+        <a href="{{ page.path | doc_url }}">{{ page.title }}</a>
         <span class="insights-list-meta">
             {% if page.reading_time_minutes %}{{ page.reading_time_minutes }} min read{% endif %}
             {% if page.last_updated_display %} • {{ page.last_updated_display }}{% endif %}
@@ -66,7 +66,7 @@
 </div>
 <ul class="insights-list">
     {% for page in orphan_docs %}
-    <li class="insights-list-item"><a href="/docs/{{ page }}">{{ page }}</a></li>
+    <li class="insights-list-item"><a href="{{ page | doc_url }}">{{ page }}</a></li>
     {% endfor %}
 </ul>
 {% else %}

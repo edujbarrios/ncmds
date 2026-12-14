@@ -4,7 +4,7 @@
     <ul class="doc-backlinks-list">
         {% for item in doc_backlinks %}
         <li class="doc-backlinks-item">
-            <a href="/docs/{{ item.path }}" class="doc-backlinks-link">{{ item.title }}</a>
+            <a href="{{ item.path | doc_url }}" class="doc-backlinks-link">{{ item.title }}</a>
         </li>
         {% endfor %}
     </ul>

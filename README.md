@@ -126,6 +126,17 @@ Leave the hero logo path empty to display the project name and tagline as text. 
 The official NCMDS site uses its blue owl mascot as the header icon and browser favicon.
 
 
+## Check your documentation
+
+From your project directory, run:
+
+```bash
+npx ncmds check
+npx ncmds check --json
+```
+
+This checks internal links, heading anchors and YAML frontmatter. It exits with status 1 when errors are found, so it can also be used in CI. Orphan pages are reported separately and do not fail the check. Newly generated projects also have `npm run check`.
+
 ## Deploy your own site to Vercel
 
 ### 1. Push your project to GitHub

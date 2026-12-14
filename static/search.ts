@@ -35,6 +35,8 @@ interface SearchResult {
     let searchResults: HTMLElement | null = null;
     let searchResultsContent: Element | null = null;
     let searchTimeout: ReturnType<typeof setTimeout> | null = null;
+    let requestGeneration = 0;
+    let pendingRequest: AbortController | null = null;
     let currentResultIndex = -1;
     let currentResults: SearchResult[] = [];
     let searchContainer: Element | null = null;
@@ -173,14 +175,21 @@ interface SearchResult {
     /**
      * Handle search input with debouncing
      */
+    function cancelPendingSearch() {
+        requestGeneration++;
+        if (searchTimeout !== null) clearTimeout(searchTimeout);
+        searchTimeout = null;
+        pendingRequest?.abort();
+        pendingRequest = null;
+        currentResults = [];
+        currentResultIndex = -1;
+    }
+
     function handleSearchInput(e: Event) {
         const rawInput = (e.target as HTMLInputElement).value.trim();
         const parsed = parseSearchInput(rawInput);
         
-        // Clear previous timeout
-        if (searchTimeout) {
-            clearTimeout(searchTimeout);
-        }
+        cancelPendingSearch();
         
         // If query is too short and no filters are active, hide results
         if (parsed.query.length < MIN_QUERY_LENGTH && !hasActiveFilters(parsed.filters)) {
@@ -192,8 +201,10 @@ interface SearchResult {
         showLoading();
         
         // Debounce search
+        const generation = requestGeneration;
         searchTimeout = setTimeout(() => {
-            performSearch(rawInput);
+            searchTimeout = null;
+            performSearch(rawInput, generation);
         }, SEARCH_DELAY);
     }
     
@@ -203,8 +214,9 @@ interface SearchResult {
     function handleSearchFocus() {
         if (!searchInput) return;
         const parsed = parseSearchInput(searchInput.value.trim());
-        if ((parsed.query.length >= MIN_QUERY_LENGTH || hasActiveFilters(parsed.filters)) && currentResults.length > 0) {
-            showResults();
+        if (parsed.query.length >= MIN_QUERY_LENGTH || hasActiveFilters(parsed.filters)) {
+            if (currentResults.length > 0) showResults();
+            else if (!pendingRequest && searchTimeout === null) handleSearchInput({ target: searchInput } as unknown as Event);
         }
     }
     
@@ -232,6 +244,7 @@ interface SearchResult {
             case 'Escape':
                 e.preventDefault();
                 hideResults();
+                closeMobileSearch();
                 searchInput?.blur();
                 break;
         }
@@ -278,7 +291,10 @@ interface SearchResult {
     /**
      * Perform search API call
      */
-    async function performSearch(rawInput: string) {
+    async function performSearch(rawInput: string, generation: number) {
+        if (generation !== requestGeneration) return;
+        const controller = new AbortController();
+        pendingRequest = controller;
         const parsed = parseSearchInput(rawInput);
         const params = new URLSearchParams({
             q: parsed.query,
@@ -299,20 +315,24 @@ interface SearchResult {
         }
 
         try {
-            const response = await fetch(`/api/search?${params.toString()}`);
+            const response = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
             
             if (!response.ok) {
                 throw new Error('Search request failed');
             }
             
             const data = await response.json();
-            currentResults = data.results || [];
+            if (generation !== requestGeneration || controller.signal.aborted) return;
+            currentResults = Array.isArray(data.results) ? data.results : [];
             currentResultIndex = -1;
             
-            displayResults(data.results, parsed.query, data.filters || parsed.filters);
+            displayResults(currentResults, parsed.query, data.filters || parsed.filters);
         } catch (error) {
+            if (generation !== requestGeneration || controller.signal.aborted) return;
             console.error('Search error:', error);
             showError('Search failed. Please try again.');
+        } finally {
+            if (pendingRequest === controller) pendingRequest = null;
         }
     }
     
@@ -447,10 +467,10 @@ interface SearchResult {
     function highlightText(text: string, query: string) {
         if (!text || !query) return escapeHtml(text);
         
-        const escapedText = escapeHtml(text);
         const regex = new RegExp(`(${escapeRegex(query)})`, 'gi');
-        
-        return escapedText.replace(regex, '<span class="search-highlight">$1</span>');
+        return text.split(regex).map((part, index) =>
+            index % 2 ? '<span class="search-highlight">' + escapeHtml(part) + '</span>' : escapeHtml(part)
+        ).join('');
     }
     
     /**
@@ -623,6 +643,7 @@ interface SearchResult {
      * Hide results dropdown
      */
     function hideResults() {
+        cancelPendingSearch();
         if (searchResults) {
             searchResults.style.display = 'none';
         }

@@ -121,7 +121,9 @@ NCMDS generates QMD; it does not run Quarto or directly create PDFs. Export rewr
 
 Code execution is disabled in the generated Quarto frontmatter. Review untrusted documents before rendering them with external tools.
 
-## 7. Build and publish
+## 7. Check, build and publish
+
+Before publishing, run `npx ncmds check` (or `npm run check` in newly generated sites). It reports invalid frontmatter, missing documents and broken internal heading references. The `--json` option produces a machine-readable report; errors cause exit code 1. Orphan pages are informational.
 
 ```bash
 npm run build

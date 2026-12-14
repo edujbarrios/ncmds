@@ -89,7 +89,7 @@ These are the current application routes, not a separately versioned public SDK.
 
 Search accepts q, tag, difficulty, owner, writer and limit query parameters. The AI request expects question, page_content and an optional model in JSON. AI is optional, uses the configured external provider, and has input and rate limits.
 
-The documentation graph is rebuilt when the file fingerprint changes. It detects internal Markdown links and heading references, not external network availability. Search currently scans the documents on each query.
+The documentation graph is rebuilt when the file fingerprint changes. It detects internal Markdown links and heading references, not external network availability. Search uses a cached in-memory index of Markdown text and metadata; queries do not render pages. The document fingerprint is still checked on each request. The CLI command ncmds check uses the same graph to report broken links and malformed frontmatter.
 
 ## Develop the engine
 

@@ -40,7 +40,7 @@ function init(dir, dependency) {
   config.theme = { preset: config.theme.preset || 'navy', default: 'dark', toggle_enabled: true };
   config.text_to_speech = { ...config.text_to_speech, enabled: true };
   config.export.qmd.project_name = '';
-  write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start' }, dependencies: { ncmds: dependency }, engines: { node: '>=22' } }, null, 2) + '\n');
+  write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start', check: 'ncmds check' }, dependencies: { ncmds: dependency }, engines: { node: '>=22' } }, null, 2) + '\n');
   write(dir, 'config/config.yaml', yaml.dump(config, { lineWidth: 100 }));
   write(dir, 'docs/01-index.md', '# Welcome\n\nThis is your documentation. Edit this file to get started.\n\n[Next: Getting started](02-getting-started.md)\n');
   write(dir, 'docs/02-getting-started.md', '# Getting started\n\nAdd Markdown files to the docs folder.\n\n## Example\n\n\`\`\`javascript\nconsole.log("Hello, documentation!");\n\`\`\`\n');
@@ -57,6 +57,17 @@ try {
     if (!arg) throw Error('Usage: ncmds init <directory> [--package-source <source>]');
     if (rest.length && (rest.length !== 2 || rest[0] !== '--package-source' || !rest[1])) throw Error('Invalid options');
     init(path.resolve(arg), rest[1] || source);
+  } else if (command === 'check') {
+    if (arg && arg !== '--json' || rest.length) throw Error('Usage: ncmds check [--json]');
+    if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
+    const report = require(path.join(root, 'dist/src/app.js')).checkDocumentation();
+    if (arg === '--json') console.log(JSON.stringify(report, null, 2));
+    else {
+      console.log('Checked ' + report.pages + ' Markdown pages.');
+      for (const error of report.errors) console.log(error.file + ': ' + error.message);
+      console.log(report.errors.length + ' errors; ' + report.orphan_docs.length + ' orphan pages.');
+    }
+    process.exitCode = report.errors.length ? 1 : 0;
   } else if (command === 'build' || command === 'dev' || command === 'start') {
     const cwd = process.cwd();
     if (!fs.existsSync(path.join(cwd, 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
@@ -67,7 +78,7 @@ try {
       process.exitCode = result.status ?? 1;
     } else console.log('NCMDS runtime prepared for deployment.');
   } else if (command === '--version' || command === '-v') console.log(require('../package.json').version);
-  else console.log('NCMDS: init <directory> | dev | build | start | --version');
+  else console.log('NCMDS: init <directory> | dev | build | start | check [--json] | --version');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
