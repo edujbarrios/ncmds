@@ -49,7 +49,13 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.setViewportSize({ width: 390, height: 844 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    const mobile = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      viewport: window.innerWidth,
+      controlsFit: [...document.querySelectorAll('.header-nav button')].filter(el => el.getBoundingClientRect().width > 0).every(el => el.getBoundingClientRect().right <= window.innerWidth + 1)
+    }));
+    assert.ok(mobile.width <= mobile.viewport + 1, JSON.stringify(mobile));
+    assert.ok(mobile.controlsFit, JSON.stringify(mobile));
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
     assert.ok(fs.existsSync(path.join(project, 'ncmds-runtime/templates/layout.html')));
