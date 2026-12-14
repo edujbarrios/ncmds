@@ -15,6 +15,7 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
   const yaml = require('js-yaml');
   const config = yaml.load(fs.readFileSync(path.join(root, 'config/config.yaml'), 'utf8'));
   config.site_name = 'Test';
+  config.theme.toggle_enabled = true;
   config.ai_chat = { ...config.ai_chat, enabled: true, api_key: 'test-key', api_url: 'https://example.invalid/v1/chat/completions', model: 'test-model', allowed_models: ['test-model'] };
   config.export.qmd = { ...config.export.qmd, enabled: true, default_format: 'html' };
   fs.writeFileSync(path.join(tmp, 'config/config.yaml'), yaml.dump(config));
@@ -33,6 +34,7 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
     const base = 'http://127.0.0.1:' + server.address().port;
     const get = async (url) => fetch(base + url);
+    assert.equal((await get('/')).status, 200);
     let graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 2);
     assert.equal(graph.incoming_counts['02-guide'], 1);

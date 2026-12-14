@@ -51,7 +51,7 @@
     </style>
     <script>
         (function () {
-            const themeToggleEnabled = "{{ config.theme.toggle_enabled | lower }}" === "true";
+            const themeToggleEnabled = {% if config.theme.toggle_enabled %}true{% else %}false{% endif %};
             const defaultTheme = "{{ config.theme.default | lower }}" === "light" ? "light" : "dark";
             let initialTheme = defaultTheme;
 
