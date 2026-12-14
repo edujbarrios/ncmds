@@ -37,7 +37,6 @@
   "dependencies": {
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.1",
-    "gray-matter": "^4.0.3",
     "js-yaml": "^4.1.1",
     "markdown-it": "^14.1.1",
     "markdown-it-anchor": "^9.2.0",

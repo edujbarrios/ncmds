@@ -27,7 +27,8 @@ jobs:
       - run: npm run build
 
   starter:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 supports Ubuntu 24.04; ubuntu-latest has moved to 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,7 +39,8 @@ jobs:
       - run: npm pack --pack-destination "$RUNNER_TEMP"
       - name: Create a clean site from the actual package
         run: |
-          node bin/ncmds.cjs init "$RUNNER_TEMP/ncmds-site" --package-source "file:$RUNNER_TEMP/ncmds-5.0.0.tgz"
+          tarball="$(node -p 'require("./package.json").name + "-" + require("./package.json").version + ".tgz"')"
+          node bin/ncmds.cjs init "$RUNNER_TEMP/ncmds-site" --package-source "file:$RUNNER_TEMP/$tarball"
           npm --prefix "$RUNNER_TEMP/ncmds-site" install
           npm --prefix "$RUNNER_TEMP/ncmds-site" run build
       - name: Install browser test runner
