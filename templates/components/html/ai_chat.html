@@ -1,8 +1,8 @@
 <!-- AI Chat Widget -->
 {% if config.ai_chat.enabled %}
-<div id="ai-chat-widget" class="ai-chat-widget">
+<div id="ai-chat-widget" class="ai-chat-widget" data-position="{{ config.ai_chat.ui.position or 'bottom-right' }}">
     <!-- Chat toggle button -->
-    <button id="ai-chat-toggle" class="ai-chat-toggle" aria-label="{{ config.ai_chat.ui.button_text }}">
+    <button id="ai-chat-toggle" class="ai-chat-toggle" type="button" aria-controls="ai-chat-window" aria-expanded="false" aria-label="{{ config.ai_chat.ui.button_text }}">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
             <path d="M8 10h.01M12 10h.01M16 10h.01"></path>
@@ -11,7 +11,7 @@
     </button>
     
     <!-- Chat window -->
-    <div id="ai-chat-window" class="ai-chat-window" style="display: none;">
+    <div id="ai-chat-window" class="ai-chat-window" role="dialog" aria-label="{{ config.ai_chat.ui.window_title }}" style="display: none;">
         <!-- Chat header -->
         <div class="ai-chat-header">
             <div class="ai-chat-header-content">
@@ -55,7 +55,7 @@
         </div>
         
         <!-- Chat messages -->
-        <div id="ai-chat-messages" class="ai-chat-messages">
+        <div id="ai-chat-messages" class="ai-chat-messages" role="log" aria-live="polite">
             <div class="ai-chat-message ai-message">
                 <div class="ai-chat-message-avatar">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

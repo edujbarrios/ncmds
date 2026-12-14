@@ -1,0 +1,41 @@
+type Palette = Record<string, string>;
+type Preset = { dark: Palette; light: Palette };
+function palette(values: string[]): Palette {
+  const keys = ['primary_color', 'secondary_color', 'background_color', 'surface_color', 'text_color', 'text_secondary', 'accent_color', 'border_color', 'code_background', 'link_color', 'link_hover', 'button_color', 'button_hover', 'button_text'];
+  return Object.fromEntries(keys.map((key, index) => [key, values[index]]));
+}
+const presets: Record<string, Preset> = {
+  navy: {
+    dark: palette(['#83adff','#b1caff','#0c1425','#142039','#e8eef9','#a8b7ce','#739cff','#293b59','#0a1120','#95baff','#c0d5ff','#244eb0','#315ec6','#ffffff']),
+    light: palette(['#244eb0','#365fb9','#f4f7fc','#ffffff','#17253e','#52647e','#315ec6','#d6e0ef','#eaf0fa','#234ba6','#19377d','#244eb0','#193c91','#ffffff'])
+  },
+  teal: {
+    dark: palette(['#40e0d0','#66e6dd','#1b1b1d','#242526','#e3e3e3','#b4b4b4','#40e0d0','#3a3a3c','#1e1e1e','#66e6dd','#8cf0eb','#08736d','#09635e','#ffffff']),
+    light: palette(['#0f766e','#147d75','#f6fbfb','#ffffff','#0f2329','#43616a','#0d766e','#cfe4e2','#ecf7f6','#0f766e','#0b5f59','#0f766e','#0b5f59','#ffffff'])
+  },
+  violet: {
+    dark: palette(['#c4b5fd','#ddd6fe','#171324','#221b35','#f1edf9','#bab0ce','#a78bfa','#3d3353','#120e1c','#c4b5fd','#e9d5ff','#6645b5','#7651cd','#ffffff']),
+    light: palette(['#6d28d9','#7c3aed','#f8f6fc','#ffffff','#29213b','#615675','#6d28d9','#e2dbee','#f0eafa','#6d28d9','#5420a8','#6d28d9','#5420a8','#ffffff'])
+  },
+  slate: {
+    dark: palette(['#bac9df','#d4e0f0','#111827','#1e293b','#edf2f7','#a8b5c8','#a5b8d2','#38465b','#0d1523','#c1d4ef','#ffffff','#475569','#56667c','#ffffff']),
+    light: palette(['#475569','#52647c','#f5f7fa','#ffffff','#1e293b','#526174','#475569','#d6dee9','#eaf0f6','#334155','#1e293b','#475569','#334155','#ffffff'])
+  }
+};
+
+export function resolveTheme(input: Record<string, any> = {}) {
+  const name = input.preset ?? 'teal';
+  if (!Object.hasOwn(presets, name)) throw new Error('Unknown theme.preset: ' + String(name) + '. Choose navy, teal, violet or slate.');
+  const preset = presets[name];
+  const merge = (mode: 'dark' | 'light') => {
+    const result = { ...preset[mode] };
+    const custom = input[mode] ?? {};
+    for (const key of Object.keys(result)) {
+      if (custom[key] === undefined) continue;
+      if (typeof custom[key] !== 'string' || !/^#[0-9a-f]{6}$/i.test(custom[key])) throw new Error('theme.' + mode + '.' + key + ' must be a six-digit hex color');
+      result[key] = custom[key];
+    }
+    return result;
+  };
+  return { ...input, preset: name, default: input.default === 'light' ? 'light' : 'dark', toggle_enabled: input.toggle_enabled === true, dark: merge('dark'), light: merge('light') };
+}

@@ -32,6 +32,9 @@
             --code-background: {{ config.theme.dark.code_background }};
             --link-color: {{ config.theme.dark.link_color }};
             --link-hover: {{ config.theme.dark.link_hover }};
+            --button-color: {{ config.theme.dark.button_color }};
+            --button-hover: {{ config.theme.dark.button_hover }};
+            --button-text: {{ config.theme.dark.button_text }};
         }
         
         [data-theme="light"] {
@@ -47,6 +50,9 @@
             --code-background: {{ config.theme.light.code_background }};
             --link-color: {{ config.theme.light.link_color }};
             --link-hover: {{ config.theme.light.link_hover }};
+            --button-color: {{ config.theme.light.button_color }};
+            --button-hover: {{ config.theme.light.button_hover }};
+            --button-text: {{ config.theme.light.button_text }};
         }
     </style>
     <script>
@@ -58,8 +64,8 @@
             if (themeToggleEnabled) {
                 try {
                     const savedTheme = localStorage.getItem('themePreference');
-                    if (savedTheme === 'light') {
-                        initialTheme = 'light';
+                    if (savedTheme === 'light' || savedTheme === 'dark') {
+                        initialTheme = savedTheme;
                     }
                 } catch (error) {
                     initialTheme = defaultTheme;
@@ -78,4 +84,6 @@
             }
         })();
     </script>
+    <link rel="stylesheet" href="/static/default_theme/polish.css">
+    {% if config.theme.custom_css %}<link rel="stylesheet" href="{{ config.theme.custom_css }}">{% endif %}
 </head>

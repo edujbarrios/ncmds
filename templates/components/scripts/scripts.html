@@ -135,8 +135,8 @@
 
         try {
             const savedTheme = localStorage.getItem('themePreference');
-            if (savedTheme === 'light') {
-                return 'light';
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+                return savedTheme;
             }
         } catch (error) {
             return defaultTheme;

@@ -30,13 +30,15 @@ function init(dir, dependency) {
   const name = path.basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'my-docs';
   const config = yaml.load(fs.readFileSync(path.join(root, 'config/config.yaml'), 'utf8'));
   Object.assign(config, { site_name: title, author: 'Your team', description: 'Documentation for ' + title });
-  config.logo = { ...config.logo, type: 'text', text: 'DOCS' };
+  config.logo = { ...config.logo, type: 'text', text: name.slice(0, 2).toUpperCase() };
   config.hero = { ...config.hero, project_name: title, tagline: 'Welcome to ' + title, description: 'Write your documentation in Markdown.', badge: { enabled: false }, cards: { enabled: false }, features: [], buttons: [{ text: 'Read the docs', url: '/docs/01-index', icon: 'book', style: 'primary' }] };
   config.footer = { links: [{ title: 'Documentation', items: [{ text: 'Home', url: '/' }, { text: 'Getting started', url: '/docs/01-index' }] }] };
   config.directories = { docs: 'docs', templates: 'ncmds-runtime/templates', static: 'ncmds-runtime/static' };
   config.markdown = { allow_html: false };
   config.ai_chat = { ...config.ai_chat, enabled: false, api_key: '${LLM7_API_KEY}' };
-  config.theme.toggle_enabled = true;
+  // New sites use a short theme configuration; presets provide the full palettes.
+  config.theme = { preset: config.theme.preset || 'navy', default: 'dark', toggle_enabled: true };
+  config.text_to_speech = { ...config.text_to_speech, enabled: true };
   config.export.qmd.project_name = '';
   write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start' }, dependencies: { ncmds: dependency }, engines: { node: '>=22' } }, null, 2) + '\n');
   write(dir, 'config/config.yaml', yaml.dump(config, { lineWidth: 100 }));

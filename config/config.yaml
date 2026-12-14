@@ -60,8 +60,8 @@ ui_text:
   
 # Logo Configuration
 logo:
-  type: "image"  # Options: "text" (SVG with text) or "image" (custom image)
-  text: "MD"    # Text to display in SVG logo (only used when type is "text")
+  type: "text"  # Options: "text" (SVG with text) or "image" (custom image)
+  text: "N"    # Text to display in SVG logo (only used when type is "text")
   image_path: "/static/images/logo.png"  # Path to custom logo image (only used when type is "image")
   image_alt: "NCMDS Logo"  # Alt text for image logo
   width: 32     # Logo width in pixels
@@ -126,9 +126,9 @@ hero:
   
   # Visual effects
   effects:
-    particles: true
-    grid_animation: true
-    glow_effect: true
+    particles: false
+    grid_animation: false
+    glow_effect: false
     scroll_indicator: true
 
 # Footer Configuration
@@ -157,41 +157,13 @@ footer:
           url: "https://github.com/edujbarrios/ncmds"
           external: true
 
-# Theme Configuration
+# Appearance — change the preset to recolor the entire site.
+# Presets: navy, teal, violet, slate. Optional dark/light hex overrides.
 theme:
-  # Default theme on load (dark or light)
+  preset: "navy"
   default: "dark"
-  
-  # Enable theme toggle button
-  toggle_enabled: false
-  
-  # Dark theme colors (Docusaurus-style turquoise with gray backgrounds)
-  dark:
-    primary_color: "#40E0D0"
-    secondary_color: "#66E6DD"
-    background_color: "#1b1b1d"
-    surface_color: "#242526"
-    text_color: "#e3e3e3"
-    text_secondary: "#b4b4b4"
-    accent_color: "#40E0D0"
-    border_color: "#3a3a3c"
-    code_background: "#1e1e1e"
-    link_color: "#66E6DD"
-    link_hover: "#8CF0EB"
-  
-  # Light theme colors
-  light:
-    primary_color: "#0f766e"
-    secondary_color: "#14b8a6"
-    background_color: "#f6fbfb"
-    surface_color: "#ffffff"
-    text_color: "#0f2329"
-    text_secondary: "#43616a"
-    accent_color: "#0891b2"
-    border_color: "#cfe4e2"
-    code_background: "#ecf7f6"
-    link_color: "#0f766e"
-    link_hover: "#0b5f59"
+  toggle_enabled: true
+  # custom_css: "/static/custom.css"  # Optional file in public/
 
 # UI Controls Configuration
 ui_controls:

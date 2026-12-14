@@ -64,7 +64,8 @@
         document.addEventListener('keydown', handleKeyboardShortcuts);
         
         // Load position from config
-        const position = _widget.getAttribute('data-position') || 'bottom-right';
+        const requested = _widget.getAttribute('data-position') || 'bottom-right';
+        const position = ['bottom-right', 'bottom-left', 'top-right', 'top-left'].includes(requested) ? requested : 'bottom-right';
         _widget.classList.add(`position-${position}`);
     }
     
@@ -103,6 +104,7 @@
      */
     function openChat() {
         _chatWindow.style.display = 'flex';
+        _toggleButton.setAttribute('aria-expanded', 'true');
         _toggleButton.classList.add('hidden');
         isOpen = true;
         _inputField.focus();
@@ -175,6 +177,7 @@
      */
     function closeChat() {
         _chatWindow.style.display = 'none';
+        _toggleButton.setAttribute('aria-expanded', 'false');
         _toggleButton.classList.remove('hidden');
         isOpen = false;
         

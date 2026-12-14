@@ -31,6 +31,9 @@
             --code-background: {{ config.theme.dark.code_background }};
             --link-color: {{ config.theme.dark.link_color }};
             --link-hover: {{ config.theme.dark.link_hover }};
+            --button-color: {{ config.theme.dark.button_color }};
+            --button-hover: {{ config.theme.dark.button_hover }};
+            --button-text: {{ config.theme.dark.button_text }};
             --header-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         }
         
@@ -47,6 +50,9 @@
             --code-background: {{ config.theme.light.code_background }};
             --link-color: {{ config.theme.light.link_color }};
             --link-hover: {{ config.theme.light.link_hover }};
+            --button-color: {{ config.theme.light.button_color }};
+            --button-hover: {{ config.theme.light.button_hover }};
+            --button-text: {{ config.theme.light.button_text }};
             --header-shadow: 0 8px 20px rgba(15, 118, 110, 0.1);
         }
         
@@ -213,8 +219,8 @@
             if (themeToggleEnabled) {
                 try {
                     const savedTheme = localStorage.getItem('themePreference');
-                    if (savedTheme === 'light') {
-                        initialTheme = 'light';
+                    if (savedTheme === 'light' || savedTheme === 'dark') {
+                        initialTheme = savedTheme;
                     }
                 } catch (error) {
                     initialTheme = defaultTheme;
@@ -224,6 +230,8 @@
             document.documentElement.setAttribute('data-theme', initialTheme);
         })();
     </script>
+    <link rel="stylesheet" href="/static/default_theme/polish.css">
+    {% if config.theme.custom_css %}<link rel="stylesheet" href="{{ config.theme.custom_css }}">{% endif %}
 </head>
 <body>
     <!-- Header -->
@@ -237,9 +245,9 @@
                     <svg width="{% if config.logo %}{{ config.logo.width }}{% else %}32{% endif %}" height="{% if config.logo %}{{ config.logo.height }}{% else %}32{% endif %}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <defs>
                             <linearGradient id="logoGradientHome" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" style="stop-color:#40E0D0;stop-opacity:1" />
-                                <stop offset="50%" style="stop-color:#66E6DD;stop-opacity:1" />
-                                <stop offset="100%" style="stop-color:#8CF0EB;stop-opacity:1" />
+                                <stop offset="0%" style="stop-color:var(--button-color);stop-opacity:1" />
+                                <stop offset="50%" style="stop-color:var(--button-hover);stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:var(--primary-color);stop-opacity:1" />
                             </linearGradient>
                         </defs>
                         <rect width="32" height="32" rx="6" fill="url(#logoGradientHome)"/>
@@ -541,8 +549,8 @@
 
             try {
                 const savedTheme = localStorage.getItem('themePreference');
-                if (savedTheme === 'light') {
-                    return 'light';
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    return savedTheme;
                 }
             } catch (error) {
                 return defaultTheme;

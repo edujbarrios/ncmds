@@ -12,7 +12,7 @@
 /* Root element */
 
 html {
-    /* Turquoise theme variables */
+    /* Fallback tokens; resolved palettes are injected by the templates. */
     --primary-color: #00E5D0;
     --secondary-color: #00A8A8;
     --accent-color: #00D4B8;
@@ -24,6 +24,9 @@ html {
     --text-secondary: #9aa5a8;
     --link-color: #00E5D0;
     --link-hover: #00C8C8;
+    --button-color: #08736d;
+    --button-hover: #09635e;
+    --button-text: #ffffff;
     transition: background-color 0.3s ease;
     scroll-behavior: smooth;
 }

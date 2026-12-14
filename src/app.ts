@@ -7,6 +7,7 @@ import nunjucks from 'nunjucks';
 import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
+import { resolveTheme } from './theme';
 import { zipSync, strToU8 } from 'fflate';
 import { rewriteQmd, qmdDocumentId, qmdHeadingId } from './qmd';
 
@@ -114,6 +115,7 @@ function loadConfig(): Config {
 }
 
 export const config = loadConfig();
+config.theme = resolveTheme(config.theme);
 if (process.env.LLM7_API_KEY) {
   config.ai_chat = { ...config.ai_chat, api_key: process.env.LLM7_API_KEY };
 }

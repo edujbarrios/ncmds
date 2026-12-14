@@ -1,6 +1,6 @@
 <!-- Text-to-Speech (Read Aloud) Button Component -->
 {% if config.text_to_speech and config.text_to_speech.enabled %}
-<button class="tts-btn" id="ttsButton"
+<button class="tts-btn{% if config.text_to_speech.ui.position == 'bottom-right' %} tts-right{% endif %}" id="ttsButton" type="button" aria-pressed="false"
     aria-label="{{ config.text_to_speech.ui.button_aria_label or 'Read page content aloud' }}"
     title="{{ config.text_to_speech.ui.button_aria_label or 'Read page content aloud' }}">
     <svg class="tts-icon tts-icon-play" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -26,8 +26,8 @@
     padding: 12px 20px;
     border: none;
     border-radius: 50px;
-    background: var(--primary-color);
-    color: #1b1b1d;
+    background: var(--button-color);
+    color: var(--button-text);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
@@ -39,7 +39,7 @@
 .tts-btn:hover {
     transform: translateY(-2px);
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
-    background: var(--secondary-color);
+    background: var(--button-hover);
 }
 
 .tts-btn:active {
@@ -47,7 +47,7 @@
 }
 
 .tts-btn.tts-speaking {
-    background: var(--secondary-color);
+    background: var(--button-hover);
     animation: tts-pulse 2s ease-in-out infinite;
 }
 
@@ -90,6 +90,11 @@
         border-radius: 50%;
     }
 }
+.tts-btn.tts-right { left: auto; right: 20px; }
+/* If both controls occupy the same bottom corner, stack them. */
+body:has(.ai-chat-widget[data-position="bottom-right"]) .tts-btn.tts-right,
+body:has(.ai-chat-widget[data-position="bottom-left"]) .tts-btn:not(.tts-right) { bottom: 86px; }
+@media (max-width: 768px) { .tts-btn.tts-right { right: 10px; } }
 </style>
 
 <script>
@@ -109,7 +114,8 @@
     var labelPlay = '{{ config.text_to_speech.ui.button_text or "Listen" }}';
     var labelStop = '{{ config.text_to_speech.ui.button_text_stop or "Stop" }}';
     var speechRate = Math.max(0.1, Math.min(10, parseFloat('{{ config.text_to_speech.speech.rate | default(1.0) }}') || 1.0));
-    var speechPitch = Math.max(0, Math.min(2, parseFloat('{{ config.text_to_speech.speech.pitch | default(1.0) }}') || 1.0));
+    var configuredPitch = parseFloat('{{ config.text_to_speech.speech.pitch | default(1.0) }}');
+    var speechPitch = Math.max(0, Math.min(2, Number.isFinite(configuredPitch) ? configuredPitch : 1.0));
     {% if config.text_to_speech.speech.language %}
     var speechLang = '{{ config.text_to_speech.speech.language }}';
     {% else %}
@@ -134,6 +140,7 @@
 
     function setPlayState() {
         btn.classList.remove('tts-speaking');
+        btn.setAttribute('aria-pressed', 'false');
         playIcon.style.display = '';
         stopIcon.style.display = 'none';
         if (label) label.textContent = labelPlay;
@@ -141,6 +148,7 @@
 
     function setSpeakingState() {
         btn.classList.add('tts-speaking');
+        btn.setAttribute('aria-pressed', 'true');
         playIcon.style.display = 'none';
         stopIcon.style.display = '';
         if (label) label.textContent = labelStop;
