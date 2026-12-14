@@ -79,7 +79,30 @@ hero:
 
 Update these values in the generated configuration, keeping the other settings. Restart the development server after editing YAML. You can also customize colors, logo, navigation text and optional features.
 
-<img src="images/mainpage_v4.png" alt="Example documentation website built with NCMDS" />
+### 4. Choose a theme and enable optional buttons
+
+In your existing `config/config.yaml`, change just these settings:
+
+```yaml
+theme:
+  preset: "navy"       # navy, teal, violet, slate
+  default: "dark"      # dark or light
+  toggle_enabled: true
+
+text_to_speech:
+  enabled: true        # Listen button (browser speech synthesis)
+
+ai_chat:
+  enabled: true        # Ask AI button; off by default in new projects
+  api_key: "${LLM7_API_KEY}"
+```
+
+**Listen** needs no API key. **Ask AI** requires a configured provider and its key (the generated config uses LLM7.io). Set `LLM7_API_KEY` in your environment or under Vercel → Project Settings → Environment Variables. For local development, set it in your terminal before running `npm run dev` (PowerShell: `$env:LLM7_API_KEY = "your-key"`; macOS/Linux: `export LLM7_API_KEY="your-key"`). Never commit a key. Restart after changing YAML.
+
+Change the preset to recolor the homepage, navigation, search and buttons together. Optionally override individual colors in `theme.dark` or `theme.light`; explicit overrides take precedence. For custom CSS, add `public/custom.css` and set `theme.custom_css: "/static/custom.css"`.
+
+[Theme guide](docs/05-themes.md) · [AI and Listen configuration](docs/03-configuration.md)
+
 
 ## Deploy your own site to Vercel
 
@@ -121,7 +144,7 @@ No API key or external AI service is needed to run a new NCMDS site.
 - Optional AI chat and browser text-to-speech.
 - Raw Markdown HTML disabled by default.
 
-AI chat is disabled in new projects. If you enable it, configure your provider and set `LLM7_API_KEY` in your environment (or Vercel project settings). Never commit secrets; chat sends page text and questions to the configured provider.
+AI chat sends page text and questions to the configured provider. Enable it only if appropriate for your content.
 
 ## Documentation
 

@@ -62,7 +62,7 @@
 
 @keyframes tts-pulse {
     0%, 100% { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
-    50% { box-shadow: 0 4px 20px rgba(64, 224, 208, 0.4); }
+    50% { box-shadow: 0 4px 20px color-mix(in srgb, var(--primary-color) 40%, transparent); }
 }
 
 /* Dark mode adjustments */
@@ -71,7 +71,7 @@
 }
 
 [data-theme="dark"] .tts-btn:hover {
-    box-shadow: 0 6px 20px rgba(64, 224, 208, 0.3);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 /* Responsive */

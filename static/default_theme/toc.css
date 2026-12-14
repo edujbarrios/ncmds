@@ -84,15 +84,15 @@
 }
 
 [data-theme="light"] .toc-sidebar {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(244, 252, 251, 0.96));
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), color-mix(in srgb, var(--surface-color) 96%, transparent));
 }
 
 [data-theme="light"] .toc-content a:hover {
-    color: #0f766e;
+    color: var(--primary-color);
 }
 
 [data-theme="light"] .toc-content a.active {
-    color: #0f766e;
+    color: var(--primary-color);
     font-weight: 600;
-    border-left-color: #0f766e;
+    border-left-color: var(--primary-color);
 }

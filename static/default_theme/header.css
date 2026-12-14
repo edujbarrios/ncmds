@@ -45,9 +45,9 @@
 .logo a span {
     background: linear-gradient(
         135deg,
-        #008888 0%,
-        #00B8B8 50%,
-        #00D4B8 100%
+        var(--button-color) 0%,
+        var(--button-hover) 50%,
+        var(--accent-color) 100%
     );
     background-size: 200% auto;
     background-clip: text;
@@ -70,12 +70,12 @@
 }
 
 .logo svg {
-    filter: drop-shadow(0 2px 8px rgba(64, 224, 208, 0.4));
+    filter: drop-shadow(0 2px 8px color-mix(in srgb, var(--primary-color) 40%, transparent));
     transition: all 0.3s ease;
 }
 
 .logo a:hover svg {
-    filter: drop-shadow(0 4px 12px rgba(64, 224, 208, 0.6));
+    filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--primary-color) 60%, transparent));
     transform: scale(1.05);
 }
 
@@ -189,11 +189,11 @@
 }
 
 [data-theme="light"] .site-header {
-    box-shadow: 0 8px 20px rgba(15, 118, 110, 0.1);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 [data-theme="light"] .logo a span {
-    background: linear-gradient(135deg, #0f766e 0%, #119e90 52%, #0891b2 100%);
+    background: linear-gradient(135deg, var(--primary-color) 0%, var(--button-hover) 52%, var(--accent-color) 100%);
     background-size: 200% auto;
 }
 
@@ -202,15 +202,15 @@
 [data-theme="light"] .sidebar-toggle,
 [data-theme="light"] .toc-toggle {
     background: rgba(255, 255, 255, 0.9);
-    border-color: rgba(15, 118, 110, 0.24);
-    box-shadow: 0 4px 12px rgba(15, 118, 110, 0.08);
+    border-color: color-mix(in srgb, var(--primary-color) 24%, transparent);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 8%, transparent);
 }
 
 [data-theme="light"] .theme-toggle:hover,
 [data-theme="light"] .accessibility-toggle:hover,
 [data-theme="light"] .sidebar-toggle:hover,
 [data-theme="light"] .toc-toggle:hover {
-    background: #f0f8f7;
-    border-color: rgba(15, 118, 110, 0.46);
-    box-shadow: 0 8px 16px rgba(15, 118, 110, 0.12);
+    background: var(--background-color);
+    border-color: color-mix(in srgb, var(--primary-color) 46%, transparent);
+    box-shadow: 0 8px 16px color-mix(in srgb, var(--primary-color) 12%, transparent);
 }

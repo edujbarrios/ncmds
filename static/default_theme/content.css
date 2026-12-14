@@ -89,8 +89,8 @@
 }
 
 .markdown-body a:hover {
-    color: #40e0d0;
-    border-bottom-color: #40e0d0;
+    color: var(--primary-color);
+    border-bottom-color: var(--primary-color);
 }
 
 .markdown-body ul,
@@ -189,9 +189,9 @@
     padding: 1rem 1.25rem;
     margin: 1.5rem 0;
     border-radius: 10px;
-    border: 1px solid rgba(64, 224, 208, 0.25);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 25%, transparent);
     border-left: 4px solid var(--primary-color);
-    background: linear-gradient(135deg, rgba(64, 224, 208, 0.12), rgba(64, 224, 208, 0.04));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 12%, transparent), color-mix(in srgb, var(--primary-color) 4%, transparent));
 }
 
 .markdown-body .admonition .admonition-title {
@@ -208,47 +208,47 @@
 }
 
 .markdown-body .admonition.note {
-    border-left-color: #40E0D0;
-    border-color: rgba(64, 224, 208, 0.35);
-    background: linear-gradient(135deg, rgba(64, 224, 208, 0.12), rgba(64, 224, 208, 0.05));
+    border-left-color: var(--primary-color);
+    border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 12%, transparent), color-mix(in srgb, var(--primary-color) 5%, transparent));
 }
 
 .markdown-body .admonition.warning {
-    border-left-color: #00D4B8;
-    border-color: rgba(0, 212, 184, 0.35);
-    background: linear-gradient(135deg, rgba(0, 212, 184, 0.14), rgba(0, 212, 184, 0.05));
+    border-left-color: var(--accent-color);
+    border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 14%, transparent), color-mix(in srgb, var(--primary-color) 5%, transparent));
 }
 
 .markdown-body .admonition.danger {
-    border-left-color: #008888;
-    border-color: rgba(0, 136, 136, 0.4);
-    background: linear-gradient(135deg, rgba(0, 136, 136, 0.16), rgba(0, 136, 136, 0.07));
+    border-left-color: var(--button-color);
+    border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 16%, transparent), color-mix(in srgb, var(--primary-color) 7%, transparent));
 }
 
 .markdown-body .admonition.tip {
-    border-left-color: #66E6DD;
-    border-color: rgba(102, 230, 221, 0.35);
-    background: linear-gradient(135deg, rgba(102, 230, 221, 0.13), rgba(102, 230, 221, 0.05));
+    border-left-color: var(--secondary-color);
+    border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 13%, transparent), color-mix(in srgb, var(--primary-color) 5%, transparent));
 }
 
 .markdown-body .admonition.important {
-    border-left-color: #8CF0EB;
-    border-color: rgba(140, 240, 235, 0.4);
-    background: linear-gradient(135deg, rgba(140, 240, 235, 0.16), rgba(140, 240, 235, 0.06));
+    border-left-color: var(--link-hover);
+    border-color: color-mix(in srgb, var(--primary-color) 40%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 16%, transparent), color-mix(in srgb, var(--primary-color) 6%, transparent));
 }
 
 .markdown-body .admonition.caution {
-    border-left-color: #00B8B8;
-    border-color: rgba(0, 184, 184, 0.36);
-    background: linear-gradient(135deg, rgba(0, 184, 184, 0.16), rgba(0, 184, 184, 0.06));
+    border-left-color: var(--button-hover);
+    border-color: color-mix(in srgb, var(--primary-color) 36%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 16%, transparent), color-mix(in srgb, var(--primary-color) 6%, transparent));
 }
 
-.markdown-body .admonition.note .admonition-title { color: #40E0D0; }
-.markdown-body .admonition.tip .admonition-title { color: #66E6DD; }
-.markdown-body .admonition.important .admonition-title { color: #8CF0EB; }
-.markdown-body .admonition.warning .admonition-title { color: #00D4B8; }
+.markdown-body .admonition.note .admonition-title { color: var(--primary-color); }
+.markdown-body .admonition.tip .admonition-title { color: var(--secondary-color); }
+.markdown-body .admonition.important .admonition-title { color: var(--link-hover); }
+.markdown-body .admonition.warning .admonition-title { color: var(--accent-color); }
 .markdown-body .admonition.caution .admonition-title,
-.markdown-body .admonition.danger .admonition-title { color: #00B8B8; }
+.markdown-body .admonition.danger .admonition-title { color: var(--button-hover); }
 
 /* Bold and Italic Text in Dark Mode (Docusaurus style) */
 [data-theme="dark"] .markdown-body strong {
@@ -268,39 +268,39 @@
 }
 
 [data-theme="light"] .markdown-body blockquote {
-    background: #eef8f7;
-    color: #31535c;
-    border-left-color: rgba(15, 118, 110, 0.75);
+    background: var(--code-background);
+    color: var(--text-secondary);
+    border-left-color: color-mix(in srgb, var(--primary-color) 75%, transparent);
 }
 
 [data-theme="light"] .markdown-body th {
-    background-color: rgba(15, 118, 110, 0.09);
+    background-color: color-mix(in srgb, var(--primary-color) 9%, transparent);
 }
 
 [data-theme="light"] .markdown-body img {
-    box-shadow: 0 8px 22px rgba(15, 118, 110, 0.16);
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--primary-color) 16%, transparent);
 }
 
 [data-theme="light"] .markdown-body .admonition {
-    background: linear-gradient(135deg, rgba(15, 118, 110, 0.1), rgba(15, 118, 110, 0.03));
-    border-color: rgba(15, 118, 110, 0.26);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 10%, transparent), color-mix(in srgb, var(--primary-color) 3%, transparent));
+    border-color: color-mix(in srgb, var(--primary-color) 26%, transparent);
 }
 
 [data-theme="light"] .markdown-body .admonition.note {
-    border-left-color: #0f766e;
-    border-color: rgba(15, 118, 110, 0.3);
+    border-left-color: var(--primary-color);
+    border-color: color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 [data-theme="light"] .markdown-body .admonition.warning {
-    border-left-color: #0d9488;
-    border-color: rgba(13, 148, 136, 0.34);
-    background: linear-gradient(135deg, rgba(13, 148, 136, 0.14), rgba(13, 148, 136, 0.05));
+    border-left-color: var(--accent-color);
+    border-color: color-mix(in srgb, var(--primary-color) 34%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 14%, transparent), color-mix(in srgb, var(--primary-color) 5%, transparent));
 }
 
 [data-theme="light"] .markdown-body .admonition.danger {
-    border-left-color: #0f5d58;
-    border-color: rgba(15, 93, 88, 0.36);
-    background: linear-gradient(135deg, rgba(15, 93, 88, 0.14), rgba(15, 93, 88, 0.06));
+    border-left-color: var(--button-color);
+    border-color: color-mix(in srgb, var(--primary-color) 36%, transparent);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 14%, transparent), color-mix(in srgb, var(--primary-color) 6%, transparent));
 }
 
 /* Document metadata */
@@ -317,9 +317,9 @@
 }
 
 [data-theme="light"] .doc-meta {
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(236, 249, 248, 0.95));
-    border-color: rgba(15, 118, 110, 0.25);
-    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.1);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), color-mix(in srgb, var(--surface-color) 95%, transparent));
+    border-color: color-mix(in srgb, var(--primary-color) 25%, transparent);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 .doc-meta-label {
@@ -364,19 +364,19 @@
 
 [data-theme="light"] .doc-taxonomy-chip {
     background: rgba(255, 255, 255, 0.94);
-    border-color: rgba(15, 118, 110, 0.22);
+    border-color: color-mix(in srgb, var(--primary-color) 22%, transparent);
 }
 
 .doc-taxonomy-tag {
-    color: #b0fff9;
-    border-color: rgba(79, 224, 210, 0.45);
-    background: rgba(79, 224, 210, 0.14);
+    color: var(--link-color);
+    border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 14%, transparent);
 }
 
 [data-theme="light"] .doc-taxonomy-tag {
-    color: #0f5f63;
-    border-color: rgba(15, 118, 110, 0.35);
-    background: rgba(15, 118, 110, 0.12);
+    color: var(--link-color);
+    border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
 }
 
 .doc-taxonomy-difficulty {
@@ -425,7 +425,7 @@
 }
 
 [data-theme="light"] .markdown-body tbody tr:nth-child(even) {
-    background-color: rgba(15, 118, 110, 0.04);
+    background-color: color-mix(in srgb, var(--primary-color) 4%, transparent);
 }
 
 /* Heading anchor link — visible on hover */
@@ -480,8 +480,8 @@
 
 [data-theme="light"] .doc-backlinks {
     background: rgba(255, 255, 255, 0.9);
-    border-color: rgba(15, 118, 110, 0.22);
-    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.08);
+    border-color: color-mix(in srgb, var(--primary-color) 22%, transparent);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 8%, transparent);
 }
 
 .doc-backlinks-title {
@@ -525,7 +525,7 @@
 
 [data-theme="light"] .insights-card {
     background: rgba(255, 255, 255, 0.95);
-    border-color: rgba(15, 118, 110, 0.2);
+    border-color: color-mix(in srgb, var(--primary-color) 20%, transparent);
 }
 
 .insights-card-label {

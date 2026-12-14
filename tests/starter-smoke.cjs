@@ -29,6 +29,11 @@ test('packaged starter serves an independent site and interactive UI offline', a
       return route.abort();
     });
     await page.goto(origin + '/docs/01-index');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');
+    assert.equal(await page.locator('#ai-chat-toggle').count(), 0);
+    assert.equal(await page.locator('#ttsButton').count(), 1);
+    assert.equal(await page.locator('#ttsButton').getAttribute('aria-pressed'), 'false');
     await page.getByRole('heading', { name: 'Welcome', exact: true }).waitFor();
     await page.getByRole('link', { name: 'Next: Getting started' }).click();
     await page.waitForURL('**/docs/02-getting-started');
@@ -39,6 +44,12 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.locator('.search-result-item').first().waitFor();
     await page.locator('.search-result-item').first().click();
     await page.waitForURL('**/docs/01-index');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.locator('#themeToggle').click();
+    await page.reload();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     assert.deepEqual(errors, []);
     assert.deepEqual(external, []);
     assert.ok(fs.existsSync(path.join(project, 'ncmds-runtime/templates/layout.html')));

@@ -6,51 +6,66 @@ difficulty: beginner
 
 # Themes and appearance
 
-NCMDS provides a responsive documentation layout with dark and light palettes. For most sites, customization only requires editing the existing YAML configuration.
+Personalize your entire NCMDS site by choosing a preset in your existing config/config.yaml. No CSS editing is required.
 
-## Choose a default theme
-
-In `config/config.yaml`, update:
+## Choose a preset
 
 ```yaml
 theme:
-  default: "light"
+  preset: "navy"
+  default: "dark"
   toggle_enabled: true
 ```
 
-Keep the existing dark and light palette sections under theme. When the toggle is enabled, the browser remembers the selected theme locally. With the toggle disabled, the configured default is used.
+| Preset | Appearance |
+| --- | --- |
+| navy | Deep midnight blue surfaces and royal blue accents (the official demo). |
+| teal | The original NCMDS turquoise palette. |
+| violet | Purple accents with dark plum surfaces. |
+| slate | Neutral blue-gray accents and charcoal surfaces. |
 
-Restart the local server after saving configuration. If needed, clear the stored theme preference in the browser to test the default.
+Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers either choice when the toggle is enabled. Restart the server after changing YAML.
 
-## Change colors
+## Override individual colors
 
-Modify selected values in the existing palettes. For example:
+To customize a preset further, add only the colors you want to change:
 
 ```yaml
 theme:
+  preset: "navy"
   default: "dark"
   toggle_enabled: true
   dark:
-    primary_color: "#60A5FA"
-    accent_color: "#60A5FA"
-    background_color: "#14161A"
-    surface_color: "#20242A"
-    text_color: "#E5E7EB"
-    link_color: "#93C5FD"
+    primary_color: "#93C5FD"
+    background_color: "#101A30"
+    button_color: "#244EB0"
 ```
 
-This is a partial example, not a complete replacement for the generated theme configuration.
+Existing projects with complete theme.dark and theme.light blocks retain their explicit colors. Remove those overrides if you want to switch entirely to a preset. Color values must be quoted six-digit hex codes.
 
-| Color key | Typical use |
+| Color key | Use |
 | --- | --- |
-| primary_color, secondary_color, accent_color | Main accents, buttons and visual highlights. |
-| background_color, surface_color | Page background and raised panels. |
-| text_color, text_secondary | Primary and secondary text. |
-| border_color | Borders and separators. |
-| code_background | Code block background. |
-| link_color, link_hover | Links and hover state. |
+| primary_color, secondary_color, accent_color | Highlights and accents. |
+| background_color, surface_color | Page and panel backgrounds. |
+| text_color, text_secondary | Text. |
+| border_color, code_background | Borders and code backgrounds. |
+| link_color, link_hover | Links. |
+| button_color, button_hover, button_text | Primary actions, including Listen and Ask AI. |
 
-Use quoted hex colors and check text contrast in both themes.
+Check text contrast when overriding colors.
+
+## Logo and branding
+
+Set site_name, author, hero and footer in YAML. Place your logo in public/logo.png and update the existing logo section:
+
+```yaml
+logo:
+  type: "image"
+  image_path: "/static/logo.png"
+  image_alt: "My project logo"
+```
+
+Or choose type: "text" and set logo.text to a short label. Keep the existing width and height settings.
 
 ## Syntax highlighting
 
@@ -58,22 +73,24 @@ Use quoted hex colors and check text contrast in both themes.
 highlighting:
   theme_dark: "atom-one-dark"
   theme_light: "atom-one-light"
-features:
-  syntax_highlighting: true
 ```
 
-Choose Highlight.js stylesheet names bundled with the package, such as atom-one-dark, atom-one-light or github-dark. The CSS files are copied locally during the engine build and then included in the generated site's runtime. NCMDS no longer loads a Highlight.js script or stylesheet from a CDN.
+Choose locally bundled Highlight.js stylesheet names such as github-dark, atom-one-dark or atom-one-light. Highlighting is rendered on the server; CSS comes from the installed package.
 
-## Brand your site
+## Custom CSS (optional)
 
-Change `site_name`, `author`, the hero section, logo and footer in YAML. Place your own logo and public files in `public/`. For a custom logo at public/logo.png, use the URL /static/logo.png in `logo.image_path`.
+Create public/custom.css in your project and set:
 
-Use `ui_text` to change supported interface labels and `html.language` to set the HTML language attribute. This does not automatically translate all interface text or documentation.
+```yaml
+theme:
+  preset: "navy"
+  default: "dark"
+  toggle_enabled: true
+  custom_css: "/static/custom.css"
+```
 
-## Advanced customization
+The custom stylesheet loads after the engine styles. You can adjust spacing, typography or other presentation without modifying generated runtime files.
 
-The engine uses modular CSS and Nunjucks templates. Generated projects copy these files into `ncmds-runtime/` at build/start time; edits there are overwritten.
-
-For normal customization use YAML. Advanced template customization requires maintaining your own trusted template directory and the required components, or contributing changes to the engine. There is no separate theme package/plugin API at present.
+Do not edit ncmds-runtime directly; the CLI regenerates it. Advanced template customization requires a separate trusted template directory and the required components.
 
 [Configuration](03-configuration.md) · [Engine and components](07-components.md)

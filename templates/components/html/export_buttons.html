@@ -50,14 +50,14 @@
 }
 
 .export-btn-qmd {
-    background: linear-gradient(135deg, #008080 0%, #40E0D0 100%);
+    background: linear-gradient(135deg, var(--button-color) 0%, var(--primary-color) 100%);
     color: white;
-    box-shadow: 0 2px 8px rgba(64, 224, 208, 0.3);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 .export-btn-qmd:hover {
-    background: linear-gradient(135deg, #006666 0%, #66E6DD 100%);
-    box-shadow: 0 4px 12px rgba(64, 224, 208, 0.5);
+    background: linear-gradient(135deg, var(--button-color) 0%, var(--secondary-color) 100%);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 50%, transparent);
 }
 
 /* Dark mode adjustments */
@@ -74,17 +74,17 @@ body.dark-mode .export-btn:hover {
 }
 
 [data-theme="dark"] .export-btn:hover {
-    box-shadow: 0 4px 12px rgba(64, 224, 208, 0.4), 0 0 20px rgba(64, 224, 208, 0.2);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 40%, transparent), 0 0 20px color-mix(in srgb, var(--primary-color) 20%, transparent);
 }
 
 [data-theme="dark"] .export-btn-qmd {
-    background: linear-gradient(135deg, #006666 0%, #40E0D0 100%);
-    border: 1px solid rgba(64, 224, 208, 0.3);
+    background: linear-gradient(135deg, var(--button-color) 0%, var(--primary-color) 100%);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 [data-theme="dark"] .export-btn-qmd:hover {
-    background: linear-gradient(135deg, #008080 0%, #66E6DD 100%);
-    box-shadow: 0 4px 12px rgba(64, 224, 208, 0.5), 0 0 25px rgba(64, 224, 208, 0.3);
+    background: linear-gradient(135deg, var(--button-color) 0%, var(--secondary-color) 100%);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 50%, transparent), 0 0 25px color-mix(in srgb, var(--primary-color) 30%, transparent);
 }
 
 /* Responsive */

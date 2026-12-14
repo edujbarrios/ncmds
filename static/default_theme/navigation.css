@@ -34,8 +34,8 @@
 }
 
 .nav-button:hover {
-    background: linear-gradient(135deg, #007a7a 0%, #009e9e 100%);
-    border-color: #007a7a;
+    background: linear-gradient(135deg, var(--button-color) 0%, var(--button-hover) 100%);
+    border-color: var(--button-color);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 122, 122, 0.45), 0 0 20px rgba(0, 122, 122, 0.25);
 }
@@ -203,20 +203,20 @@
 }
 
 [data-theme="light"] .nav-button {
-    border-color: rgba(15, 118, 110, 0.24);
-    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.1);
+    border-color: color-mix(in srgb, var(--primary-color) 24%, transparent);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
 
 [data-theme="light"] .nav-button:hover {
-    background: linear-gradient(135deg, #ecf8f7 0%, #e3f4f3 100%);
-    border-color: rgba(15, 118, 110, 0.45);
-    box-shadow: 0 10px 22px rgba(15, 118, 110, 0.15);
+    background: linear-gradient(135deg, var(--background-color) 0%, var(--code-background) 100%);
+    border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--primary-color) 15%, transparent);
 }
 
 [data-theme="light"] .nav-button:hover .nav-button-title {
-    color: #0f766e;
+    color: var(--primary-color);
 }
 
 [data-theme="light"] .nav-button:hover .nav-button-label {
-    color: #42606a;
+    color: var(--text-secondary);
 }

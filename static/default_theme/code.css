@@ -1,100 +1,3 @@
-:root {
-    /* Enhanced turquoise palette with better contrast */
-    --turq-keyword: #00FFFF;        /* Bright cyan for keywords */
-    --turq-string: #7FFFD4;         /* Aquamarine for strings */
-    --turq-number: #00E5D0;         /* Medium turquoise for numbers */
-    --turq-function: #48D1CC;       /* Medium turquoise for functions */
-    --turq-builtin: #00D4B8;        /* Light sea green for built-ins */
-    --turq-comment: #00A8A8;        /* Dark cyan for comments */
-    --turq-variable: #00CED1;       /* Dark turquoise for variables */
-    --turq-type: #5FD3BC;           /* Light teal for types */
-    --turq-operator: #66FFCC;       /* Bright aqua for operators */
-    --turq-meta: #1DE9B6;           /* Teal for meta */
-}
-
-/* Enhanced turquoise syntax highlighting with better contrast */
-[data-theme="dark"] .hljs-keyword,
-[data-theme="dark"] .hljs-selector-tag,
-[data-theme="dark"] .hljs-section {
-    color: var(--turq-keyword) !important;
-    font-weight: 700;
-    text-shadow: 0 0 8px rgba(0, 255, 255, 0.3);
-}
-
-[data-theme="dark"] .hljs-string,
-[data-theme="dark"] .hljs-template-string {
-    color: var(--turq-string) !important;
-    font-weight: 500;
-}
-
-[data-theme="dark"] .hljs-number,
-[data-theme="dark"] .hljs-literal,
-[data-theme="dark"] .hljs-regexp {
-    color: var(--turq-number) !important;
-    font-weight: 600;
-}
-
-[data-theme="dark"] .hljs-title,
-[data-theme="dark"] .hljs-function .hljs-title {
-    color: var(--turq-function) !important;
-    font-weight: 700;
-}
-
-[data-theme="dark"] .hljs-built_in,
-[data-theme="dark"] .hljs-builtin-name {
-    color: var(--turq-builtin) !important;
-    font-weight: 600;
-    font-style: italic;
-}
-
-[data-theme="dark"] .hljs-comment,
-[data-theme="dark"] .hljs-quote {
-    color: var(--turq-comment) !important;
-    font-style: italic;
-    opacity: 0.85;
-}
-
-[data-theme="dark"] .hljs-variable,
-[data-theme="dark"] .hljs-name,
-[data-theme="dark"] .hljs-params {
-    color: var(--turq-variable) !important;
-}
-
-[data-theme="dark"] .hljs-attr,
-[data-theme="dark"] .hljs-attribute,
-[data-theme="dark"] .hljs-type,
-[data-theme="dark"] .hljs-class .hljs-title {
-    color: var(--turq-type) !important;
-    font-weight: 600;
-}
-
-[data-theme="dark"] .hljs-operator,
-[data-theme="dark"] .hljs-symbol,
-[data-theme="dark"] .hljs-bullet,
-[data-theme="dark"] .hljs-addition {
-    color: var(--turq-operator) !important;
-}
-
-[data-theme="dark"] .hljs-meta,
-[data-theme="dark"] .hljs-meta-keyword,
-[data-theme="dark"] .hljs-meta-string,
-[data-theme="dark"] .hljs-doctag {
-    color: var(--turq-meta) !important;
-}
-
-[data-theme="dark"] .hljs-selector-id,
-[data-theme="dark"] .hljs-selector-class,
-[data-theme="dark"] .hljs-deletion {
-    color: var(--turq-variable) !important;
-}
-
-[data-theme="dark"] .hljs-emphasis {
-    font-style: italic;
-}
-
-[data-theme="dark"] .hljs-strong {
-    font-weight: bold;
-}
 /* ========================================
    CODE BLOCKS & SYNTAX HIGHLIGHTING
    Inline code and code block styling
@@ -244,7 +147,7 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.6rem 1rem;
-    background: linear-gradient(135deg, rgba(64, 224, 208, 0.15) 0%, rgba(102, 230, 221, 0.15) 100%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 15%, transparent) 0%, color-mix(in srgb, var(--primary-color) 15%, transparent) 100%);
     border: 1.5px solid rgba(255, 255, 255, 0.15);
     border-radius: 8px;
     color: var(--text-color);
@@ -270,7 +173,7 @@
     color: white;
     transform: translateY(-2px) scale(1.02);
     box-shadow: 
-        0 6px 20px rgba(64, 224, 208, 0.4),
+        0 6px 20px color-mix(in srgb, var(--primary-color) 40%, transparent),
         0 2px 8px rgba(0, 0, 0, 0.2),
         inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
@@ -292,15 +195,15 @@
 
 /* Light Theme Copy Button */
 [data-theme="light"] .copy-code-button {
-    background: linear-gradient(135deg, rgba(15, 118, 110, 0.14) 0%, rgba(8, 145, 178, 0.13) 100%);
-    border-color: rgba(15, 118, 110, 0.22);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color) 14%, transparent) 0%, color-mix(in srgb, var(--primary-color) 13%, transparent) 100%);
+    border-color: color-mix(in srgb, var(--primary-color) 22%, transparent);
     color: var(--text-color);
 }
 
 [data-theme="light"] .copy-code-button:hover {
     box-shadow: 
-        0 8px 22px rgba(15, 118, 110, 0.22),
-        0 2px 8px rgba(8, 145, 178, 0.12),
+        0 8px 22px color-mix(in srgb, var(--primary-color) 22%, transparent),
+        0 2px 8px color-mix(in srgb, var(--primary-color) 12%, transparent),
         inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
@@ -319,18 +222,11 @@
 
 
 /* Additional syntax highlighting rules for consistency */
-[data-theme="dark"] .hljs-title.class_ {
-    color: var(--turq-type) !important;
-    font-weight: 700;
-}
 
-[data-theme="dark"] .hljs-property {
-    color: var(--turq-variable) !important;
-}
 
-[data-theme="dark"] .hljs-tag {
-    color: var(--turq-keyword) !important;
-}
+
+
+
 
 /* Highlighted code lines in dark mode */
 [data-theme="dark"] .highlighted-code-line {

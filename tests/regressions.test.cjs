@@ -49,6 +49,10 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     assert.doesNotMatch(page, /<script>window\.unsafe/);
     assert.match(page, /&lt;script&gt;window\.unsafe/);
     assert.match(page, /class="hljs language-javascript"/);
+    assert.match(page, /--background-color: #0c1425/);
+    assert.match(page, /id="ttsButton"/);
+    assert.match(page, /id="ai-chat-toggle"/);
+    assert.match(page, /aria-controls="ai-chat-window"/);
     assert.doesNotMatch(page, /cdnjs\.cloudflare\.com/);
     assert.equal((await get('/docs-assets/assets/pixel.png')).status, 200);
     assert.equal((await get('/docs-assets/..%2Fdocs-other%2Fsecret.md')).status, 404);

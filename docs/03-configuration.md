@@ -47,6 +47,7 @@ The generated configuration also includes homepage badges, feature labels, cards
 
 ```yaml
 theme:
+  preset: "navy"   # navy, teal, violet, slate
   default: "light"
   toggle_enabled: true
 
@@ -58,7 +59,7 @@ features:
   syntax_highlighting: true
 ```
 
-The light and dark palettes are under `theme.light` and `theme.dark`. Keep the existing palette entries and modify individual values. Highlight.js CSS is included locally; no CDN version is needed. See [themes](05-themes.md).
+A preset supplies the complete light and dark palettes. You may optionally override individual six-digit hex colors under theme.light or theme.dark; explicit overrides take precedence. Older projects with complete palettes can remove those blocks to use a preset without overrides. Set theme.custom_css to /static/custom.css if you maintain public/custom.css. Highlight.js CSS is included locally; no CDN version is needed. See [themes](05-themes.md).
 
 ## UI controls and labels
 
