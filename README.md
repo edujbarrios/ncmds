@@ -127,12 +127,13 @@ NCMDS includes a powerful export module that allows you to export your documenta
 
 - **QMD Export** - Export documentation to Quarto Markdown; use `quarto render file.qmd --to pdf` (or `html` / `docx`) to produce other formats. Quarto is optional and installed separately.
 - **Customizable Settings** - Configure project name, paper size, and more
-- **Easy to Use** - Click floating export buttons on any documentation page
+- **Easy to Use** - Download a portable ZIP or a raw QMD from the documentation sidebar.
 
 ### Export Options
 
 - Configurable project title and target format
-- One document with a single YAML frontmatter block
+- Portable ZIP containing one QMD document, namespaced heading IDs and referenced local Markdown images. Extract before running Quarto. Raw QMD remains available separately.
+- Standard inline links and reference definitions are rewritten; advanced Markdown/HTML syntax, external images and custom Quarto extensions may need manual review.
 - Rendering is performed by Quarto, not the NCMDS server.
 
 ## 🆕 Cloud Deployment Support

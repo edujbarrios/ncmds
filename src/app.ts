@@ -7,6 +7,8 @@ import nunjucks from 'nunjucks';
 import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
+import { zipSync, strToU8 } from 'fflate';
+import { rewriteQmd, qmdDocumentId, qmdHeadingId } from './qmd';
 
 type Config = Record<string, any>;
 
@@ -289,6 +291,35 @@ function safeDocumentFile(candidate: string): string | null {
   }
 }
 
+type LocalImage = { file: string; url: string; archivePath: string };
+const imageExtensions = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.avif', '.bmp']);
+function resolveLocalImage(source: string, href: string): LocalImage | null {
+  if (isExternalHref(href)) return null;
+  let value: string;
+  try { value = decodeURIComponent(splitHref(href).pathPart); } catch { return null; }
+  const extension = path.posix.extname(value).toLowerCase();
+  if (!imageExtensions.has(extension) && !(extension === '.svg' && config.markdown?.allow_html === true)) return null;
+  if (value.includes('\\') || value.includes('\0')) return null;
+  const isStatic = value.startsWith('/static/');
+  const relative = isStatic ? value.slice(8)
+    : value.startsWith('/docs-assets/') ? value.slice(13)
+    : value.startsWith('/docs/') ? value.slice(6)
+    : value.startsWith('/') ? '' : path.posix.join(path.posix.dirname(source), value);
+  if (!relative || relative.split('/').some(part => part === '..' || part === '' || part.startsWith('.'))) return null;
+  const roots = isStatic ? [path.join(ROOT_DIR, 'public'), staticDir] : [docsDir];
+  for (const root of roots) {
+    try {
+      const actualRoot = fs.realpathSync(root);
+      const file = fs.realpathSync(path.join(root, relative));
+      const rel = path.relative(actualRoot, file);
+      if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel) || !fs.statSync(file).isFile()) continue;
+      const encoded = relative.split('/').map(encodeURIComponent).join('/');
+      return { file, url: (isStatic ? '/static/' : '/docs-assets/') + encoded, archivePath: 'assets/' + (isStatic ? 'static/' : 'docs/') + relative };
+    } catch { /* missing or inaccessible asset */ }
+  }
+  return null;
+}
+
 function resolveDocumentPath(docPath: string): string | null {
   const canonical = canonicalizeDocPath(docPath);
   const item = navigation.find((entry) => entry.path === canonical);
@@ -337,6 +368,12 @@ function getDocument(docPath: string): DocumentData | null {
   const { data, content } = parseFrontMatter(raw);
   const tokens = md.parse(content, {});
   for (const token of walkTokens(tokens)) {
+    if (token.type === 'image') {
+      const src = token.attrGet('src');
+      const image = src && resolveLocalImage(canonicalPath, src);
+      if (image) token.attrSet('src', image.url);
+      continue;
+    }
     if (token.type !== 'link_open') continue;
     const href = token.attrGet('href');
     if (!href || href.startsWith('#')) continue;
@@ -605,6 +642,12 @@ app.use(express.json({ limit: '1mb' }));
 // User-owned assets are independent of the installed engine's templates and styles.
 app.use('/static', express.static(path.join(ROOT_DIR, 'public'), { dotfiles: 'deny', index: false }));
 app.use('/static', express.static(staticDir, { dotfiles: 'deny', index: false }));
+app.get(/^\/docs-assets\/(.+)$/, (req: Request, res: Response) => {
+  const relative = String(req.params[0] ?? '');
+  const image = resolveLocalImage('', '/docs-assets/' + relative.split('/').map(encodeURIComponent).join('/'));
+  if (!image) { res.sendStatus(404); return; }
+  res.sendFile(image.file);
+});
 
 const exportRateLimiter = rateLimit({
   windowMs: 60_000,
@@ -1004,29 +1047,74 @@ app.get('/export/config', (_req: Request, res: Response) => {
   });
 });
 
-app.get('/export/qmd/all', exportRateLimiter, (_req: Request, res: Response) => {
-  if (config.export?.qmd?.enabled === false) {
-    res.status(403).json({ error: 'QMD export is disabled' });
-    return;
-  }
+function createQmdExport(includeAssets: boolean) {
   getDocsGraph();
   const projectName = String(config.export?.qmd?.project_name || config.site_name || 'Documentation');
   const requestedFormat = String(config.export?.qmd?.default_format ?? 'pdf');
   const format = ['pdf', 'html', 'docx', 'gfm'].includes(requestedFormat) ? requestedFormat : 'pdf';
   const chunks = ['---', yaml.dump({ title: projectName, format, execute: { enabled: false } }).trimEnd(), '---', ''];
-  for (const item of navigation) {
-    const filePath = safeDocumentFile(path.join(docsDir, item.file));
-    if (!filePath) continue;
-    const { content } = parseFrontMatter(fs.readFileSync(filePath, 'utf8'));
-    if (!md.parse(content, {}).some(token => token.type === 'heading_open' && token.tag === 'h1')) {
-      chunks.push('# ' + item.title.replace(/[\r\n]/g, ' '), '');
-    }
-    chunks.push(content.trimEnd(), '');
+  const files: Record<string, Uint8Array> = Object.create(null);
+  const maxBytes = process.env.VERCEL ? 3 * 1024 * 1024 : 32 * 1024 * 1024;
+  let totalBytes = 0;
+  const docs = navigation.flatMap(item => {
+    const file = safeDocumentFile(path.join(docsDir, item.file));
+    if (!file) return [];
+    const { content } = parseFrontMatter(fs.readFileSync(file, 'utf8'));
+    return [{ item, content, tokens: md.parse(content, {}) }];
+  });
+  const docPaths = new Set(docs.map(doc => doc.item.path));
+  const headings = new Map(docs.map(doc => [doc.item.path, buildHeadingSlugSet(doc.content)]));
+  for (const { item, content, tokens } of docs) {
+    chunks.push('# ' + item.title.replace(/[\r\n]/g, ' ') + ' {#' + qmdDocumentId(item.path) + '}', '');
+    chunks.push(rewriteQmd(content, tokens, item.path, (href, isImage) => {
+      if (!isImage) {
+        const target = resolveHrefToDocTarget(item.path, href);
+        if (target && docPaths.has(target.targetDocPath) && (!target.anchor || headings.get(target.targetDocPath)?.has(target.anchor))) {
+          return '#' + (target.anchor ? qmdHeadingId(target.targetDocPath, target.anchor) : qmdDocumentId(target.targetDocPath));
+        }
+      }
+      const image = resolveLocalImage(item.path, href);
+      if (!image) return href;
+      if (includeAssets && !files[image.archivePath]) {
+        const size = fs.statSync(image.file).size;
+        totalBytes += size;
+        if (totalBytes > maxBytes) throw new RangeError('QMD bundle exceeds the size limit');
+        files[image.archivePath] = fs.readFileSync(image.file);
+      }
+      return image.archivePath.split('/').map(encodeURIComponent).join('/');
+    }), '');
   }
-  const fileName = projectName.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'documentation';
-  res.attachment(fileName + '_documentation.qmd');
+  const qmd = chunks.join('\n');
+  const filename = (projectName.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'documentation') + '_documentation';
+  if (includeAssets) {
+    const document = strToU8(qmd);
+    if (totalBytes + document.byteLength > maxBytes) throw new RangeError('QMD bundle exceeds the size limit');
+    files[filename + '.qmd'] = document;
+    files['README.txt'] = strToU8('Extract the whole ZIP, then run: quarto render ' + filename + '.qmd\nLocal Markdown images are included; external URLs and unsupported link syntax may require manual review.\nReview untrusted source before rendering.\n');
+  }
+  return { filename, qmd, files };
+}
+
+app.get('/export/qmd/all', exportRateLimiter, (_req: Request, res: Response) => {
+  if (config.export?.qmd?.enabled === false) { res.status(403).json({ error: 'QMD export is disabled' }); return; }
+  const { filename, qmd } = createQmdExport(false);
+  res.attachment(filename + '.qmd');
   res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
-  res.status(200).send(chunks.join('\n'));
+  res.status(200).send(qmd);
+});
+
+app.get('/export/qmd/bundle', exportRateLimiter, (_req: Request, res: Response) => {
+  if (config.export?.qmd?.enabled === false) { res.status(403).json({ error: 'QMD export is disabled' }); return; }
+  try {
+    const { filename, files } = createQmdExport(true);
+    const archive = zipSync(files, { level: 0 });
+    if (archive.byteLength > (process.env.VERCEL ? 3 : 32) * 1024 * 1024) throw new RangeError('QMD bundle exceeds the size limit');
+    res.attachment(filename + '.zip');
+    res.type('application/zip').send(Buffer.from(archive));
+  } catch (error) {
+    if (error instanceof RangeError) { res.status(413).json({ error: 'QMD bundle is too large; use the raw QMD export or reduce asset sizes.' }); return; }
+    res.status(500).json({ error: 'Could not create QMD bundle' });
+  }
 });
 
 export default app;

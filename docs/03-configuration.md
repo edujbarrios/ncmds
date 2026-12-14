@@ -728,3 +728,9 @@ LLM7_API_KEY=your-api-key-here
 ### Dynamic Configuration
 
 The configuration is loaded at process startup by `src/app.ts`. It deep-merges YAML with defaults and resolves environment placeholders such as `${LLM7_API_KEY}`. Restart the server after changing the YAML. The `LLM7_API_KEY` process environment variable overrides the configured AI key.
+
+### Markdown security and portable export
+
+Set `markdown.allow_html: false` (default) to display raw HTML as text. Only YAML frontmatter is interpreted; executable frontmatter engines are not used. Trusted site owners may explicitly opt into raw HTML. Site configuration, templates, static assets and any subsequent Quarto rendering remain trusted operations; this is not a sandbox.
+
+The ZIP export includes local Markdown images under `assets/` and rewrites standard document links and heading IDs. Use `docs/` for images referenced relatively, or `public/` for images referenced through `/static/`. Extract the archive before running Quarto. External images are not downloaded. Advanced link syntax and raw HTML may require manual review.
