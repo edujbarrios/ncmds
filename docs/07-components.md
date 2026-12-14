@@ -209,7 +209,7 @@ templates/components/html/header.html
 1. Create a new `.html` file in the appropriate `templates/components/` subdirectory:
    - `html/` for HTML template components
    - `scripts/` for JavaScript components
-2. Add your component code (HTML, Jinja2 templates)
+2. Add your component code (HTML, Nunjucks templates)
 3. Include it in `layout.html` where needed:
 
 ```jinja2
@@ -219,7 +219,7 @@ templates/components/html/header.html
 ### Component Dependencies
 
 Some components depend on:
-- **Config variables**: Passed from `ncmds.py` via Jinja2 context
+- **Config variables**: Passed from `src/app.ts` via the Nunjucks context
 - **CSS classes**: Defined in modular CSS files under `static/default_theme/` (imported by `static/main.css`)
 - **JavaScript**: In `scripts.html` for interactive components, plus `static/ai_chat.ts` and `static/search.ts` for dedicated features
 - **External CSS**: `static/ai_chat.css` for AI chat widget styling

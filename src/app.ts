@@ -54,9 +54,10 @@ const slugify = (value: string): string =>
   value
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, '')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{N}\p{M}_\s-]/gu, '')
     .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
+    .replace(/-+/g, '-') || 'section';
 
 const md = new MarkdownIt({ html: true, linkify: true }).use(markdownItAnchor, { slugify });
 
@@ -189,9 +190,11 @@ function listMarkdownFiles(dir: string): string[] {
 function buildNavigation(): NavItem[] {
   const nav: NavItem[] = [];
   for (const file of listMarkdownFiles(docsDir)) {
+    const safeFile = safeDocumentFile(file);
+    if (!safeFile) continue;
     const relative = path.relative(docsDir, file);
     const urlPath = relative.replace(/\\/g, '/').replace(/\.md$/, '');
-    const { data, content } = parseFrontMatter(fs.readFileSync(file, 'utf8'));
+    const { data, content } = parseFrontMatter(fs.readFileSync(safeFile, 'utf8'));
     const fileStem = path.basename(file, '.md');
     let title = normalizeText((data as any).title) || firstHeading(content, fileStem);
     let order = Number.parseInt(String((data as any).order ?? '999'), 10);
@@ -1004,8 +1007,8 @@ app.get('/export/qmd/all', exportRateLimiter, (_req: Request, res: Response) => 
     chunks.push(content.trimEnd(), '');
   }
   const fileName = projectName.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'documentation';
-  res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.attachment(fileName + '_documentation.qmd');
+  res.setHeader('Content-Type', 'text/markdown; charset=utf-8');
   res.status(200).send(chunks.join('\n'));
 });
 

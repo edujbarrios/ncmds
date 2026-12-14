@@ -13,7 +13,7 @@ tags:
 
 ![Status](https://img.shields.io/badge/Status-Active%20Development-0D8B8B?style=flat-square)
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?style=flat-square&logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-Documentation%20Engine-000000?style=flat-square&logo=flask&logoColor=white)
+![Express](https://img.shields.io/badge/Express-Documentation%20Engine-000000?style=flat-square&logo=express&logoColor=white)
 ![Export](https://img.shields.io/badge/Export-QMD-0D8B8B?style=flat-square)
 
 > [!NOTE]
@@ -166,12 +166,12 @@ Understanding the system will help you use it effectively:
 - Nested folders are supported for organization
 
 ### 2. Markdown Processing
-- Each `.md` file is parsed using Python-Markdown
+- Each `.md` file is parsed using Markdown-it
 - Extensions add support for tables, code highlighting, and more
 - Metadata (YAML frontmatter) can control page-specific settings
 
 ### 3. Template Rendering
-- HTML is generated using Flask and Jinja2 templates
+- HTML is generated using Express and Nunjucks templates
 - Navigation and TOC are built automatically
 - Themes apply your chosen colors via CSS variables
 
@@ -183,7 +183,7 @@ Understanding the system will help you use it effectively:
 ### 5. Export & AI
 - The export button generates QMD files on-demand (render to PDF, HTML, or DOCX via Quarto)
 - AI chat sends your question + current page content to the LLM API
-- Responses stream back in real-time
+- Responses are returned after the provider finishes generating
 - Text-to-Speech reads the current page aloud using the browser's Web Speech API
 
 ## 🛠️ Technical Stack
@@ -194,12 +194,12 @@ Built with modern, reliable technologies:
 - **Markdown**: Markdown-it with anchors and linkify
 - **Templating**: Nunjucks
 - **Styling**: Modular CSS with variables for theming
-- **Syntax Highlighting**: Pygments (server-side) + Highlight.js (client-side)
+- **Syntax Highlighting**: Highlight.js (client-side; CDN connection required for syntax coloring)
 - **QMD Export**: Quarto Markdown generation (render with Quarto CLI)
 - **AI Integration**: LLM7.io API (supports multiple providers)
 - **Text-to-Speech**: Web Speech API (browser-native)
 - **Configuration**: YAML
-- **Deployment**: Vercel (serverless), Gunicorn, Docker, etc.
+- **Deployment**: Vercel (serverless) or a Node.js host
 
 ## 📄 License
 

@@ -14,8 +14,8 @@ This comprehensive guide will take you from installation to creating your first 
 ### System Requirements
 
 **Minimum Requirements:**
-- Python 3.8 or higher (Python 3.11+ recommended)
-- pip package manager
+- Node.js 20 or higher (a supported LTS release recommended)
+- npm package manager
 - 100 MB free disk space
 - Any modern web browser
 
@@ -37,36 +37,19 @@ git clone git@github.com:edujbarrios/ncmds.git
 cd ncmds
 ```
 
-#### 2. Install Python Dependencies
+#### 2. Install Node.js Dependencies
 
 ```bash
-# Install all required packages
-npm install
-
-# Or using virtual environment (recommended)
-python -m venv venv
-
-# Activate virtual environment
-# On Windows:
-venv\Scripts\activate
-# On Linux/Mac:
-source venv/bin/activate
-
-# Then install dependencies
-npm install
+npm ci
 ```
 
 #### 3. Verify Installation
 
 ```bash
-# Check if all dependencies are installed
-pip list | grep -E "Flask|markdown|PyYAML|Pygments"
-
-# Should show:
-# Flask==3.0.0
-# Markdown==3.5.1
-# PyYAML==6.0.1
-# Pygments==2.17.2
+node --version
+npm --version
+npm test
+npm run build
 ```
 
 #### 4. Start the Server
@@ -77,8 +60,7 @@ npm run dev
 
 You should see:
 ```
- * Running on http://127.0.0.1:5000
- * Press CTRL+C to quit
+🚀 NCMDS running on http://127.0.0.1:5000
 ```
 
 #### 5. Access Your Documentation
@@ -348,62 +330,25 @@ Understanding NCMDS file organization:
 
 ```
 ncmds/
-├── ncmds.py                 # Main application entry point
-├── pyproject.toml           # Project metadata and build config
-├── requirements.txt         # Python dependencies
-├── runtime.txt              # Python version (for Vercel/Heroku)
-├── vercel.json              # Vercel deployment config
-├── .env.example             # Environment variables template
-├── README.md                # Project README
-│
-├── api/                     # Vercel serverless entry point
-│   └── index.py             # Imports and exports the Flask app
-│
-├── config/                  # Configuration files
-│   ├── __init__.py          # Config package exports
-│   ├── config.yaml          # Main site configuration
-│   └── settings.py          # ConfigManager & ThemeLoader
-│
-├── docs/                    # YOUR DOCUMENTATION GOES HERE
-│   ├── 01-index.md          # Homepage
-│   └── *.md                 # Your Markdown files
-│
-├── templates/               # HTML templates (Jinja2)
-│   ├── layout.html          # Base page layout
-│   ├── home.html            # Hero landing page
-│   └── components/          # Reusable components
-│       ├── html/            # HTML template components
-│       │   ├── head.html           # Meta tags, CSS, theme variables
-│       │   ├── header.html         # Site header with toggles
-│       │   ├── sidebar.html        # Navigation sidebar
-│       │   ├── toc.html            # Table of contents
-│       │   ├── doc_navigation.html # Prev/Next buttons
-│       │   ├── footer.html         # Site footer
-│       │   ├── ai_chat.html        # AI chat widget
-│       │   ├── export_buttons.html # QMD export button
-│       │   └── text_to_speech_button.html  # Read aloud button
-│       └── scripts/         # JavaScript components
-│           └── scripts.html # Theme toggle, copy buttons, etc.
-│
-├── static/                  # Static assets
-│   ├── main.css             # Main CSS entry point (imports modules)
-│   ├── style.css            # Legacy stylesheet (backup)
-│   ├── ai_chat.css          # AI chat widget styles
-│   ├── ai_chat.ts           # AI chat widget logic
-│   ├── search.ts            # Full-text search implementation
-│   ├── default_theme/       # Modular CSS files
-│   │   ├── base.css         # Reset & typography
-│   │   ├── header.css       # Header styles
-│   │   ├── hero.css         # Hero section styles
-│   │   ├── sidebar.css      # Sidebar styles
-│   │   ├── toc.css          # Table of contents styles
-│   │   ├── content.css      # Main content & markdown
-│   │   ├── code.css         # Code blocks & syntax highlighting
-│   │   ├── navigation.css   # Navigation & footer
-│   │   ├── search.css       # Search styles
-│   │   ├── responsive.css   # Media queries
-│   │   └── utilities.css    # Utility classes
-│   └── images/              # Static images (logo, etc.)
+├── package.json             # Dependencies and scripts
+├── package-lock.json        # Reproducible dependency versions
+├── tsconfig.json             # Backend TypeScript configuration
+├── tsconfig.frontend.json    # Frontend TypeScript configuration
+├── src/
+│   ├── app.ts               # Express routes and document engine
+│   └── server.ts            # Local server entry point
+├── api/
+│   └── index.ts             # Vercel entry point
+├── config/
+│   └── config.yaml          # Site configuration
+├── docs/                    # Markdown documentation
+├── templates/               # Nunjucks templates and components
+├── static/                  # Styles, browser scripts and images
+├── tests/                   # Automated regression tests
+├── vercel.json
+├── .env.example
+├── README.md
+└── images/              # Static images (logo, etc.)
 │
 ├── export/                  # Export functionality
 │   ├── __init__.py          # Export package exports
@@ -433,7 +378,7 @@ ncmds/
 - `.env.example` - If adding new environment variables
 
 **Rarely edit:**
-- `ncmds.py` - Only if adding core features
+- `src/app.ts` - Only if adding core features
 - `export/` or `ai_chat/` - Only if modifying these features
 
 ## 🚀 Next Steps

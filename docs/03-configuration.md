@@ -376,7 +376,7 @@ Configure how NCMDS runs:
 
 ```yaml
 server:
-  host: "0.0.0.0"  # Listen on all network interfaces
+  host: "127.0.0.1"  # Local access only by default
   port: 5000        # Port number
   debug: true       # Enable debug mode
 ```
@@ -387,11 +387,7 @@ server:
   - `"127.0.0.1"` or `"localhost"` - Only accessible from your computer
   - `"0.0.0.0"` - Accessible from network (required for Docker, Railway, etc.)
 - `port`: Any unused port (5000 is default, change if in use)
-- `debug`: 
-  - `true` - Development mode (auto-reload, error details)
-  - `false` - Production mode (better performance, hide errors)
-
-**Important:** Set `debug: false` in production for security and performance!
+- `HOST` and `PORT` environment variables override the YAML settings. Use `npm run dev` for source watching and `npm start` for production. The legacy `debug` flag does not control Express error handling.
 
 ### Directories
 
@@ -401,7 +397,7 @@ Customize where NCMDS looks for files:
 directories:
   docs: "docs"          # Markdown documentation files
   static: "static"      # CSS, JS, images
-  templates: "templates" # Jinja2 HTML templates
+  templates: "templates" # Nunjucks HTML templates
 ```
 
 **When to change:**
@@ -424,7 +420,7 @@ features:
 **Feature Details:**
 
 - `table_of_contents`: Shows clickable TOC for current page (H1 and H2 headings by default)
-- `syntax_highlighting`: Uses Pygments (server-side) and Highlight.js (client-side) for code blocks
+- `syntax_highlighting`: Uses Highlight.js in the browser for code blocks
 - `auto_reload`: Browser auto-refreshes when files change (dev only)
 - `search`: Full-text search with tag, difficulty, owner, and writer filtering
 
@@ -732,8 +728,4 @@ LLM7_API_KEY=your-api-key-here
 
 ### Dynamic Configuration
 
-The configuration is loaded through `ConfigManager` (in `config/settings.py`) which supports:
-- Deep merge of user config with defaults
-- Hot reloading (in development mode)
-- Theme switching without restart
-- Dot-notation config access (e.g., `config_manager.get('ai_chat.enabled')`)
+The configuration is loaded at process startup by `src/app.ts`. It deep-merges YAML with defaults and resolves environment placeholders such as `${LLM7_API_KEY}`. Restart the server after changing the YAML. The `LLM7_API_KEY` process environment variable overrides the configured AI key.
