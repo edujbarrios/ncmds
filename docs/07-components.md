@@ -1,268 +1,110 @@
 ---
-tags:
-    - components
-    - templates
-    - architecture
+title: "Engine and components"
+tags: [architecture, development, contributors]
+difficulty: intermediate
 ---
 
-# Template Components Architecture
+# Engine and components
 
-NCMDS uses a modular component-based template system that separates concerns and makes the codebase more maintainable. Components are organized by file type for better clarity.
+This guide is for contributors and advanced users. Creating a documentation website does not require editing NCMDS source code. Start with the [getting started guide](02-getting-started.md) if you are building your own site.
 
-## 📂 Component Structure
+## Architecture
 
-All template components are located in `templates/components/`, organized by type:
+NCMDS is a server-rendered TypeScript application using Express, Markdown-it, Nunjucks and Highlight.js. The CLI generates project files and prepares runtime assets; the server renders pages from the project's Markdown and YAML.
 
-```
-templates/
-├── layout.html              # Main layout (includes all components)
-├── home.html                # Hero landing page
-└── components/
-    ├── html/                # HTML template components
-    │   ├── head.html        # Meta tags, CSS, theme variables
-    │   ├── header.html      # Site header with toggles
-    │   ├── sidebar.html     # Navigation sidebar
-    │   ├── toc.html         # Table of contents
-    │   ├── doc_navigation.html  # Prev/Next buttons
-    │   ├── footer.html      # Site footer
-    │   ├── ai_chat.html     # AI chat widget
-    │   ├── export_buttons.html  # QMD export button
-    │   └── text_to_speech_button.html  # Read aloud button
-    └── scripts/             # JavaScript components
-        └── scripts.html     # JavaScript functionality
+```text
+Your project
+  docs/ + config/config.yaml + public/
+                |
+                v
+       NCMDS Node.js engine
+                |
+       +--------+--------+
+       |        |        |
+      HTML    Search    QMD / ZIP
+       |
+   Local server or Vercel function
 ```
 
-## 🧩 Component Details
+## Source repository
 
-### HTML Components (`components/html/`)
-
-#### head.html
-**Purpose:** Document head configuration
-**Includes:**
-- Meta tags (charset, viewport, description, author)
-- Title tag
-- CSS links (main stylesheet, highlight.js)
-- Theme CSS variables (dark and light modes)
-
-#### header.html
-**Purpose:** Site header with navigation controls
-**Includes:**
-- Logo (SVG or image)
-- Site name
-- Theme toggle button (dark/light mode)
-- Sidebar toggle button (conditional)
-- TOC toggle button (conditional)
-- Mobile menu toggle
-
-#### sidebar.html
-**Purpose:** Documentation navigation
-**Includes:**
-- Sidebar title
-- Auto-generated navigation list
-- Empty state message
-- Active link highlighting
-
-#### toc.html
-**Purpose:** Table of contents for current document
-**Includes:**
-- TOC title
-- Generated TOC content (from Markdown headers)
-- Conditional rendering (only shows if TOC exists)
-
-#### doc_navigation.html
-**Purpose:** Previous/Next document navigation
-**Includes:**
-- Previous document button with title
-- Next document button with title
-- Spacers for missing prev/next
-- SVG icons for navigation
-
-#### footer.html
-**Purpose:** Site footer
-**Includes:**
-- Footer link groups (configurable in `config.yaml`)
-- Author link
-- Copyright information
-
-#### ai_chat.html
-**Purpose:** AI chat widget (Explain with AI)
-**Includes:**
-- Chat widget container with model selector
-- Message input and send button
-- Fullscreen toggle
-- Streaming response display
-- Configurable via `ai_chat` section in `config.yaml`
-
-#### export_buttons.html
-**Purpose:** QMD export button
-**Includes:**
-- Export to QMD button (visible in sidebar)
-- Conditional rendering based on `export` config
-- Downloads all documentation as a single QMD file
-
-#### text_to_speech_button.html
-**Purpose:** Read aloud button
-**Includes:**
-- Listen/Stop toggle button
-- Uses browser's Web Speech API
-- Configurable speech rate, pitch, and language
-- Position configurable via `text_to_speech` section in `config.yaml`
-
-### JavaScript Components (`components/scripts/`)
-
-#### scripts.html
-**Purpose:** All JavaScript functionality
-**Includes:**
-- Syntax highlighting initialization
-- Mobile menu toggle
-- Sidebar toggle with localStorage
-- TOC toggle with localStorage
-- Theme toggle with localStorage
-- Smooth scroll for anchor links
-- Active link highlighting
-- Copy button functionality for code blocks
-
-## 🎯 Main Layout
-
-The main `layout.html` file is extremely simple and clean:
-
-```jinja2
-<!DOCTYPE html>
-<html lang="{{ config.html.language }}">
-{% include 'components/html/head.html' %}
-<body>
-    {% include 'components/html/header.html' %}
-
-    <div class="site-container">
-        {% include 'components/html/sidebar.html' %}
-
-        <main class="main-content">
-            <div class="content-wrapper">
-                {% if doc_last_updated %}
-                <div class="doc-meta" aria-label="Document metadata">
-                    <span class="doc-meta-label">Last updated</span>
-                    <time class="doc-meta-value">{{ doc_last_updated }}</time>
-                </div>
-                {% endif %}
-
-                {% if doc_tags or doc_difficulty or doc_owner or doc_writer %}
-                <div class="doc-taxonomy" aria-label="Document metadata tags">
-                    <!-- Difficulty, owner, writer chips and tag badges -->
-                </div>
-                {% endif %}
-
-                <article class="markdown-body">
-                    {{ content|safe }}
-                </article>
-                
-                {% include 'components/html/doc_navigation.html' %}
-            </div>
-        </main>
-
-        {% include 'components/html/toc.html' %}
-    </div>
-
-    {% include 'components/html/footer.html' %}
-    {% include 'components/html/export_buttons.html' %}
-    {% include 'components/html/text_to_speech_button.html' %}
-    {% include 'components/html/ai_chat.html' %}
-    {% include 'components/scripts/scripts.html' %}
-</body>
-</html>
+```text
+bin/ncmds.cjs             CLI and project initializer
+src/app.ts                Document discovery, rendering, graph and HTTP routes
+src/server.ts             Local server entry point
+src/qmd.ts                QMD link and heading rewriting
+api/index.ts              Vercel entry point for the engine demo
+config/config.yaml        Demo configuration and starter seed
+docs/                     This documentation website
+templates/                Nunjucks templates
+static/                   Browser TypeScript, CSS and assets
+scripts/copy-highlight.cjs  Copy local highlighting styles
+tests/                    Regression and browser smoke tests
 ```
 
-## ✅ Benefits
+In generated user projects, the serverless entry point is api/index.js and the engine is installed as a dependency. Build/start copies the package's templates and browser assets into ncmds-runtime.
 
-### Maintainability
-- Each component has a single responsibility
-- Easy to locate and modify specific functionality
-- Reduced file complexity
+## Template components
 
-### Reusability
-- Components can be included in multiple templates
-- Consistent UI across different pages
-- DRY (Don't Repeat Yourself) principle
+| Component | Purpose |
+| --- | --- |
+| home.html | Configurable homepage and hero. |
+| layout.html | Documentation page layout. |
+| components/html/head.html | Metadata, theme variables and styles. |
+| components/html/header.html | Branding, search and UI controls. |
+| components/html/sidebar.html | Document navigation and export actions. |
+| components/html/toc.html | Heading navigation. |
+| components/html/backlinks.html | Incoming document references. |
+| components/html/doc_navigation.html | Previous and next pages. |
+| components/html/footer.html | Footer links and attribution. |
+| components/html/ai_chat.html | Optional current-page chat widget. |
+| components/html/export_buttons.html | QMD/ZIP download behavior. |
+| components/html/text_to_speech_button.html | Browser read-aloud feature. |
+| components/scripts/scripts.html | Theme, navigation and code-copy interactions. |
+| insights_content.html | Site-wide documentation insights. |
+| 404.html | Missing-document page. |
 
-### Clarity
-- Clear separation of concerns
-- Self-documenting structure
-- Easy to understand for new contributors
+Templates receive configuration and rendered document information from the engine. Use YAML for ordinary customization. Generated runtime files are overwritten; to maintain custom templates, keep a separate trusted directory and set the template path explicitly. NCMDS does not currently have a plugin or component registration API.
 
-### Testing
-- Individual components can be tested in isolation
-- Easier to debug issues
-- Better error localization
+## HTTP endpoints
 
-## 🔧 Customization
+These are the current application routes, not a separately versioned public SDK.
 
-### Modifying a Component
+| Method and route | Purpose |
+| --- | --- |
+| GET / | Homepage. |
+| GET /docs | Redirect to the first documentation page, or home if empty. |
+| GET /docs/:path | Render a Markdown document. |
+| GET /docs-assets/:path | Serve supported document-local images. |
+| GET /static/:path | Serve public and engine assets. |
+| GET /insights | Documentation insights dashboard. |
+| GET /api/insights | Page count, broken links, orphan documents and incoming-link counts. |
+| GET /api/search | Text and metadata search. |
+| GET /api/ai-chat/status | AI availability and default model. |
+| GET /api/ai-chat/models | Allowed model list when AI is enabled. |
+| POST /api/ai-chat | Ask about current page content. |
+| GET /export/config | Export UI configuration. |
+| GET /export/qmd/all | Combined QMD document. |
+| GET /export/qmd/bundle | ZIP containing the QMD and supported local images. |
 
-To customize a specific part of the UI, simply edit the corresponding component file:
+Search accepts q, tag, difficulty, owner, writer and limit query parameters. The AI request expects question, page_content and an optional model in JSON. AI is optional, uses the configured external provider, and has input and rate limits.
+
+The documentation graph is rebuilt when the file fingerprint changes. It detects internal Markdown links and heading references, not external network availability. Search currently scans the documents on each query.
+
+## Develop the engine
+
+Clone the engine only when contributing:
 
 ```bash
-# Example: Customize the header
-templates/components/html/header.html
+git clone https://github.com/edujbarrios/ncmds.git
+cd ncmds
+npm ci
+npm test
+npm run dev
 ```
 
-### Creating New Components
+Build with npm run build. In the source checkout this compiles backend and browser TypeScript and copies Highlight.js styles. The generated user project's build command instead prepares already-built runtime assets.
 
-1. Create a new `.html` file in the appropriate `templates/components/` subdirectory:
-   - `html/` for HTML template components
-   - `scripts/` for JavaScript components
-2. Add your component code (HTML, Nunjucks templates)
-3. Include it in `layout.html` where needed:
+GitHub Actions runs regression tests on Node.js 22 and 24, packages NCMDS, creates and installs a separate site, and runs a Chromium smoke test. See [CI runs](https://github.com/edujbarrios/ncmds/actions).
 
-```jinja2
-{% include 'components/html/your_component.html' %}
-```
-
-### Component Dependencies
-
-Some components depend on:
-- **Config variables**: Passed from `src/app.ts` via the Nunjucks context
-- **CSS classes**: Defined in modular CSS files under `static/default_theme/` (imported by `static/main.css`)
-- **JavaScript**: In `scripts.html` for interactive components, plus `static/ai_chat.ts` and `static/search.ts` for dedicated features
-- **External CSS**: `static/ai_chat.css` for AI chat widget styling
-
-## 🎨 Styling Components
-
-Component styles are organized in modular CSS files under `static/default_theme/`. Each component typically has its own CSS file:
-
-```
-static/
-├── main.css              # Entry point (imports all modules)
-├── ai_chat.css           # AI chat widget styles
-├── style.css             # Legacy stylesheet (backup)
-└── default_theme/
-    ├── base.css          # Reset & typography
-    ├── header.css        # Header component styles
-    ├── hero.css          # Hero section styles
-    ├── sidebar.css       # Sidebar styles
-    ├── toc.css           # Table of contents styles
-    ├── content.css       # Main content & markdown
-    ├── code.css          # Code blocks & syntax highlighting
-    ├── navigation.css    # Navigation & footer
-    ├── search.css        # Search functionality styles
-    ├── responsive.css    # Media queries
-    └── utilities.css     # Utility classes
-```
-
-Example CSS structure:
-
-```css
-/* Header Component (in default_theme/header.css) */
-.site-header { ... }
-.header-container { ... }
-.logo { ... }
-
-/* Sidebar Component (in default_theme/sidebar.css) */
-.sidebar { ... }
-.sidebar-nav { ... }
-.nav-list { ... }
-```
-
-## 📚 Related Documentation
-
-- [Configuration Guide](03-configuration.md) - Configure component behavior
-- [Theme Creation](05-themes.md) - Customize component appearance
-- [Getting Started](02-getting-started.md) - Project structure overview
+Keep documentation, examples and tests aligned with the actual implemented behavior. Report issues through the [GitHub issue tracker](https://github.com/edujbarrios/ncmds/issues).

@@ -5,7 +5,7 @@
 # Basic site information
 site_name: "NCMDS Documentation"
 author: "edujbarrios"
-description: "Easy documentation site builder with Markdown - no code required"
+description: "Build and publish your own documentation website with Markdown"
 
 # HTML & Meta Configuration
 html:
@@ -79,19 +79,23 @@ hero:
     show_icon: true
   
   tagline: "No Code Markdown Documentation Sites"
-  description: "Create beautiful documentation sites with just Markdown - no coding required"
+  description: "Create your own Markdown documentation site, customize it with YAML, and deploy it on Vercel."
   
   # Call to action buttons (array of buttons - fully customizable)
   buttons:
-    - text: "View Documentation"
-      url: "/docs/01-index"
+    - text: "Get Started"
+      url: "/docs/02-getting-started"
       icon: "book"  # book, github, download, etc.
       style: "primary"  # primary, secondary, outline
+    - text: "Deploy Your Site"
+      url: "/docs/06-deployment"
+      icon: "arrow"
+      style: "secondary"
   
   # Feature highlights (4 items max for best display)
   features:
     - icon: "zap"  # zap, layers, file, grid, code, check, palette, monitor
-      text: "Zero Config"
+      text: "Independent Sites"
     - icon: "code"
       text: "Markdown"
     - icon: "grid"
@@ -105,20 +109,20 @@ hero:
     title: "Why Choose NCMDS?"
     list:
       - title: "Fast Setup"
-        description: "Get your documentation site running in under 5 minutes"
+        description: "Create a separate project with the NCMDS CLI and start writing Markdown."
         icon: "rocket"  # rocket, star, heart, shield, sparkles, trending
-        highlight: "5 min"
+        highlight: "CLI"
         url: "/docs/02-getting-started"
       - title: "Easy to Use"
         description: "Built for developers and non-developers. Just write Markdown and deploy"
         icon: "sparkles"
         highlight: "Simple"
         url: "/docs/04-markdown-guide"
-      - title: "Dark Mode"
-        description: "Optimized dark theme designed for comfortable reading and coding"
-        icon: "palette"
-        highlight: "Beautiful"
-        url: "/docs/05-themes"
+      - title: "Deploy Anywhere Node.js Runs"
+        description: "Publish your own GitHub repository on Vercel or another Node.js host."
+        icon: "rocket"
+        highlight: "Deploy"
+        url: "/docs/06-deployment"
   
   # Visual effects
   effects:

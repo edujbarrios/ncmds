@@ -1,14 +1,16 @@
 ---
-tags:
-  - deployment
-  - hosting
+title: "Deploy your own site"
+tags: [deployment, hosting, vercel]
+difficulty: beginner
 ---
 
-# Deploy your own NCMDS site
+# Deploy your own site
 
-NCMDS is a reusable Node.js documentation engine. You do not need to fork the engine repository.
+NCMDS is a Node.js documentation engine, not just this example website. Each user can create a separate project and deploy it using their own GitHub repository.
 
-## Create a site
+## 1. Create your project
+
+Install Node.js 22+ and Git, then run:
 
 ```bash
 npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
@@ -17,20 +19,46 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5000. Edit the Markdown files in docs/ and config/config.yaml. Put site-owned static files in public/ (served under /static/). The engine is installed as a dependency; commit package-lock.json to pin it.
+Open [http://localhost:5000](http://localhost:5000), edit your Markdown and customize the generated YAML. When ready, stop the server with Ctrl+C and run:
 
-## Vercel
+```bash
+npm run build
+```
 
-1. Create a GitHub repository for your generated project and push it, including package-lock.json.
-2. Import your repository in Vercel. Select the Other framework preset.
-3. Keep the provided vercel.json and default install command. The build command is npm run build.
-4. Deploy. The API function loads your own documents and config, and the build copies engine assets into ncmds-runtime/ (a generated directory, not committed).
+This prepares the runtime assets for deployment, rather than producing static HTML.
 
-Local development listens on 127.0.0.1. Vercel invokes the Express app directly and does not use this listener.
+## 2. Publish your project to GitHub
 
-AI chat is off in new sites. If enabled, set LLM7_API_KEY in the Vercel project environment, not in Git.
+Create a new empty repository at [github.com/new](https://github.com/new). In your generated project directory, run:
 
-## Other Node.js hosts
+```bash
+git init
+git add .
+git commit -m "Create my documentation site"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/my-docs.git
+git push -u origin main
+```
+
+Replace the username and repository name with your own. Commit package-lock.json to preserve the installed dependency version. The supplied .gitignore excludes node_modules, generated runtime files, Vercel metadata and local environment files.
+
+## 3. Import into Vercel
+
+1. Sign in at [vercel.com/new](https://vercel.com/new).
+2. Import your own my-docs repository, not the NCMDS engine repository.
+3. Select **Other** as the Framework Preset. Use your project root as the root directory.
+4. Keep the generated vercel.json. Leave the install command at its default and use npm run build as the build command (configured in the generated file).
+5. Click Deploy.
+
+Vercel builds the project and assigns it a public URL. Push new changes to the connected production branch to deploy updates.
+
+The generated api/index.js exports the Express app from the installed package. The build prepares ncmds-runtime and the serverless function includes your docs, configuration and assets. The local port and host do not affect the Vercel function.
+
+No AI provider or API key is required. If you explicitly enable AI chat, add LLM7_API_KEY in the Vercel project environment settings.
+
+## Deploy on another Node.js host
+
+Install dependencies and build:
 
 ```bash
 npm ci
@@ -38,4 +66,20 @@ npm run build
 npm start
 ```
 
-Set HOST=0.0.0.0 and PORT as required by the host. This is a server-rendered site, not a static HTML export. Raw HTML in Markdown is disabled by default; config and templates are trusted inputs.
+Set HOST to 0.0.0.0 if the host requires an externally accessible listener, and use its required PORT. Locally the default is 127.0.0.1:5000.
+
+NCMDS currently requires a Node.js runtime. Static-only hosting (including GitHub Pages) is not supported without a separate server or a future static export feature.
+
+## Verify the deployed site
+
+Open your own Vercel URL and check:
+
+- Homepage shows your site name and branding.
+- Documentation pages, search, heading links and images work.
+- The Insights dashboard shows your documentation.
+- Export downloads work, subject to the bundle size limit.
+- Optional AI chat is disabled unless you configured it.
+
+If deployment fails, inspect the Vercel build logs and confirm that the generated api/index.js and vercel.json, configuration, docs and lockfile are committed.
+
+[Getting started](02-getting-started.md) · [Configuration](03-configuration.md)

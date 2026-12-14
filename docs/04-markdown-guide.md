@@ -1,347 +1,158 @@
 ---
-title: "Markdown Features Guide"
-tags:
-    - markdown
-    - reference
-    - writing
-difficulty: "beginner"
-owner: "docs-team"
-writer: "edujbarrios"
+title: "Markdown guide"
+tags: [markdown, syntax, metadata, search]
+difficulty: beginner
 ---
 
-# Markdown Features Guide
+# Markdown guide
 
-NCMDS supports standard Markdown plus extended features for richer documentation.
+NCMDS uses Markdown-it with heading anchors, automatic URL linking and server-side Highlight.js. Write ordinary Markdown; no custom markup language is required.
 
-## 📝 Basic Syntax
-
-### Headings
+## Basic syntax
 
 ```markdown
-# Heading 1
-## Heading 2
-### Heading 3
-#### Heading 4
-##### Heading 5
-###### Heading 6
+# Page title
+
+## Section
+
+**Bold**, *italic*, ~~strikethrough~~ and `inline code`.
+
+- First item
+- Second item
+
+1. First step
+2. Second step
+
+> A quotation or note.
 ```
 
-### Text Formatting
+Headings from H1 to H3 appear in the generated table of contents. All rendered headings receive IDs; repeated headings get unique suffixes. Use a single H1 for the main topic when possible.
+
+## Code blocks
+
+Use fenced blocks with a language identifier:
+
+````markdown
+```javascript
+console.log("Hello, NCMDS!");
+```
+````
+
+Result:
+
+```javascript
+console.log("Hello, NCMDS!");
+```
+
+Recognized languages are highlighted by Highlight.js on the server. Unknown languages remain plain code. Code is displayed, never executed by NCMDS.
+
+## Tables
 
 ```markdown
-**Bold text**
-*Italic text*
-***Bold and italic***
-~~Strikethrough~~
-`Inline code`
+| Command | Purpose |
+| --- | --- |
+| npm run dev | Start locally |
+| npm run build | Prepare runtime assets |
 ```
 
-**Result:**
-**Bold text**
-*Italic text*
-***Bold and italic***
-~~Strikethrough~~
-`Inline code`
+| Command | Purpose |
+| --- | --- |
+| npm run dev | Start locally |
+| npm run build | Prepare runtime assets |
 
-### Lists
+## Links and heading references
 
-**Unordered Lists:**
-```markdown
-- Item 1
-- Item 2
-  - Nested item 2.1
-  - Nested item 2.2
-- Item 3
-```
-
-**Ordered Lists:**
-```markdown
-1. First item
-2. Second item
-3. Third item
-```
-
-### Links
+Use relative Markdown paths when linking documentation files. For example:
 
 ```markdown
-[Link text](https://example.com)
-[Link with title](https://example.com "Title")
+[Configuration](03-configuration.md)
+[Security](03-configuration.md#markdown-security)
+[Current section](#links-and-heading-references)
 ```
 
-### Images
+Existing internal document links are rewritten to the site's documentation routes. Relative links work in nested folders. Absolute documentation routes, external URLs and same-page anchors are also supported.
+
+Headings use lowercase IDs with spaces converted to hyphens; Unicode letters are retained. The renderer generates the actual IDs, including suffixes for duplicates. Copy the desired heading link when in doubt.
+
+The Insights dashboard checks internal document links and heading references. External links are not fetched or checked for HTTP status.
+
+## Images and other assets
+
+For site-wide assets, place a file in `public/images/logo.png` and reference it as:
 
 ```markdown
-![Alt text](image.jpg)
-![Alt text with title](image.jpg "Image title")
+![Project logo](/static/images/logo.png)
 ```
 
-## 💻 Code Blocks
-
-### Inline Code
-
-Use backticks for inline code: \`code here\`
-
-### Fenced Code Blocks
-
-Use triple backticks with optional language specification:
-
-**Python:**
-\```python
-def hello_world():
-    print("Hello, NCMDS!")
-    return True
-
-hello_world()
-\```
-
-**JavaScript:**
-\```javascript
-const greet = (name) => {
-    console.log(`Hello, ${name}!`);
-};
-
-greet("World");
-\```
-
-**Bash:**
-\```bash
-#!/bin/bash
-echo "Hello, NCMDS!"
-cd /path/to/project
-npm run dev
-\```
-
-## 📊 Tables
+For document-relative images, put an image inside the docs folder, for example `docs/images/diagram.png`, and write:
 
 ```markdown
-| Column 1 | Column 2 | Column 3 |
-|----------|----------|----------|
-| Data 1   | Data 2   | Data 3   |
-| Data 4   | Data 5   | Data 6   |
+![Architecture diagram](images/diagram.png)
 ```
 
-**Result:**
+The image resolver supports PNG, JPEG, GIF, WebP, AVIF and BMP. SVG resolution through the document-asset/export pipeline is enabled only in trusted raw-HTML mode. Use a raster format for predictable portable exports. Files outside the allowed asset roots are not included in the QMD bundle.
 
-| Column 1 | Column 2 | Column 3 |
-|----------|----------|----------|
-| Data 1   | Data 2   | Data 3   |
-| Data 4   | Data 5   | Data 6   |
+Remote HTTPS images use ordinary Markdown syntax and are loaded by the browser if reachable. They are not downloaded into export bundles.
 
-**Alignment:**
+## YAML frontmatter and page ordering
 
-```markdown
-| Left | Center | Right |
-|:-----|:------:|------:|
-| L1   | C1     | R1    |
-| L2   | C2     | R2    |
-```
-
-## 📌 Blockquotes
-
-```markdown
-> This is a blockquote
-> 
-> It can span multiple lines
-
-> Nested quotes
->> Level 2
->>> Level 3
-```
-
-**Result:**
-> This is a blockquote
-> 
-> It can span multiple lines
-
-## 🔗 Horizontal Rules
+Place plain YAML between delimiter lines at the very beginning of the file:
 
 ```markdown
 ---
-```
-
+title: "API Authentication"
+tags: [api, auth]
+difficulty: intermediate
+owner: backend-team
+writer: alice
+order: 20
 ---
 
-## ✅ Task Lists
-
-```markdown
-- [x] Completed task
-- [ ] Incomplete task
-- [ ] Another task
+# API Authentication
 ```
 
-**Result:**
-- [x] Completed task
-- [ ] Incomplete task
-- [ ] Another task
+| Field | Effect |
+| --- | --- |
+| title | Navigation label and browser page title. |
+| tags | List of tags or comma-separated tags. |
+| difficulty | Displayed metadata and search filter. |
+| owner | Document owner and search filter. |
+| writer | Writer metadata; author and writter are accepted fallback keys. |
+| order | Numeric navigation order, unless overridden by a numeric filename prefix. |
 
-## 🎯 Admonitions
+Without an explicit title, navigation uses the first heading or filename. If a filename begins with a numeric prefix, such as 02-guide.md, that number overrides frontmatter order. Other pages default to order 999; ties use title order.
 
-NCMDS supports admonitions for highlighting important information:
+Tags default to documentation, difficulty to general, and owner/writer to the configured site author when not set.
 
-```markdown
-!!! note
-    This is a note admonition
+## Search and insights
 
-!!! warning
-    This is a warning admonition
+Search looks for case-insensitive text matches in titles, Markdown content and metadata. Title matches rank higher than content matches. Filter values are exact case-insensitive matches.
 
-!!! danger
-    This is a danger admonition
+Try these examples in the search bar:
 
-!!! tip
-    This is a tip admonition
+```text
+authentication
+tag:api authentication
+difficulty:beginner
+owner:backend-team writer:alice
 ```
 
-GitHub-style alert syntax is also supported:
+Filters use single-token values and may be combined. This is text search, not semantic or fuzzy search.
 
-```markdown
-> [!NOTE]
-> This is a note.
+Open the [Insights dashboard](/insights) to see broken internal references, orphan documents, recent file modification times and estimated reading statistics. Backlinks are displayed on individual pages. File modification times reflect the filesystem or deployment, not necessarily Git commit dates. Orphans are pages with no incoming document link (the first navigation page is excluded).
 
-> [!TIP]
-> Helpful advice.
+## Supported and unsupported features
 
-> [!IMPORTANT]
-> Critical information.
+| Syntax | Current behavior |
+| --- | --- |
+| CommonMark headings, lists, blockquotes, links, images and code | Supported. |
+| Pipe tables and strikethrough | Supported. |
+| Reference-style Markdown links | Supported in the web renderer. Export support has limitations. |
+| Task lists | Ordinary list text; no task-checkbox plugin installed. |
+| Admonition directives, footnotes, Mermaid, LaTeX math | No dedicated rendering extensions installed. |
+| Raw HTML | Escaped by default; optional for trusted authors. |
+| Executable code blocks | Not executed by the documentation engine. |
 
-> [!WARNING]
-> Be careful about this.
+Use blockquotes for notes and warnings instead of unsupported admonition directives. Markdown written for other tools may require adaptation.
 
-> [!CAUTION]
-> Potential negative consequences.
-```
-
-> [!IMPORTANT]
-> Use Python 3.8+ and install dependencies in a virtual environment for the best experience.
-
-## 📋 Document Metadata
-
-Add metadata at the beginning of your document:
-
-```markdown
----
-order: 10
-title: "My Custom Title"
-author: "Your Name"
-date: "2026-02-16"
-tags:
-    - api
-    - auth
-    - security
-difficulty: "intermediate"
-owner: "backend-team"
-writer: "alice"
----
-
-# Document content starts here
-```
-
-Extended metadata behavior:
-
-- `tags`: renders page tags and enables search filtering (`tag:api`)
-- `difficulty`: renders a difficulty chip and supports search filtering (`difficulty:intermediate`)
-- `owner`: renders document owner and supports search filtering (`owner:backend-team`)
-- `writer`: renders writer chip and supports search filtering (`writer:alice`)
-- `writter`: alias supported for compatibility with legacy/typo metadata
-
-**Note:** Each document also automatically displays its file modification date ("Last updated") in the page header.
-
-## 🛡️ Shields.io Badges
-
-NCMDS automatically detects shields.io badge images and styles them as a horizontal badge row:
-
-```markdown
-![Status](https://img.shields.io/badge/Status-Active-green)
-![Version](https://img.shields.io/badge/Version-4.0-blue)
-```
-
-## 🔗 Auto-Linked URLs
-
-Plain URLs in your Markdown text are automatically converted to clickable links. URLs inside code blocks and inline code are left untouched.
-
-## 🎨 HTML Support
-
-You can use HTML within Markdown for advanced formatting:
-
-```html
-<div style="background: #f0f0f0; padding: 20px; border-radius: 8px;">
-    <h3>Custom HTML Block</h3>
-    <p>You can use HTML for special formatting.</p>
-</div>
-```
-
-## 🔤 Escaping Characters
-
-Use backslash to escape special characters:
-
-```markdown
-\* Not italic \*
-\` Not code \`
-\# Not a heading
-```
-
-## 💡 Best Practices
-
-1. **Use descriptive headings** - Clear hierarchy improves navigation
-2. **Add code language** - Syntax highlighting improves readability
-3. **Keep paragraphs short** - Easier to read and scan
-4. **Use lists** - Break down complex information
-5. **Include examples** - Show, don't just tell
-6. **Add alt text to images** - Improves accessibility
-7. **Use tables wisely** - Great for structured data
-8. **Test your markdown** - Preview before publishing
-
-## 📚 Supported Extensions
-
-NCMDS supports these Markdown extensions:
-
-- `fenced_code` - Code blocks with syntax highlighting
-- `tables` - Table support
-- `toc` - Table of contents generation
-- `codehilite` - Code highlighting
-- `attr_list` - Add attributes to elements
-- `md_in_html` - Markdown inside HTML
-- `admonition` - Admonition blocks
-- `meta` - Document metadata
-
-## 🔧 Tips and Tricks
-
-### Linking to Other Docs
-
-```markdown
-See the [Configuration Guide](03-configuration.md)
-```
-
-### Table of Contents
-
-TOC is automatically generated from headings.
-
-### Code Block Titles
-
-Some code blocks can have titles:
-
-```python title="example.py"
-def main():
-    print("Hello!")
-```
-
-### Nested Lists
-
-```markdown
-1. First level
-   - Second level
-     - Third level
-       - Fourth level
-```
-
-## 🎓 Learning Resources
-
-- [Markdown Guide](https://www.markdownguide.org/)
-- [GitHub Flavored Markdown](https://github.github.com/gfm/)
-- [CommonMark Spec](https://commonmark.org/)
-
-## 📖 Next Steps
-
-- Explore [Theme Customization](05-themes.md)
-- Learn about [Deployment](06-deployment.md)
-- Check out [Configuration Options](03-configuration.md)
+[Getting started](02-getting-started.md) · [Configuration](03-configuration.md)

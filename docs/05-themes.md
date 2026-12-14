@@ -1,108 +1,79 @@
 ---
-tags:
-  - themes
-  - styling
-  - customization
+title: "Themes and appearance"
+tags: [themes, customization]
+difficulty: beginner
 ---
 
-# Theme Configuration Guide
+# Themes and appearance
 
-NCMDS features a dark/light theme system with full color customization. The default theme uses a professional turquoise accent color optimized for comfortable reading and coding. All colors are defined inline in `config/config.yaml` — no separate theme files needed.
+NCMDS provides a responsive documentation layout with dark and light palettes. For most sites, customization only requires editing the existing YAML configuration.
 
-## 🎨 Theme Configuration
+## Choose a default theme
 
-Themes are configured in `config/config.yaml` under the `theme` section:
+In `config/config.yaml`, update:
 
 ```yaml
 theme:
-  # Default theme on load (dark or light)
-  default: "dark"
-  
-  # Enable theme toggle button in the header
+  default: "light"
   toggle_enabled: true
-  
-  # Dark theme colors
-  dark:
-    primary_color: "#40E0D0"
-    secondary_color: "#66E6DD"
-    background_color: "#1b1b1d"
-    surface_color: "#242526"
-    text_color: "#e3e3e3"
-    text_secondary: "#b4b4b4"
-    accent_color: "#40E0D0"
-    border_color: "#3a3a3c"
-    code_background: "#1e1e1e"
-    link_color: "#66E6DD"
-    link_hover: "#8CF0EB"
-  
-  # Light theme colors
-  light:
-    primary_color: "#0f766e"
-    secondary_color: "#14b8a6"
-    background_color: "#f6fbfb"
-    surface_color: "#ffffff"
-    text_color: "#0f2329"
-    text_secondary: "#43616a"
-    accent_color: "#0891b2"
-    border_color: "#cfe4e2"
-    code_background: "#ecf7f6"
-    link_color: "#0f766e"
-    link_hover: "#0b5f59"
 ```
 
-## 🌈 Color Properties Explained
+Keep the existing dark and light palette sections under theme. When the toggle is enabled, the browser remembers the selected theme locally. With the toggle disabled, the configured default is used.
 
-| Property | Description |
-|----------|-------------|
-| `primary_color` | Main brand/accent color used for highlights |
-| `secondary_color` | Secondary accent for hover states and subtle elements |
-| `background_color` | Main page background color |
-| `surface_color` | Cards, sidebar, and elevated surfaces |
-| `text_color` | Primary text color |
-| `text_secondary` | Muted text for descriptions and metadata |
-| `accent_color` | Additional accent for UI elements |
-| `border_color` | Borders and dividers |
-| `code_background` | Background color for code blocks |
-| `link_color` | Hyperlink color |
-| `link_hover` | Hyperlink color on hover |
+Restart the local server after saving configuration. If needed, clear the stored theme preference in the browser to test the default.
 
-## 🔄 Switching Themes
+## Change colors
 
-Users can toggle between dark and light themes using the theme toggle button in the header. Theme preference is saved in localStorage for persistence.
-
-To enable/disable the theme toggle button:
+Modify selected values in the existing palettes. For example:
 
 ```yaml
 theme:
-  toggle_enabled: true  # Set to false to disable user switching
+  default: "dark"
+  toggle_enabled: true
+  dark:
+    primary_color: "#60A5FA"
+    accent_color: "#60A5FA"
+    background_color: "#14161A"
+    surface_color: "#20242A"
+    text_color: "#E5E7EB"
+    link_color: "#93C5FD"
 ```
 
-## 💡 Customization Tips
+This is a partial example, not a complete replacement for the generated theme configuration.
 
-1. **Use hex color codes** - All colors should be in `#RRGGBB` format
-2. **Maintain contrast ratios** - Ensure text is readable against backgrounds
-3. **Test both themes** - Preview your changes in both dark and light modes
-4. **Use online tools** - Try [Coolors](https://coolors.co) or [Adobe Color](https://color.adobe.com) for palette generation
+| Color key | Typical use |
+| --- | --- |
+| primary_color, secondary_color, accent_color | Main accents, buttons and visual highlights. |
+| background_color, surface_color | Page background and raised panels. |
+| text_color, text_secondary | Primary and secondary text. |
+| border_color | Borders and separators. |
+| code_background | Code block background. |
+| link_color, link_hover | Links and hover state. |
 
-## 📚 Related Documentation
+Use quoted hex colors and check text contrast in both themes.
 
-- [Configuration Guide](03-configuration.md) - Full configuration reference
-- [Template Components](07-components.md) - Customize HTML/CSS structure
+## Syntax highlighting
 
-## 🎨 CSS Architecture
+```yaml
+highlighting:
+  theme_dark: "atom-one-dark"
+  theme_light: "atom-one-light"
+features:
+  syntax_highlighting: true
+```
 
-Theme colors are applied as CSS custom properties (variables) in the document head. The CSS is organized in a modular architecture under `static/default_theme/`:
+Choose Highlight.js stylesheet names bundled with the package, such as atom-one-dark, atom-one-light or github-dark. The CSS files are copied locally during the engine build and then included in the generated site's runtime. NCMDS no longer loads a Highlight.js script or stylesheet from a CDN.
 
-- `base.css` - Reset & typography
-- `header.css` - Header component styles
-- `hero.css` - Hero section styles
-- `sidebar.css` - Sidebar styles
-- `toc.css` - Table of contents styles
-- `content.css` - Main content & markdown
-- `code.css` - Code blocks & syntax highlighting
-- `navigation.css` - Navigation & footer
-- `search.css` - Search functionality styles
-- `responsive.css` - Media queries for mobile
-- `utilities.css` - Utility classes
+## Brand your site
 
-All modules are imported via `static/main.css`. To customize styles, edit the relevant module file.
+Change `site_name`, `author`, the hero section, logo and footer in YAML. Place your own logo and public files in `public/`. For a custom logo at public/logo.png, use the URL /static/logo.png in `logo.image_path`.
+
+Use `ui_text` to change supported interface labels and `html.language` to set the HTML language attribute. This does not automatically translate all interface text or documentation.
+
+## Advanced customization
+
+The engine uses modular CSS and Nunjucks templates. Generated projects copy these files into `ncmds-runtime/` at build/start time; edits there are overwritten.
+
+For normal customization use YAML. Advanced template customization requires maintaining your own trusted template directory and the required components, or contributing changes to the engine. There is no separate theme package/plugin API at present.
+
+[Configuration](03-configuration.md) · [Engine and components](07-components.md)
