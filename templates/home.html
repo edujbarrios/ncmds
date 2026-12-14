@@ -6,6 +6,7 @@
     <meta name="description" content="{{ config.description }}">
     <meta name="author" content="{{ config.author }}">
     <title>{{ title }}</title>
+    {% if config.logo.favicon_path %}<link rel="icon" href="{{ config.logo.favicon_path }}">{% elif config.logo.type == 'image' and config.logo.image_path %}<link rel="icon" href="{{ config.logo.image_path }}">{% endif %}
     <link rel="stylesheet" href="/static/default_theme/base.css">
     <link rel="stylesheet" href="/static/default_theme/header.css">
     <link rel="stylesheet" href="/static/default_theme/hero.css">
@@ -188,7 +189,7 @@
         /* Fade In Animations */
         .fade-in-up {
             animation: fadeInUp 0.8s ease-out forwards;
-            opacity: 0;
+            opacity: 1;
         }
         
         @keyframes fadeInUp {
@@ -315,8 +316,14 @@
                     <span>{{ config.hero.badge.text }}</span>
                 </div>
                 {% endif %}
-                <h1 class="hero-title fade-in-up">{{ config.hero.project_name }}</h1>
-                <p class="hero-tagline fade-in-up">{{ config.hero.tagline }}</p>
+                {% if config.hero.logo_path %}
+                <h1 class="hero-brand">
+                    <img src="{{ config.hero.logo_path }}" alt="{{ config.hero.logo_alt or config.hero.project_name }}" decoding="async" fetchpriority="high">
+                </h1>
+                {% else %}
+                <h1 class="hero-title">{{ config.hero.project_name }}</h1>
+                <p class="hero-tagline">{{ config.hero.tagline }}</p>
+                {% endif %}
                 <p class="hero-description fade-in-up">{{ config.hero.description }}</p>
                 <div class="hero-actions fade-in-up">
                     {% if config.hero.buttons %}

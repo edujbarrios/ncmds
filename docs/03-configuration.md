@@ -24,12 +24,15 @@ logo:
   type: "image"
   image_path: "/static/logo.png"
   image_alt: "My Project logo"
+  favicon_path: "/static/favicon.png"
   width: 32
   height: 32
 
 hero:
   enabled: true
   project_name: "My Project"
+  logo_path: ""  # Optional full wordmark, e.g. /static/wordmark.png
+  logo_alt: "My Project documentation"
   tagline: "Build something great"
   description: "Learn how to use My Project."
   buttons:
@@ -39,7 +42,7 @@ hero:
       style: "primary"
 ```
 
-Place the logo file in `public/logo.png`. For a text logo, set `logo.type: "text"` and `logo.text` instead.
+Place the logo file in `public/logo.png` and your favicon in `public/favicon.png`. For a text logo, set `logo.type: "text"` and `logo.text` instead. The optional hero logo replaces the visible homepage name and tagline; use descriptive alternative text. With an empty hero logo path, the regular text title and tagline are displayed.
 
 The generated configuration also includes homepage badges, feature labels, cards, visual effects and grouped footer links. Update their URLs to match your pages. Navigation inside the docs is generated from Markdown files, not from homepage or footer links.
 

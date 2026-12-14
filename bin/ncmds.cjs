@@ -30,8 +30,8 @@ function init(dir, dependency) {
   const name = path.basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'my-docs';
   const config = yaml.load(fs.readFileSync(path.join(root, 'config/config.yaml'), 'utf8'));
   Object.assign(config, { site_name: title, author: 'Your team', description: 'Documentation for ' + title });
-  config.logo = { ...config.logo, type: 'text', text: name.slice(0, 2).toUpperCase() };
-  config.hero = { ...config.hero, project_name: title, tagline: 'Welcome to ' + title, description: 'Write your documentation in Markdown.', badge: { enabled: false }, cards: { enabled: false }, features: [], buttons: [{ text: 'Read the docs', url: '/docs/01-index', icon: 'book', style: 'primary' }] };
+  config.logo = { ...config.logo, type: 'text', text: name.slice(0, 2).toUpperCase(), image_path: '', image_alt: title, favicon_path: '' };
+  config.hero = { ...config.hero, logo_path: '', logo_alt: '', project_name: title, tagline: 'Welcome to ' + title, description: 'Write your documentation in Markdown.', badge: { enabled: false }, cards: { enabled: false }, features: [], buttons: [{ text: 'Read the docs', url: '/docs/01-index', icon: 'book', style: 'primary' }] };
   config.footer = { links: [{ title: 'Documentation', items: [{ text: 'Home', url: '/' }, { text: 'Getting started', url: '/docs/01-index' }] }] };
   config.directories = { docs: 'docs', templates: 'ncmds-runtime/templates', static: 'ncmds-runtime/static' };
   config.markdown = { allow_html: false };

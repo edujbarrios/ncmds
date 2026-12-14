@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="images/logo.png" alt="NCMDS logo" width="260"/>
+<img src="static/images/ncmds-wordmark.webp" alt="NCMDS — No Code Markdown Documentation Sites" width="560"/>
 
 # NCMDS
 
@@ -102,6 +102,28 @@ ai_chat:
 Change the preset to recolor the homepage, navigation, search and buttons together. Optionally override individual colors in `theme.dark` or `theme.light`; explicit overrides take precedence. For custom CSS, add `public/custom.css` and set `theme.custom_css: "/static/custom.css"`.
 
 [Theme guide](docs/05-themes.md) · [AI and Listen configuration](docs/03-configuration.md)
+
+### Your own logo and favicon
+
+Put your own images in `public/` and edit the existing YAML sections:
+
+```yaml
+logo:
+  type: "image"
+  image_path: "/static/logo.png"
+  image_alt: "My project"
+  favicon_path: "/static/favicon.png"
+
+hero:
+  logo_path: "/static/wordmark.png"
+  logo_alt: "My project documentation"
+```
+
+Leave the hero logo path empty to display the project name and tagline as text. New projects do not inherit NCMDS branding.
+
+<img src="static/images/ncmds-mascot.webp" width="88" alt="NCMDS owl mascot"/>
+
+The official NCMDS site uses its blue owl mascot as the header icon and browser favicon.
 
 
 ## Deploy your own site to Vercel

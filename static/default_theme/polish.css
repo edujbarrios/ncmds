@@ -149,3 +149,24 @@ body { text-rendering: optimizeLegibility; }
     .nav-button { min-width: 0; }
     html { overflow-x: clip; }
 }
+
+/* Brand artwork is optional and independent of the site's palette. */
+.home-hero .hero-container { padding: clamp(2.5rem, 5vw, 4.5rem) 1.5rem; }
+.home-hero .hero-brand {
+    display: flex; justify-content: center; align-items: center;
+    margin: 0 auto 1.5rem; max-width: 720px; line-height: 1;
+}
+.hero-brand img {
+    display: block; width: min(100%, 560px); height: auto;
+    border-radius: 12px; object-fit: contain;
+}
+.home-hero .hero-title { opacity: 1; visibility: visible; }
+.home-hero .hero-description { margin-top: 0; }
+.home-hero .hero-content { min-width: 0; }
+.home-hero .fade-in-up { opacity: 1; }
+@media (max-width: 768px) {
+    .home-hero { justify-content: flex-start; min-height: calc(100svh - 60px); }
+    .home-hero .hero-container { padding: 2rem 1rem 2.5rem; }
+    .home-hero .hero-brand { margin-bottom: 1.25rem; }
+    .hero-brand img { border-radius: 9px; }
+}

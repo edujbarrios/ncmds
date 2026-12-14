@@ -28,6 +28,15 @@ test('packaged starter serves an independent site and interactive UI offline', a
       external.push(route.request().url());
       return route.abort();
     });
+    await page.goto(origin + '/');
+    const title = page.locator('h1.hero-title');
+    await title.waitFor({ state: 'visible' });
+    assert.equal(await title.evaluate(el => getComputedStyle(el).opacity), '1');
+    assert.equal(await page.locator('.hero-brand').count(), 0);
+    assert.equal(await page.locator('link[rel="icon"]').count(), 0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await title.evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.site-header').getBoundingClientRect().bottom));
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(origin + '/docs/01-index');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');

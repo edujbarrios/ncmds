@@ -63,9 +63,14 @@ logo:
   type: "image"
   image_path: "/static/logo.png"
   image_alt: "My project logo"
+  favicon_path: "/static/favicon.png"
+
+hero:
+  logo_path: "/static/wordmark.png"
+  logo_alt: "My project documentation"
 ```
 
-Or choose type: "text" and set logo.text to a short label. Keep the existing width and height settings.
+Place the additional favicon and wordmark files in public/ too. The favicon is used on every page; if its path is empty, the image logo is used when configured. Leave hero.logo_path empty to render the site name and tagline as text. Supply meaningful alternative text for images. Or choose type: "text" and set logo.text to a short label. Keep the existing width and height settings. The official NCMDS owl artwork is not assigned to generated sites.
 
 ## Syntax highlighting
 
