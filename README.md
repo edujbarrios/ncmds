@@ -1,40 +1,26 @@
 <div align="center">
 
-# No Code Markdown Documentation Sites
+<img src="images/logo.png" alt="NCMDS logo" width="260"/>
 
-<img src="images/logo.png" alt="NCMDS Logo" width="400"/>
+# NCMDS
 
-**Create beautiful documentation sites with just Markdown**
+**Build and publish your own documentation website with Markdown.**
 
-🌐 **[Live Demo](https://ncmds.vercel.app/)** | 📖 [Documentation](https://ncmds.vercel.app/)
+No Code Markdown Documentation Sites
 
-![On Active Development](https://img.shields.io/badge/Status-On%20Active%20Development-0D8B8B?style=for-the-badge&logo=github&logoColor=white)
-![Unstable Versions](https://img.shields.io/badge/Versions-Unstable-0D8B8B?style=for-the-badge&logo=exclamation&logoColor=white)
-![AI Integration](https://img.shields.io/badge/AI%20Integration-LLM7.io-0D8B8B?style=for-the-badge&logo=openai&logoColor=white)
+[Live demo](https://ncmds.vercel.app/) · [Documentation](https://ncmds.vercel.app/docs) · [MIT License](LICENSE)
+
+[![CI](https://github.com/edujbarrios/ncmds/actions/workflows/ci.yml/badge.svg)](https://github.com/edujbarrios/ncmds/actions/workflows/ci.yml)
 
 </div>
 
-<img src="images/mainpage_v4.png" alt="Main View"/>
+NCMDS is an open-source documentation engine. Write Markdown, customize your site with YAML, and publish it on Vercel or any Node.js host. You do not need to fork or clone this repository to create your own website.
 
-## Overview
+## Quick start
 
-NCMDS is a zero-configuration documentation site builder that converts Markdown files into beautiful, dark-themed documentation websites with automatic navigation, AI-powered assistance, and an optimized reading experience.
+### 1. Create your site
 
-**Author:** Eduardo J. Barrios ([edujbarrios](https://github.com/edujbarrios))
-
-## ✨ Key Features
-
-- 🏠 **Local-First** - Runs on localhost by default, no cloud required
-- 🤖 **AI-Powered Chat** - Ask questions about documentation with built-in AI assistant and switchable models
-- 📤 **Export Functionality** - Export to QMD (Quarto Markdown), then render PDF, HTML or DOCX with Quarto
-- 🧭 **Backlinks + Insights** - See which pages reference a doc, and a site-wide dashboard with link health
-- 🎨 **Dark Theme** - Optimized for comfortable reading and coding
-- 📱 **Responsive Design** - Works seamlessly on desktop and mobile
-- 🔍 **Auto Navigation** - Automatic table of contents and page navigation
-
-## 🚀 Create your own documentation site
-
-Requires Node.js 22+ and npm. No fork, GitHub template or cloning the engine is needed.
+Install [Node.js 22+](https://nodejs.org/) and [Git](https://git-scm.com/downloads), then run:
 
 ```bash
 npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
@@ -43,182 +29,116 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5000`. Edit `docs/` and `config/config.yaml`; add assets to `public/`. The project has its own package.json, content and Vercel configuration. NCMDS is installed as a dependency from GitHub until npm publication. Commit the generated lockfile for reproducible installs.
+Open [localhost:5000](http://localhost:5000). Your own documentation website is ready to customize.
 
-## 🚀 Contribute to the engine (Local Development)
+NCMDS is currently installed directly from GitHub using npm; a registry release is not required.
 
-> [!CAUTION]
-> **Default Mode:** NCMDS runs locally on your machine. Cloud deployment is completely optional.
+### 2. Add your documentation
 
-```bash
-# Clone repository
-git clone https://github.com/edujbarrios/ncmds.git
-cd ncmds
+Your new project includes:
 
-# Install dependencies
-npm ci
-
-# Run locally (default)
-npm run dev
+```text
+my-docs/
+├── docs/                 # Markdown pages
+├── config/config.yaml    # Site name, appearance and settings
+├── public/               # Your images and other static assets
+├── api/index.js          # Vercel entry point
+├── package.json          # NCMDS dependency and commands
+└── vercel.json           # Deployment configuration
 ```
 
-Open `http://localhost:5000` in your browser.
+Edit `docs/01-index.md` and add new Markdown files. Navigation and tables of contents are generated automatically. Numeric prefixes control page order.
 
-**That's it!** The tool is designed to run on localhost by default. No additional configuration needed.
+For example, create `docs/03-installation.md`:
 
-## 🧪 Development Mode
+```markdown
+# Installation
 
-```bash
-# Start development server with hot reload
-npm run dev
+Welcome to my project.
 
-# Build production output
-npm run build
+## Getting started
 
-# Run production build
-npm start
+Write your documentation here.
 ```
 
-Use `PORT=8000 npm run dev` to change the local port. The server binds to `127.0.0.1` by default; set `HOST=0.0.0.0` only when LAN access is intended. Raw HTML in Markdown is disabled by default; enable `markdown.allow_html` only for fully trusted authors. Site configuration and templates must always be trusted. The AI chat sends page text and questions to the configured external provider.
+Refresh the browser to see the new page. Put images in `public/` and reference them with paths such as `/static/logo.png`.
 
-Run `npm test` for regression tests and `npm run build` for the production build.
+### 3. Customize your website
 
-## 📝 Usage
-
-1. Add `.md` files to the `docs/` folder
-2. Use numeric prefixes for ordering: `01-index.md`, `02-guide.md`
-3. Write in Markdown
-4. Reload browser to see changes
-
-## ⚙️ Configuration
-
-Edit `config/config.yaml`:
+Edit the existing `config/config.yaml`:
 
 ```yaml
-site_name: "My Documentation"
+site_name: "My Project"
 author: "Your Name"
-description: "Your site description"
+description: "Documentation for my project"
 
 hero:
-  enabled: true
   project_name: "My Project"
-  company: "Your Company"
-  tagline: "Your tagline here"
-  description: "Your project description"
-
-# AI Chat Assistant
-ai_chat:
-  enabled: true
-  api_url: "https://api.llm7.io/v1/chat/completions"
-  api_key: "${LLM7_API_KEY}"  # Set in the process environment
-  model: "gpt-4o-mini"  # Default model (switchable in chat UI)
-  provider: "LLM7.io"
-```
-<img src="images/image.png" alt="NCMDS AI chat" width="400"/>
-
-**AI Features:**
-- Model selector dropdown to switch between available models in real-time
-- Context-aware responses based on current documentation page
-- Fullscreen mode for better reading experience
-
-## 📤 Export Documentation
-
-NCMDS includes a powerful export module that allows you to export your documentation to different formats:
-
-- **QMD Export** - Export documentation to Quarto Markdown; use `quarto render file.qmd --to pdf` (or `html` / `docx`) to produce other formats. Quarto is optional and installed separately.
-- **Customizable Settings** - Configure project name, paper size, and more
-- **Easy to Use** - Download a portable ZIP or a raw QMD from the documentation sidebar.
-
-### Export Options
-
-- Configurable project title and target format
-- Portable ZIP containing one QMD document, namespaced heading IDs and referenced local Markdown images. Extract before running Quarto. Raw QMD remains available separately.
-- Standard inline links and reference definitions are rewritten; advanced Markdown/HTML syntax, external images and custom Quarto extensions may need manual review.
-- Rendering is performed by Quarto, not the NCMDS server.
-
-## 🆕 Cloud Deployment Support
-
-**NEW:** NCMDS now supports publishing your site via **Vercel** with auto-detection!
-
-### Deploy your own site to Vercel
-
-1. Create a new site with `ncmds init` above and run `npm install`.
-2. Push that generated project (including its lockfile) to your own GitHub repository.
-3. Import your repository in Vercel, using Framework Preset **Other** and the supplied `vercel.json`.
-4. Deploy. The build prepares the runtime assets; the Vercel function serves your own docs. No AI key is required unless you explicitly enable AI chat.
-
-See the [Deployment Guide](docs/06-deployment.md) for complete instructions on deploying to production.
-
-## 🔎 Internal Search
-
-**NEW:** Internal Search is now available to quickly find content across your documentation.
-
-<img src="images/search.png" alt="NCMDS Internal Search" width="400"/>
-
-## 🏷️ Extended Frontmatter Metadata
-
-**NEW:** NCMDS now supports extended YAML frontmatter fields: **tags**, **difficulty**, **owner**, and **writer** (plus alias **writter**).
-
-```yaml
----
-title: "API Authentication"
-tags:
-  - api
-  - auth
-difficulty: "intermediate"
-owner: "backend-team"
-writer: "alice"
----
+  tagline: "Welcome to my documentation"
 ```
 
-What this adds:
+Update these values in the generated configuration, keeping the other settings. Restart the development server after editing YAML. You can also customize colors, logo, navigation text and optional features.
 
-- Automatic metadata chips on each documentation page
-- Search filtering by metadata directly in the search bar
-- Better content organization and ownership tracking
+<img src="images/mainpage_v4.png" alt="Example documentation website built with NCMDS" />
 
-Search filter examples:
+## Deploy your own site to Vercel
 
-- `tag:api authentication`
-- `difficulty:beginner`
-- `owner:docs-team`
-- `writer:alice`
+### 1. Push your project to GitHub
 
-## 📚 Documentation
+Stop the development server with Ctrl+C and run `npm run build` to prepare your site.
 
-Full documentation available at `/docs` when running the server, or view:
+Create a new, empty repository in [your GitHub account](https://github.com/new). From the `my-docs` directory:
 
-- [Getting Started](docs/02-getting-started.md)
-- [Configuration Guide](docs/03-configuration.md)
-- [Markdown Features](docs/04-markdown-guide.md)
-- [Theme Creation](docs/05-themes.md)
-- [Deployment Guide](docs/06-deployment.md)
-- [Template Components](docs/07-components.md)
+```bash
+git init
+git add .
+git commit -m "Create my documentation site"
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/my-docs.git
+git push -u origin main
+```
 
-## 🛠️ Tech Stack
+Replace `YOUR_USERNAME` and the repository name with your own. Commit the generated `package-lock.json` to keep installations reproducible. Generated runtime files and dependencies are excluded by the supplied .gitignore.
 
-- **Node.js + Express** - Web server and API routes
-- **TypeScript** - Typed backend implementation
-- **Markdown-it** - Markdown rendering with heading anchors
-- **Nunjucks** - Template rendering
-- **Highlight.js** - Server-side syntax highlighting with locally bundled CSS (no CDN)
-- **LLM7.io** - AI chat integration with model switching
-- **Quarto** - QMD rendering support in PDF format (optional)
+### 2. Import your repository into Vercel
 
-## 🎯 Use Cases
+1. Open [Vercel](https://vercel.com/new) and sign in.
+2. Import your **my-docs** repository, not the NCMDS engine repository.
+3. Select **Other** as the Framework Preset. Keep the root directory at your project root and the generated `vercel.json`.
+4. Leave the install command at its default and use `npm run build` as the build command (already configured).
+5. Click **Deploy**.
 
-- Project documentation
-- Technical documentation
-- API documentation
-- Personal wikis
-- Educational materials
-- User guides
+Vercel will provide a public URL for your website. Future pushes to your connected production branch trigger new deployments.
 
+No API key or external AI service is needed to run a new NCMDS site.
 
-## 🙏 Acknowledgments
+## Features
 
-Inspired by Docusaurus, MkDocs, Read the Docs, and Quarto.
+- Markdown pages, automatic navigation and table of contents.
+- Responsive light and dark themes with local syntax highlighting.
+- Full-text search with metadata filters, backlinks and documentation insights.
+- Portable Quarto Markdown (QMD) export with local images and internal links.
+- Optional AI chat and browser text-to-speech.
+- Raw Markdown HTML disabled by default.
 
-## 📞 Contact
+AI chat is disabled in new projects. If you enable it, configure your provider and set `LLM7_API_KEY` in your environment (or Vercel project settings). Never commit secrets; chat sends page text and questions to the configured provider.
 
-- **Author:** [edujbarrios](https://github.com/edujbarrios) - eduardojbarriosgarcia@gmail.com
+## Documentation
+
+[Getting started](docs/02-getting-started.md) · [Configuration](docs/03-configuration.md) · [Markdown](docs/04-markdown-guide.md) · [Themes](docs/05-themes.md) · [Deployment](docs/06-deployment.md)
+
+## Contributing
+
+To develop NCMDS itself rather than create a documentation site:
+
+```bash
+git clone https://github.com/edujbarrios/ncmds.git
+cd ncmds
+npm ci
+npm test
+npm run dev
+```
+
+NCMDS is under active development. Contributions and [bug reports](https://github.com/edujbarrios/ncmds/issues) are welcome.
+
+Created by [Eduardo J. Barrios](https://github.com/edujbarrios). Released under the [MIT License](LICENSE).
