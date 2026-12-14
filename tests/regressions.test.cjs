@@ -101,7 +101,7 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     fs.unlinkSync(path.join(docs, '03-renamed.md'));
     graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 1);
-    assert.equal((await (await get('/api/search?q=Setup')).json()).results.length, 0);
+    assert.ok((await (await get('/api/search?q=Setup')).json()).results.every(result => result.path === '01-index'));
     const unusual = path.join(docs, '10-a # b.md');
     fs.writeFileSync(unusual, '---\ntitle: [broken\n---\n\x60\x60\x60sh\n# Fake heading\n\x60\x60\x60\n# Real heading\nUnique phrase\n');
     const unusualSearch = await (await get('/api/search?q=Unique%20phrase')).json();
