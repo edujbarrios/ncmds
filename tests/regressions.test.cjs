@@ -38,8 +38,8 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     assert.equal(homepage.status, 200);
     const home = await homepage.text();
     assert.match(home, /class="hero-brand"/);
-    assert.match(home, /src="\/static\/images\/ncmds-wordmark.webp"/);
-    assert.match(home, /rel="icon" href="\/static\/images\/ncmds-favicon.png"/);
+    assert.match(home, /src="\/static\/images\/ncmds-wordmark.svg"/);
+    assert.match(home, /rel="icon" href="\/static\/images\/ncmds-mark.svg"/);
     let graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 2);
     assert.equal(graph.incoming_counts['02-guide'], 1);
@@ -66,8 +66,8 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     assert.match(page, /&lt;script&gt;window\.unsafe/);
     assert.match(page, /class="hljs language-javascript"/);
     assert.match(page, /--background-color: #0c1425/);
-    assert.match(page, /rel="icon" href="\/static\/images\/ncmds-favicon.png"/);
-    assert.match(page, /src="\/static\/images\/ncmds-mascot.webp"/);
+    assert.match(page, /rel="icon" href="\/static\/images\/ncmds-mark.svg"/);
+    assert.match(page, /src="\/static\/images\/ncmds-mark.svg"/);
     assert.match(page, /id="ttsButton"/);
     assert.match(page, /id="ai-chat-toggle"/);
     assert.match(page, /aria-controls="ai-chat-window"/);

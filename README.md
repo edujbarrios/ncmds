@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="static/images/ncmds-wordmark.webp" alt="NCMDS — No Code Markdown Documentation Sites" width="560"/>
+<img src="static/images/ncmds-wordmark.svg" alt="NCMDS — No Code Markdown Documentation Sites" width="360"/>
 
 # NCMDS
 
@@ -121,9 +121,9 @@ hero:
 
 Leave the hero logo path empty to display the project name and tagline as text. New projects do not inherit NCMDS branding.
 
-<img src="static/images/ncmds-mascot.webp" width="88" alt="NCMDS owl mascot"/>
+<img src="static/images/ncmds-mark.svg" width="48" alt="NCMDS geometric N mark"/>
 
-The official NCMDS site uses its blue owl mascot as the header icon and browser favicon.
+The official NCMDS site uses the same simple blue N mark as its header icon and SVG favicon.
 
 
 ## Check your documentation

@@ -62,9 +62,9 @@ ui_text:
 logo:
   type: "image"  # Options: "text" (SVG with text) or "image" (custom image)
   text: "N"    # Text to display in SVG logo (only used when type is "text")
-  image_path: "/static/images/ncmds-mascot.webp"
-  favicon_path: "/static/images/ncmds-favicon.png"
-  image_alt: "NCMDS owl mascot"  # Alt text for image logo
+  image_path: "/static/images/ncmds-mark.svg"
+  favicon_path: "/static/images/ncmds-mark.svg"
+  image_alt: "NCMDS geometric N mark"  # Alt text for image logo
   width: 32     # Logo width in pixels
   height: 32    # Logo height in pixels
 
@@ -72,7 +72,7 @@ logo:
 hero:
   enabled: true
   project_name: "NCMDS"
-  logo_path: "/static/images/ncmds-wordmark.webp"  # Optional full-width brand image
+  logo_path: "/static/images/ncmds-wordmark.svg"  # Optional full-width brand image
   logo_alt: "NCMDS — No Code Markdown Documentation Sites"
   
   # Badge configuration (appears above title)

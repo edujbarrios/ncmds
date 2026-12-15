@@ -170,3 +170,6 @@ body { text-rendering: optimizeLegibility; }
     .home-hero .hero-brand { margin-bottom: 1.25rem; }
     .hero-brand img { border-radius: 9px; }
 }
+
+/* Vector branding remains sharp at all display densities. */
+.hero-brand img { max-width: min(100%, 380px); height: auto; border-radius: 0; }
