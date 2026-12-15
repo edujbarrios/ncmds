@@ -52,3 +52,52 @@ jobs:
         env:
           NCMDS_STARTER_DIR: ${{ runner.temp }}/ncmds-site
         run: node --test tests/starter-smoke.cjs
+
+  git-install:
+    # Validate the public installation path, independently of the source checkout.
+    # PRs already exercise the packed artifact in the starter job.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install from GitHub and scaffold a new site
+        shell: bash
+        run: |
+          source="git+https://github.com/edujbarrios/ncmds.git#$GITHUB_SHA"
+          cd "$RUNNER_TEMP"
+          npx --yes --package="$source" ncmds init my-docs --package-source "$source"
+          cd my-docs
+          npm install
+          npm ci
+          npm run build
+          npm run check
+      - name: Verify the generated Vercel entry point
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/my-docs"
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const app = require('./api/index.js');
+          const config = require('./vercel.json');
+          assert.equal(config.buildCommand, 'npm run build');
+          assert.equal(config.routes[0].dest, '/api/index.js');
+          const server = app.listen(0, '127.0.0.1', async () => {
+            try {
+              const origin = 'http://127.0.0.1:' + server.address().port;
+              const page = await fetch(origin + '/docs/01-index');
+              assert.equal(page.status, 200);
+              assert.match(await page.text(), /Welcome/);
+              const graph = await fetch(origin + '/api/insights').then(r => r.json());
+              assert.equal(graph.pages, 2);
+            } catch (error) {
+              console.error(error);
+              process.exitCode = 1;
+            } finally {
+              server.closeAllConnections();
+              server.close();
+            }
+          });
+          NODE

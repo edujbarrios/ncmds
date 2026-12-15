@@ -31,7 +31,7 @@ npm run dev
 
 Open [localhost:5000](http://localhost:5000). Your own documentation website is ready to customize.
 
-NCMDS is currently installed directly from GitHub using npm; a registry release is not required.
+NCMDS is currently installed directly from GitHub using npm; a registry release is not required. The generated project is independent of the engine repository. Commit its lockfile for reproducible installs. For a deliberately pinned engine version, replace `#main` with a tested commit SHA in the install command and pass the same Git URL using `ncmds init my-docs --package-source <git-url>`.
 
 ### 2. Add your documentation
 

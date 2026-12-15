@@ -40,7 +40,7 @@ git remote add origin https://github.com/YOUR_USERNAME/my-docs.git
 git push -u origin main
 ```
 
-Replace the username and repository name with your own. Commit package-lock.json to preserve the installed dependency version. The supplied .gitignore excludes node_modules, generated runtime files, Vercel metadata and local environment files.
+Replace the username and repository name with your own. Commit package-lock.json to preserve the installed dependency version. The supplied .gitignore excludes node_modules, generated runtime files, Vercel metadata and local environment files. For a pinned engine dependency, initialize with `--package-source` followed by the Git URL containing a tested commit SHA rather than `#main`.
 
 ## 3. Import into Vercel
 
