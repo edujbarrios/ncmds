@@ -43,6 +43,8 @@ interface SearchResult {
     let mobileSearchTrigger: HTMLElement | null = null;
     let mobileSearchClose: HTMLElement | null = null;
     let searchBackdrop: HTMLElement | null = null;
+    let searchStatus: HTMLElement | null = null;
+    function announce(message: string) { if (searchStatus) searchStatus.textContent = message; }
     
     /**
      * Initialize search functionality
@@ -55,6 +57,7 @@ interface SearchResult {
         mobileSearchTrigger = document.getElementById('searchMobileTrigger');
         mobileSearchClose = document.getElementById('searchMobileClose');
         searchBackdrop = document.getElementById('searchBackdrop');
+        searchStatus = document.getElementById('searchStatus');
         
         if (!searchInput || !searchResults) {
             console.warn('Search elements not found');
@@ -183,6 +186,7 @@ interface SearchResult {
         pendingRequest = null;
         currentResults = [];
         currentResultIndex = -1;
+        searchInput?.removeAttribute('aria-activedescendant');
     }
 
     function handleSearchInput(e: Event) {
@@ -247,8 +251,7 @@ interface SearchResult {
             case 'Escape':
                 e.preventDefault();
                 hideResults();
-                closeMobileSearch();
-                searchInput?.blur();
+                if (isMobileView()) { closeMobileSearch(); mobileSearchTrigger?.focus(); }
                 break;
         }
     }
@@ -268,9 +271,9 @@ interface SearchResult {
         }
         
         // Escape to blur search
-        if (e.key === 'Escape' && document.activeElement === searchInput) {
-            searchInput?.blur();
+        if (e.key === 'Escape' && !e.defaultPrevented && document.activeElement === searchInput) {
             hideResults();
+            if (isMobileView()) { closeMobileSearch(); mobileSearchTrigger?.focus(); }
         }
     }
     
@@ -346,6 +349,12 @@ interface SearchResult {
         if (!searchResultsContent) return;
         
         searchResultsContent.innerHTML = '';
+        searchInput?.removeAttribute('aria-activedescendant');
+        announce(results.length + (results.length === 1 ? ' result' : ' results'));
+        const options = document.createElement('div');
+        options.id = 'searchOptions';
+        options.setAttribute('role', 'listbox');
+        options.setAttribute('aria-label', 'Search results');
         
         if (results.length === 0) {
             const filtersApplied = filters && hasActiveFilters(filters);
@@ -364,16 +373,16 @@ interface SearchResult {
                     <p>${emptyMessage}</p>
                 </div>
             `;
+            searchResultsContent.appendChild(options);
             showResults();
             return;
         }
+        searchResultsContent.appendChild(options);
         
         // Create result items
         results.forEach((result: SearchResult, index: number) => {
             const resultItem = createResultItem(result, query, index);
-            if (searchResultsContent) {
-                searchResultsContent.appendChild(resultItem);
-            }
+            options.appendChild(resultItem);
         });
         
         // Add search info footer
@@ -406,6 +415,10 @@ interface SearchResult {
         item.className = 'search-result-item';
         item.href = result.url;
         item.dataset.index = String(index);
+        item.id = 'searchOption-' + index;
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', 'false');
+        item.tabIndex = -1;
         item.dataset.titleMatch = result.title_match ? 'true' : 'false';
         
         // Highlight query in title
@@ -452,6 +465,7 @@ interface SearchResult {
         
         // Click handler
         item.addEventListener('click', (e) => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
             e.preventDefault();
             navigateToResult(result.url);
         });
@@ -507,17 +521,19 @@ interface SearchResult {
         const resultItems = searchResultsContent!.querySelectorAll('.search-result-item');
         
         // Remove all active classes
-        resultItems.forEach((item: Element) => item.classList.remove('active'));
+        resultItems.forEach((item: Element) => { item.classList.remove('active'); item.setAttribute('aria-selected', 'false'); });
         
         // Add active class to specific item
         if (index >= 0 && index < resultItems.length) {
             currentResultIndex = index;
             resultItems[index].classList.add('active');
+            resultItems[index].setAttribute('aria-selected', 'true');
+            searchInput?.setAttribute('aria-activedescendant', resultItems[index].id);
             
             // Scroll into view if needed
             resultItems[index].scrollIntoView({
                 block: 'nearest',
-                behavior: 'smooth'
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
             });
         }
     }
@@ -526,8 +542,9 @@ interface SearchResult {
      * Select and navigate to current result
      */
     function selectCurrentResult() {
-        if (currentResultIndex >= 0 && currentResultIndex < currentResults.length) {
-            const result = currentResults[currentResultIndex];
+        const index = currentResultIndex < 0 ? 0 : currentResultIndex;
+        if (index < currentResults.length) {
+            const result = currentResults[index];
             navigateToResult(result.url);
         }
     }
@@ -604,6 +621,7 @@ interface SearchResult {
      */
     function showLoading() {
         if (!searchResultsContent) return;
+        announce('Searching');
         
         searchResultsContent.innerHTML = `
             <div class="search-loading">
@@ -619,6 +637,7 @@ interface SearchResult {
      */
     function showError(message: string) {
         if (!searchResultsContent) return;
+        announce(message);
         
         searchResultsContent.innerHTML = `
             <div class="search-no-results">
@@ -639,6 +658,14 @@ interface SearchResult {
     function showResults() {
         if (searchResults) {
             searchResults.style.display = 'block';
+            if (!document.getElementById('searchOptions')) {
+                const options = document.createElement('div');
+                options.id = 'searchOptions';
+                options.setAttribute('role', 'listbox');
+                options.setAttribute('aria-label', 'Search results');
+                searchResultsContent?.appendChild(options);
+            }
+            searchInput?.setAttribute('aria-expanded', 'true');
         }
     }
     
@@ -650,6 +677,8 @@ interface SearchResult {
         if (searchResults) {
             searchResults.style.display = 'none';
         }
+        searchInput?.setAttribute('aria-expanded', 'false');
+        announce('');
         currentResultIndex = -1;
     }
     

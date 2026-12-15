@@ -43,6 +43,11 @@
                     placeholder="Search docs... (tag:api, difficulty:easy)"
                     autocomplete="off"
                     aria-label="Search documentation"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="searchOptions"
+                    aria-keyshortcuts="Control+k Meta+k"
                 />
                 <kbd class="search-shortcut">Ctrl+K</kbd>
                 <button class="search-mobile-close" id="searchMobileClose" aria-label="Close search">
@@ -54,9 +59,10 @@
             </div>
             
             <!-- Search Results Dropdown -->
+            <div id="searchStatus" class="sr-only" role="status" aria-live="polite"></div>
             <div class="search-results" id="searchResults" style="display: none;">
                 <div class="search-results-content">
-                    <!-- Results will be inserted here dynamically -->
+                    <div id="searchOptions" role="listbox" aria-label="Search results"></div>
                 </div>
             </div>
         </div>

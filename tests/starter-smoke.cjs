@@ -90,7 +90,11 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.locator('.search-result-item').first().waitFor();
     await page.waitForTimeout(1000);
     assert.equal(await page.getByText('OBSOLETE', { exact: true }).count(), 0);
-    await page.locator('.search-result-item').first().click();
+    assert.equal(await page.locator('#searchInput').getAttribute('aria-expanded'), 'true');
+    await page.locator('#searchInput').press('ArrowDown');
+    assert.equal(await page.locator('#searchInput').getAttribute('aria-activedescendant'), 'searchOption-0');
+    assert.equal(await page.locator('#searchOption-0').getAttribute('aria-selected'), 'true');
+    await page.locator('#searchInput').press('Enter');
     await page.waitForURL('**/docs/01-index');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     await page.locator('#themeToggle').click();
