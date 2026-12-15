@@ -17,7 +17,7 @@ Create a new site without forking or cloning the NCMDS repository. No HTML, CSS,
 Install [Node.js 22 or newer](https://nodejs.org/) and [Git](https://git-scm.com/downloads), then run:
 
 ```bash
-npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
 cd my-docs
 npm install
 npm run dev

@@ -10,7 +10,7 @@ This guide creates a new, independent NCMDS documentation website on your comput
 
 ## 1. Install the prerequisites
 
-Install [Node.js 22+](https://nodejs.org/) (npm is included) and [Git](https://git-scm.com/downloads). Check that they are available:
+Install [Node.js 22.9+](https://nodejs.org/) (npm is included) and [Git](https://git-scm.com/downloads). Check that they are available:
 
 ```bash
 node --version
@@ -23,7 +23,7 @@ Quarto is optional and is only needed if you want to render exported documents i
 ## 2. Create and run your site
 
 ```bash
-npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
 cd my-docs
 npm install
 npm run dev

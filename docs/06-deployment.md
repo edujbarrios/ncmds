@@ -10,10 +10,10 @@ NCMDS is a Node.js documentation engine, not just this example website. Each use
 
 ## 1. Create your project
 
-Install Node.js 22+ and Git, then run:
+Install Node.js 22.9+ and Git, then run:
 
 ```bash
-npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
 cd my-docs
 npm install
 npm run dev

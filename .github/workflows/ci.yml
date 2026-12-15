@@ -68,10 +68,10 @@ jobs:
         run: |
           source="git+https://github.com/edujbarrios/ncmds.git#$GITHUB_SHA"
           cd "$RUNNER_TEMP"
-          npx --yes --package="$source" ncmds init my-docs --package-source "$source"
+          npx --yes npm@11.6.2 exec --yes --package="$source" -- ncmds init my-docs --package-source "$source"
           cd my-docs
-          npm install
-          npm ci
+          npx --yes npm@11.6.2 install
+          npx --yes npm@11.6.2 ci
           npm run build
           npm run check
       - name: Verify the generated Vercel entry point

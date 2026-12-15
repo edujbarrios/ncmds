@@ -20,18 +20,18 @@ NCMDS is an open-source documentation engine. Write Markdown, customize your sit
 
 ### 1. Create your site
 
-Install [Node.js 22+](https://nodejs.org/) and [Git](https://git-scm.com/downloads), then run:
+Install [Node.js 22.9+](https://nodejs.org/) and [Git](https://git-scm.com/downloads), then run:
 
 ```bash
-npx --yes --package=git+https://github.com/edujbarrios/ncmds.git#main ncmds init my-docs
+npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
 cd my-docs
 npm install
 npm run dev
 ```
 
-Open [localhost:5000](http://localhost:5000). Your own documentation website is ready to customize.
+Open [localhost:5000](http://localhost:5000). Your own documentation website is ready to customize. To use a different local port, run `npm run dev -- --port 8080`. Use `--host 0.0.0.0` only when you intentionally want network access.
 
-NCMDS is currently installed directly from GitHub using npm; a registry release is not required. The generated project is independent of the engine repository. Commit its lockfile for reproducible installs. For a deliberately pinned engine version, replace `#main` with a tested commit SHA in the install command and pass the same Git URL using `ncmds init my-docs --package-source <git-url>`.
+NCMDS is currently installed directly from GitHub; the bootstrap command uses npm 11 to avoid a known npm 10 Git-package execution error. No registry release is required. The generated project is independent of the engine repository. Commit its lockfile for reproducible installs. For a deliberately pinned engine version, replace `#main` with a tested commit SHA in the install command and pass the same Git URL using `ncmds init my-docs --package-source <git-url>`.
 
 ### 2. Add your documentation
 
