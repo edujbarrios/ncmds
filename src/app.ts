@@ -437,8 +437,35 @@ function getDocument(docPath: string): DocumentData | null {
   };
 }
 
+type NavigationNode = { kind: 'page'; item: NavItem } | { kind: 'folder'; title: string; path: string; children: NavigationNode[] };
+function folderLabel(value: string): string {
+  return value.replace(/^\d+-/, '').replace(/[-_]+/g, ' ').trim() || value;
+}
+function navigationTree(items: NavItem[]): NavigationNode[] {
+  const root: NavigationNode[] = [];
+  for (const item of items) {
+    const parts = item.path.split('/');
+    parts.pop();
+    let children = root;
+    let prefix = '';
+    for (const part of parts) {
+      prefix = prefix ? prefix + '/' + part : part;
+      let folder = children.find((node): node is Extract<NavigationNode, { kind: 'folder' }> => node.kind === 'folder' && node.path === prefix);
+      if (!folder) {
+        folder = { kind: 'folder', title: folderLabel(part), path: prefix, children: [] };
+        children.push(folder);
+      }
+      children = folder.children;
+    }
+    children.push({ kind: 'page', item });
+  }
+  return root;
+}
 function renderTemplate(template: string, context: Record<string, any>): string {
-  return env.render(template, context);
+  const active = String(context.active_doc_path ?? '');
+  const items: NavItem[] = context.navigation ?? [];
+  const folders = active.split('/').slice(0, -1).map(folderLabel);
+  return env.render(template, { ...context, navigation_tree: navigationTree(items), breadcrumbs: folders, active_folders: active.split('/').slice(0, -1).map((_part, index, parts) => parts.slice(0, index + 1).join('/')), active_title: items.find(item => item.path === active)?.title });
 }
 
 function getDocsFingerprint(): string {

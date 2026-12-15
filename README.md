@@ -170,7 +170,8 @@ No API key or external AI service is needed to run a new NCMDS site.
 
 ## Features
 
-- Markdown pages, automatic navigation and table of contents.
+- Markdown pages, automatic folder-based navigation, page filtering, breadcrumbs and a responsive table of contents.
+- Shareable heading links, code wrapping controls, keyboard navigation and a print-friendly layout.
 - Responsive light and dark themes with local syntax highlighting.
 - Full-text search with metadata filters, backlinks and documentation insights.
 - Portable Quarto Markdown (QMD) export with local images and internal links.

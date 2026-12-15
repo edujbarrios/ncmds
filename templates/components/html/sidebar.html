@@ -1,6 +1,6 @@
 <!-- Sidebar Navigation -->
 <aside class="sidebar" id="sidebar">
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Documentation navigation">
         <h3 class="sidebar-title">{{ config.ui_text.sidebar_title }}</h3>
         <ul class="nav-list nav-list-utility" aria-label="Site navigation">
             <li class="nav-item">
@@ -11,15 +11,29 @@
             </li>
         </ul>
         {% if navigation %}
+        {% macro renderNodes(nodes) %}
         <ul class="nav-list">
-            {% for item in navigation %}
-            <li class="nav-item">
-                <a href="{{ item.path | doc_url }}" class="nav-link{% if active_doc_path == item.path %} active{% endif %}"{% if active_doc_path == item.path %} aria-current="page"{% endif %}>
-                    {{ item.title }}
-                </a>
+            {% for node in nodes %}
+            {% if node.kind == 'folder' %}
+            <li class="nav-item nav-folder">
+                <details data-folder="{{ node.path }}" {% if node.path in active_folders %}open{% endif %}>
+                    <summary>{{ node.title }}</summary>
+                    {{ renderNodes(node.children) }}
+                </details>
             </li>
+            {% else %}
+            {% set item = node.item %}
+            <li class="nav-item nav-document">
+                <a href="{{ item.path | doc_url }}" class="nav-link{% if active_doc_path == item.path %} active{% endif %}"{% if active_doc_path == item.path %} aria-current="page"{% endif %}>{{ item.title }}</a>
+            </li>
+            {% endif %}
             {% endfor %}
         </ul>
+        {% endmacro %}
+        <label class="sr-only" for="navFilter">Filter pages</label>
+        <input id="navFilter" class="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
+        <p id="navFilterStatus" class="nav-filter-status" role="status" hidden></p>
+        <div id="navTree">{{ renderNodes(navigation_tree) }}</div>
         {% else %}
         <p class="nav-empty">{{ config.ui_text.no_documents_message|safe }}</p>
         {% endif %}

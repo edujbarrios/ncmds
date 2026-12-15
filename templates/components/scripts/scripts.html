@@ -38,7 +38,8 @@
     // Sidebar toggle functionality (desktop)
     if (sidebarToggle && sidebar && mainContent) {
         // Check for saved sidebar state or default to 'visible'
-        const sidebarVisible = localStorage.getItem('sidebarVisible') !== 'false';
+        let sidebarVisible = true;
+        try { sidebarVisible = localStorage.getItem('sidebarVisible') !== 'false'; } catch {}
         
         if (!sidebarVisible) {
             sidebar.classList.add('hidden');
@@ -52,14 +53,15 @@
             sidebarToggle.classList.toggle('active');
             
             const isHidden = sidebar.classList.contains('hidden');
-            localStorage.setItem('sidebarVisible', !isHidden);
+            try { localStorage.setItem('sidebarVisible', !isHidden); } catch {}
         });
     }
     
     // TOC toggle functionality
     if (tocToggle && tocSidebar && mainContent) {
         // Check for saved TOC state or default to 'visible'
-        const tocVisible = localStorage.getItem('tocVisible') !== 'false';
+        let tocVisible = true;
+        try { tocVisible = localStorage.getItem('tocVisible') !== 'false'; } catch {}
         
         if (!tocVisible) {
             tocSidebar.classList.add('hidden');
@@ -73,7 +75,7 @@
             tocToggle.classList.toggle('active');
             
             const isHidden = tocSidebar.classList.contains('hidden');
-            localStorage.setItem('tocVisible', !isHidden);
+            try { localStorage.setItem('tocVisible', !isHidden); } catch {}
         });
     }
 
@@ -208,14 +210,15 @@
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             const href = this.getAttribute('href');
-            if (!href || href === '#') return;
+            if (!href || href === '#' || this.classList.contains('skip-link') || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
             let id;
             try { id = decodeURIComponent(href.slice(1)); } catch { return; }
             const target = document.getElementById(id);
             if (target) {
                 e.preventDefault();
                 history.pushState(null, '', '#' + encodeURIComponent(id));
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                target.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+                this.closest('.mobile-toc')?.removeAttribute('open');
             }
         });
     });
@@ -255,7 +258,7 @@
             return href && href.startsWith('#') ? href.slice(1) : null;
         }).filter(Boolean);
 
-        const headings = headingIds
+        const headings = [...new Set(headingIds)]
             .map(id => document.getElementById(id))
             .filter(Boolean);
 
@@ -279,8 +282,10 @@
                 const href = link.getAttribute('href');
                 if (href === '#' + active.id) {
                     link.classList.add('active');
+                    link.setAttribute('aria-current', 'location');
                 } else {
                     link.classList.remove('active');
+                    link.removeAttribute('aria-current');
                 }
             });
         }
@@ -354,3 +359,5 @@
 
 <!-- Search Functionality Script -->
 <script src="/static/search.js"></script>
+
+<script src="/static/docs-ui.js" defer></script>

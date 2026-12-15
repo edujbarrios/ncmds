@@ -8,6 +8,8 @@ test('packaged starter serves an independent site and interactive UI offline', a
   const project = process.env.NCMDS_STARTER_DIR;
   assert.ok(project, 'NCMDS_STARTER_DIR is required');
   process.chdir(project);
+  fs.mkdirSync(path.join(project, 'docs', 'guides', 'advanced'), { recursive: true });
+  fs.writeFileSync(path.join(project, 'docs/guides/advanced/01-api.md'), '# API guide\n\n## Authentication\n\nTokens and keys.\n');
   const app = require(path.join(project, 'api/index.js'));
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
@@ -17,7 +19,7 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal((await fetch(origin + '/')).status, 200);
     assert.equal((await fetch(origin + '/static/vendor/highlight/atom-one-dark.min.css')).status, 200);
     assert.equal((await fetch(origin + '/api/ai-chat/status').then(r => r.json())).enabled, false);
-    assert.equal((await fetch(origin + '/api/insights').then(r => r.json())).pages, 2);
+    assert.equal((await fetch(origin + '/api/insights').then(r => r.json())).pages, 3);
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const errors = [];
@@ -47,6 +49,30 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.getByRole('link', { name: 'Next: Getting started' }).click();
     await page.waitForURL('**/docs/02-getting-started');
     await page.locator('code.hljs.language-javascript').waitFor();
+    await page.locator('.code-wrap-button').click();
+    assert.equal(await page.locator('.code-wrap-button').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.code-block-wrapper.code-wrap').count(), 1);
+    await page.locator('.code-wrap-button').click();
+    assert.equal(await page.locator('.code-block-wrapper.code-wrap').count(), 0);
+    assert.equal(await page.locator('h2#example .heading-permalink').getAttribute('href'), '#example');
+    await page.locator('#navFilter').fill('API guide');
+    await page.locator('#navTree a', { hasText: 'API guide' }).waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#navFilterStatus').innerText(), '1 page');
+    await page.locator('#navTree a', { hasText: 'API guide' }).click();
+    await page.waitForURL('**/docs/guides/advanced/01-api');
+    assert.equal(await page.locator('.doc-breadcrumbs li[aria-current="page"]').innerText(), 'API guide');
+    assert.equal(await page.locator('#navTree details[open]').count(), 2);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.mobile-toc summary').click();
+    await page.locator('.mobile-toc a[href="#authentication"]').click();
+    assert.equal(await page.locator('.mobile-toc').getAttribute('open'), null);
+    assert.equal(new URL(page.url()).hash, '#authentication');
+    await page.locator('.mobile-menu-toggle').click();
+    assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('aria-expanded'), 'false');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(origin + '/docs/02-getting-started');
     await page.locator('#themeToggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     // A delayed obsolete request must not replace the results of a newer query.

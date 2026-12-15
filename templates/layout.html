@@ -2,14 +2,26 @@
 <html lang="{{ config.html.language }}">
 {% include 'components/html/head.html' %}
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     {% include 'components/html/header.html' %}
 
     <div class="site-container">
         {% include 'components/html/sidebar.html' %}
 
         <!-- Main Content -->
-        <main class="main-content">
+        <main class="main-content" id="main-content" tabindex="-1">
             <div class="content-wrapper">
+                {% if active_title %}
+                <nav class="doc-breadcrumbs" aria-label="Breadcrumb">
+                    <ol><li><a href="/docs">Docs</a></li>{% for folder in breadcrumbs %}<li>{{ folder }}</li>{% endfor %}<li aria-current="page">{{ active_title }}</li></ol>
+                </nav>
+                {% endif %}
+                {% if toc %}
+                <details class="mobile-toc">
+                    <summary>{{ config.ui_text.toc_title }}</summary>
+                    <nav class="toc-content" aria-label="On this page">{{ toc|safe }}</nav>
+                </details>
+                {% endif %}
                 {% if doc_last_updated or doc_reading_time_minutes or doc_word_count %}
                 <div class="doc-meta" aria-label="Document metadata">
                     {% if doc_last_updated %}

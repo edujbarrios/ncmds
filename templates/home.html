@@ -235,6 +235,7 @@
     {% if config.theme.custom_css %}<link rel="stylesheet" href="{{ config.theme.custom_css }}">{% endif %}
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <!-- Header -->
     <header class="site-header">
         <div class="header-container">
@@ -283,7 +284,7 @@
 
     <!-- Hero Section (Full Screen) -->
     {% if config.hero and config.hero.enabled %}
-    <section class="home-hero">
+    <main class="home-hero" id="main-content" tabindex="-1">
         <!-- Animated Background -->
         {% if config.hero.effects.grid_animation %}
         <div class="grid-background"></div>
@@ -500,7 +501,7 @@
             </svg>
         </div>
         {% endif %}
-    </section>
+    </main>
     {% endif %}
     
     {% include 'components/html/footer.html' %}
