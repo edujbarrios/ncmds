@@ -1,0 +1,19 @@
+
+/* Optional reading controls, kept outside the global header on small screens. */
+.reading-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin:0 0 1.15rem; }
+.reading-actions button { display:inline-flex; align-items:center; gap:.4rem; border:1px solid var(--border-color); border-radius:7px; padding:.45rem .7rem; background:var(--surface-color); color:var(--text-color); font:inherit; font-size:.8rem; cursor:pointer; }
+.reading-actions button[hidden] { display:none; }
+.reading-actions button:hover, .reading-actions button[aria-pressed="true"] { border-color:var(--primary-color); color:var(--link-color); }
+.reading-mode .sidebar, .reading-mode .toc-sidebar, .reading-mode .mobile-toc,
+.reading-mode #sidebarToggle, .reading-mode #tocToggle, .reading-mode .mobile-menu-toggle { display:none !important; }
+.reading-mode .main-content { margin:0 auto !important; width:100%; max-width:100% !important; }
+.reading-mode .content-wrapper { max-width:76ch; margin-inline:auto; }
+.markdown-body .image-zoom { display:inline-block; max-width:100%; border:0; background:transparent; padding:0; cursor:zoom-in; text-align:left; vertical-align:middle; }
+.markdown-body .image-zoom img { display:block; margin:0; }
+.image-viewer { box-sizing:border-box; width:min(94vw,1100px); max-width:94vw; max-height:92dvh; padding:1rem; border:1px solid var(--border-color); border-radius:12px; background:var(--surface-color); color:var(--text-color); text-align:center; }
+.image-viewer::backdrop { background:rgba(0,0,0,.78); }
+.image-viewer-close { display:block; margin:0 0 .75rem auto; border:1px solid var(--border-color); border-radius:6px; background:var(--background-color); color:var(--text-color); padding:.5rem .85rem; cursor:pointer; }
+.image-viewer img { display:block; margin:auto; max-width:100%; max-height:72dvh; object-fit:contain; }
+.image-viewer-caption { margin:.75rem 0 0; overflow-wrap:anywhere; }
+.image-viewer-caption:empty { display:none; }
+@media print { .reading-actions, .image-viewer { display:none !important; } .markdown-body .image-zoom { cursor:default; } }
