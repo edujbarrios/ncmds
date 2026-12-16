@@ -98,7 +98,7 @@ Edit the three values in `config/config.yaml` to set the site name, author and d
 
 ## 5. Use the site
 
-Open a documentation page to access search, navigation, heading links and optional read-aloud controls. Use Reading preferences in the header to choose colors, layout and text size. These preferences belong to each reader, not the site author.
+Open a documentation page to access search, navigation, heading links and optional read-aloud controls. Use Customize in the header to choose colors, light/dark/system appearance, layout and text size. These preferences belong to each reader, not the site author.
 
 Search accepts text and filters such as `tag:setup`, `difficulty:beginner`, `owner:docs-team` and `writer:alice`. The Insights page reports internal broken links, backlinks, orphan pages and reading statistics.
 
