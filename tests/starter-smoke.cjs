@@ -44,8 +44,8 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');
     await page.locator('#readerPreferences').click();
-    assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 14);
-    assert.equal(await page.locator('#readerPalette .palette-preview').count(), 28);
+    assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 20);
+    assert.equal(await page.locator('#readerPalette .palette-preview').count(), 40);
     const sepia = page.getByRole('radio', { name: 'Sepia', exact: true });
     await sepia.focus();
     await page.keyboard.press('Space');
@@ -64,12 +64,18 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.getByRole('radio', { name: /Wide/ }).check();
     assert.equal(await page.locator('#readerLayout .layout-preview').count(), 3);
     await page.locator('#readerText').selectOption('large');
+    await page.locator('#readerFont').selectOption('serif');
+    await page.locator('#readerSpacing').selectOption('extra');
+    assert.equal(await page.locator('html').getAttribute('data-reader-font'), 'serif');
+    assert.equal(await page.locator('.markdown-body').evaluate(el => getComputedStyle(el).fontFamily.includes('Georgia')), true);
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#1b1b1d');
     assert.equal(await page.locator('html').getAttribute('data-font-scale'), 'large');
     await page.locator('#readerPreferencesClose').click();
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-reader-layout'), 'wide');
+    assert.equal(await page.locator('html').getAttribute('data-reader-font'), 'serif');
+    assert.equal(await page.locator('html').getAttribute('data-reader-spacing'), 'extra');
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
     await page.goto(origin + '/');
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
@@ -83,6 +89,8 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.goto(origin + '/docs/01-index');
     assert.equal(await page.locator('html').getAttribute('data-reader-layout'), 'standard');
     assert.equal(await page.locator('html').getAttribute('data-font-scale'), 'normal');
+    assert.equal(await page.locator('html').getAttribute('data-reader-font'), 'default');
+    assert.equal(await page.locator('html').getAttribute('data-reader-spacing'), 'default');
     assert.equal(await page.locator('#ai-chat-toggle').count(), 0);
     assert.equal(await page.locator('#ttsButton').count(), 1);
     assert.equal(await page.locator('#ttsButton').getAttribute('aria-pressed'), 'false');

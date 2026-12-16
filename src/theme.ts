@@ -49,6 +49,30 @@ export const presets: Record<string, Preset> = {
     dark: palette(["#99f6d2","#99f6d2","#132823","#203d35","#f5f5f5","#b9e2d2","#99f6d2","#637079","#132823","#99f6d2","#99f6d2","#17634d","#17634d","#ffffff"]),
     light: palette(["#17634d","#17634d","#effcf7","#ffffff","#202020","#31594a","#17634d","#b3b8bb","#effcf7","#17634d","#17634d","#17634d","#17634d","#ffffff"])
   },
+  copper: {
+    dark: palette(["#ffb795","#ffb795","#281a16","#402a22","#f5f5f5","#e5c4b4","#ffb795","#687780","#281a16","#ffb795","#ffb795","#8c3821","#8c3821","#ffffff"]),
+    light: palette(["#963d24","#963d24","#fff5ee","#ffffff","#202020","#69483c","#963d24","#9ca3af","#fff5ee","#963d24","#963d24","#963d24","#963d24","#ffffff"])
+  },
+  plum: {
+    dark: palette(["#f0b5ed","#f0b5ed","#251728","#39233d","#f5f5f5","#dfc4df","#f0b5ed","#687780","#251728","#f0b5ed","#f0b5ed","#80347b","#80347b","#ffffff"]),
+    light: palette(["#80347b","#80347b","#fff4ff","#ffffff","#202020","#674263","#80347b","#9ca3af","#fff4ff","#80347b","#80347b","#80347b","#80347b","#ffffff"])
+  },
+  olive: {
+    dark: palette(["#d5e59b","#d5e59b","#23271a","#343a25","#f5f5f5","#cdd7b4","#d5e59b","#687780","#23271a","#d5e59b","#d5e59b","#4b611d","#4b611d","#ffffff"]),
+    light: palette(["#4b611d","#4b611d","#f5f7e9","#ffffff","#202020","#535e37","#4b611d","#9ca3af","#f5f7e9","#4b611d","#4b611d","#4b611d","#4b611d","#ffffff"])
+  },
+  indigo: {
+    dark: palette(["#a5b4fc","#a5b4fc","#14172c","#24294a","#f5f5f5","#c8cee9","#a5b4fc","#687780","#14172c","#a5b4fc","#a5b4fc","#4338a0","#4338a0","#ffffff"]),
+    light: palette(["#4338a0","#4338a0","#f4f4ff","#ffffff","#202020","#43486e","#4338a0","#9ca3af","#f4f4ff","#4338a0","#4338a0","#4338a0","#4338a0","#ffffff"])
+  },
+  sand: {
+    dark: palette(["#efdfc0","#efdfc0","#29251f","#3d362c","#f5f5f5","#dfd2bd","#efdfc0","#687780","#29251f","#efdfc0","#efdfc0","#765631","#765631","#ffffff"]),
+    light: palette(["#765631","#765631","#f9f4e9","#fffdf7","#202020","#65543e","#765631","#9ca3af","#f9f4e9","#765631","#765631","#765631","#765631","#ffffff"])
+  },
+  ice: {
+    dark: palette(["#b5f0f7","#b5f0f7","#18262c","#283b43","#f5f5f5","#c7dce1","#b5f0f7","#687780","#18262c","#b5f0f7","#b5f0f7","#155e75","#155e75","#ffffff"]),
+    light: palette(["#155e75","#155e75","#f1fafc","#ffffff","#202020","#385761","#155e75","#9ca3af","#f1fafc","#155e75","#155e75","#155e75","#155e75","#ffffff"])
+  },
   contrast: {
     dark: palette(['#ffff00','#ffffff','#000000','#101010','#ffffff','#e5e5e5','#ffff00','#aaaaaa','#080808','#ffff00','#ffffff','#ffff00','#ffffff','#000000']),
     light: palette(['#000080','#000000','#ffffff','#f7f7f7','#000000','#222222','#000080','#555555','#f0f0f0','#000080','#000000','#000080','#000000','#ffffff'])
@@ -89,5 +113,11 @@ export const paletteLabels: Record<string, string> = {
   "graphite": "Graphite",
   "sepia": "Sepia",
   "nord": "Nord",
-  "mint": "Mint"
+  "mint": "Mint",
+  "copper": "Copper",
+  "plum": "Plum",
+  "olive": "Olive",
+  "indigo": "Indigo",
+  "sand": "Sand",
+  "ice": "Ice"
 };

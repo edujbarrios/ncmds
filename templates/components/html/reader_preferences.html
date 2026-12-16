@@ -44,19 +44,9 @@
         <legend>Color palette</legend>
         <div class="reader-palette-grid">
             {{ paletteCard('site', 'Site default', config.theme) }}
-            {{ paletteCard('navy', 'Midnight blue', reader_palettes.navy) }}
-            {{ paletteCard('teal', 'Teal', reader_palettes.teal) }}
-            {{ paletteCard('violet', 'Violet', reader_palettes.violet) }}
-            {{ paletteCard('slate', 'Slate', reader_palettes.slate) }}
-            {{ paletteCard('contrast', 'High contrast', reader_palettes.contrast) }}
-            {{ paletteCard('ocean', 'Ocean', reader_palettes.ocean) }}
-            {{ paletteCard('emerald', 'Emerald', reader_palettes.emerald) }}
-            {{ paletteCard('amber', 'Amber', reader_palettes.amber) }}
-            {{ paletteCard('rose', 'Rose', reader_palettes.rose) }}
-            {{ paletteCard('graphite', 'Graphite', reader_palettes.graphite) }}
-            {{ paletteCard('sepia', 'Sepia', reader_palettes.sepia) }}
-            {{ paletteCard('nord', 'Nord', reader_palettes.nord) }}
-            {{ paletteCard('mint', 'Mint', reader_palettes.mint) }}
+            {% for id, name in reader_palette_labels %}
+            {{ paletteCard(id, name, reader_palettes[id]) }}
+            {% endfor %}
         </div>
     </fieldset>
     {% macro layoutCard(id, name, description) %}
@@ -97,6 +87,13 @@
     </fieldset>
     <label for="readerText">Text size</label>
     <select id="readerText"><option value="normal">Default</option><option value="large">Larger text</option></select>
+    <div class="reader-typography-grid">
+        <div><label for="readerFont">Reading font</label>
+        <select id="readerFont"><option value="default">Site default</option><option value="sans">Sans serif</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></div>
+        <div><label for="readerSpacing">Reading spacing</label>
+        <select id="readerSpacing"><option value="default">Default</option><option value="relaxed">Relaxed</option><option value="extra">Extra spacious</option></select></div>
+    </div>
+    <div class="reader-type-preview" aria-hidden="true"><strong>Reading preview</strong><p>Clear documentation makes complex ideas easier to understand.</p></div>
     <button id="readerPreferencesReset" type="button">Reset reading preferences</button>
     <p id="readerPreferencesStatus" role="status" class="sr-only"></p>
 </dialog>

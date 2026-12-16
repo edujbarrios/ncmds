@@ -79,13 +79,13 @@ That's the entire required configuration for a new site. NCMDS derives the homep
 
 ### 4. Optional site defaults and features
 
-**Readers control their own appearance.** The reading-preferences button lets every visitor choose a color palette from a visual grid with light/dark previews and real color swatches (including high contrast), standard/wide/compact layout and larger text. Light/dark mode and the distraction-free reading mode are also available. Preferences are stored in the visitor's browser, never in the site's YAML or an account.
+**Readers control their own appearance.** The reading-preferences button lets every visitor choose a color palette from a visual grid with light/dark previews and real color swatches (including high contrast), standard/wide/compact layout, larger text, reading font and spacing. Light/dark mode and the distraction-free reading mode are also available. Preferences are stored in the visitor's browser, never in the site's YAML or an account.
 
 In your existing `config/config.yaml`, change just these settings:
 
 ```yaml
 theme:
-  preset: "navy"       # navy, teal, violet, slate, contrast, ocean, emerald, amber, rose, graphite, sepia, nord, mint
+  preset: "navy"       # navy, teal, violet, slate, contrast, ocean, emerald, amber, rose, graphite, sepia, nord, mint, copper, plum, olive, indigo, sand, ice
   default: "dark"      # dark or light
   toggle_enabled: true
 
@@ -207,7 +207,7 @@ No API key or external AI service is needed to run a new NCMDS site.
 
 - Markdown pages, automatic folder-based navigation, page filtering, breadcrumbs and a responsive table of contents.
 - Shareable heading links, code wrapping controls, keyboard navigation and a print-friendly layout.
-- Reader-controlled accessibility: 13 color palettes plus the site default, high-contrast colors, three layouts, larger text and persistent local preferences.
+- Reader-controlled accessibility: 19 color palettes plus the site default, high-contrast colors, three layouts, larger text and persistent local preferences.
 - Responsive light and dark themes with local syntax highlighting.
 - Full-text search with metadata filters, backlinks and documentation insights.
 - Optional AI chat and browser text-to-speech.

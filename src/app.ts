@@ -7,7 +7,7 @@ import nunjucks from 'nunjucks';
 import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
-import { resolveTheme, presets } from './theme';
+import { resolveTheme, presets, paletteLabels } from './theme';
 import { markdownCallouts } from './callouts';
 import { siteDefaults } from './config-defaults';
 
@@ -460,7 +460,7 @@ function renderTemplate(template: string, context: Record<string, any>): string 
   const active = String(context.active_doc_path ?? '');
   const items: NavItem[] = context.navigation ?? [];
   const folders = active.split('/').slice(0, -1).map(folderLabel);
-  return env.render(template, { ...context, reader_palettes: presets, navigation_tree: navigationTree(items), breadcrumbs: folders, active_folders: active.split('/').slice(0, -1).map((_part, index, parts) => parts.slice(0, index + 1).join('/')), active_title: items.find(item => item.path === active)?.title });
+  return env.render(template, { ...context, reader_palettes: presets, reader_palette_labels: paletteLabels, navigation_tree: navigationTree(items), breadcrumbs: folders, active_folders: active.split('/').slice(0, -1).map((_part, index, parts) => parts.slice(0, index + 1).join('/')), active_title: items.find(item => item.path === active)?.title });
 }
 
 function getDocsFingerprint(): string {
