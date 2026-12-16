@@ -39,7 +39,6 @@ function init(dir, dependency) {
   // New sites use a short theme configuration; presets provide the full palettes.
   config.theme = { preset: config.theme.preset || 'navy', default: 'dark', toggle_enabled: true };
   config.text_to_speech = { ...config.text_to_speech, enabled: true };
-  config.export.qmd.project_name = '';
   write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start', check: 'ncmds check' }, dependencies: { ncmds: dependency }, engines: { node: '>=22' } }, null, 2) + '\n');
   write(dir, 'config/config.yaml', yaml.dump(config, { lineWidth: 100 }));
   write(dir, 'docs/01-index.md', '# Welcome\n\nThis is your documentation. Edit this file to get started.\n\n[Next: Getting started](02-getting-started.md)\n');

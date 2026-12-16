@@ -116,25 +116,6 @@ Raw HTML is disabled by default, so HTML in Markdown is displayed as escaped tex
 
 This is not a general-purpose sandbox. Site configuration, templates, public assets and external rendering tools must be trusted. Remote images may still cause browser network requests.
 
-## Export configuration
-
-```yaml
-export:
-  show_on_all_pages: true
-  qmd:
-    enabled: true
-    button_text: "Export documentation"
-    project_name: ""
-    default_format: "pdf"
-```
-
-- `show_on_all_pages` controls the export UI in the documentation layout.
-- `qmd.enabled` controls whether the download endpoints are enabled.
-- An empty project name uses the site name.
-- Supported format values are pdf, html, docx and gfm; the format is written to the QMD frontmatter, not rendered by NCMDS.
-
-The ZIP includes referenced supported local images; the QMD-only download does not. See [exporting documentation](02-getting-started.md#6-export-documentation).
-
 ## Read aloud
 
 ```yaml

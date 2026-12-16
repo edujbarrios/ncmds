@@ -35,7 +35,6 @@ The engine is currently installed directly from GitHub using npm; an npm registr
 | Search | Search titles, content and metadata using text and filters. |
 | Themes | Customize light and dark colors, logos, homepage and UI labels. |
 | Documentation insights | Show backlinks, broken internal links, orphan pages, word counts and estimated reading time. |
-| Export | Download Quarto Markdown (QMD), optionally bundled with local images in a ZIP. Render PDF, HTML or DOCX separately with Quarto. |
 | Read aloud | Use the browser's speech synthesis when supported. |
 | AI chat | Optionally ask questions about the current page using a configured external provider. Disabled in new sites. |
 | Deployment | Run locally or deploy your own repository to Vercel or another Node.js host. |
@@ -44,7 +43,7 @@ The default Markdown mode escapes raw HTML. Syntax highlighting runs on the serv
 
 ## Learn NCMDS
 
-- [Getting started](02-getting-started.md): create a project, write pages and export documents.
+- [Getting started](02-getting-started.md): create a project, write pages and publish your site.
 - [Configuration](03-configuration.md): customize the generated YAML and optional features.
 - [Markdown guide](04-markdown-guide.md): supported syntax, metadata, links and images.
 - [Themes](05-themes.md): customize appearance without writing a theme from scratch.
