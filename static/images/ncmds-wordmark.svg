@@ -1,9 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 88" role="img" aria-labelledby="title">
   <title id="title">NCMDS</title>
-  <rect x="4" y="4" width="80" height="80" rx="18" fill="#2563eb"/>
-  <path d="M24 64V24h9l21 25V24h10v40h-10L33 39v25z" fill="#fff"/>
-  <path d="M50 24h4v9z" fill="#93c5fd"/>
-  <g fill="none" stroke="#5285e8" stroke-width="8" stroke-linecap="square" stroke-linejoin="round">
+  <rect x="2" y="2" width="340" height="84" rx="19" fill="#ffffff" stroke="#171717" stroke-width="2"/><rect x="4" y="4" width="80" height="80" rx="18" fill="#ffffff"/>
+  <path d="M24 64V24h9l21 25V24h10v40h-10L33 39v25z" fill="#111111"/>
+  <g fill="none" stroke="#111111" stroke-width="8" stroke-linecap="square" stroke-linejoin="round">
     <path d="M108 64V24l29 40V24"/>
     <path d="M181 27c-4-3-9-4-14-4-13 0-19 8-19 21s6 21 19 21c5 0 10-1 14-4"/>
     <path d="M194 64V24l18 25 18-25v40"/>

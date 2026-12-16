@@ -56,3 +56,12 @@ test('official branding is self-contained SVG', () => {
     assert.doesNotMatch(svg, /<script|<image|<foreignObject|href=/i);
   }
 });
+
+test('brand assets use white surfaces and black marks', () => {
+  for (const name of ['ncmds-mark.svg','ncmds-wordmark.svg']) {
+    const svg = fs.readFileSync(path.join(root,'static/images',name),'utf8');
+    assert.match(svg,/fill="#ffffff"/);
+    assert.match(svg,/(fill|stroke)="#111111"/);
+    assert.doesNotMatch(svg,/#2563eb|#5285e8|#93c5fd/i);
+  }
+});
