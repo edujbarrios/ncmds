@@ -220,7 +220,9 @@
             if (themeToggleEnabled) {
                 try {
                     const savedTheme = localStorage.getItem('themePreference');
-                    if (savedTheme === 'light' || savedTheme === 'dark') {
+                    if (savedTheme === 'system') {
+                        initialTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    } else if (savedTheme === 'light' || savedTheme === 'dark') {
                         initialTheme = savedTheme;
                     }
                 } catch (error) {
@@ -371,6 +373,12 @@
                     {% endif %}
                 </div>
                 
+                {% if config.sections.reading_preferences %}
+                <section class="reader-home-promo" hidden>
+                    <div><strong>Your docs. Your style.</strong><p>Choose your colors, layout and typography. No code required.</p></div>
+                    <button class="reader-preferences-open" type="button" aria-haspopup="dialog" aria-controls="readerPreferencesDialog">Customize appearance</button>
+                </section>
+                {% endif %}
                 <!-- Features Grid -->
                 <div class="hero-features fade-in-up">
                     {% for feature in config.hero.features %}
@@ -561,6 +569,7 @@
 
             try {
                 const savedTheme = localStorage.getItem('themePreference');
+                if (savedTheme === 'system') return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 if (savedTheme === 'light' || savedTheme === 'dark') {
                     return savedTheme;
                 }
