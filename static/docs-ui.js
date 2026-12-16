@@ -65,6 +65,36 @@
     }
     const article = document.querySelector('.markdown-body');
     if (!article) return;
+    // Preserve native table semantics and make only overflowing tables keyboard-scrollable.
+    const tables = [];
+    function syncTableOverflow() {
+        for (const wrapper of tables) {
+            const overflow = wrapper.scrollWidth > wrapper.clientWidth + 1;
+            if (overflow) {
+                wrapper.tabIndex = 0;
+                wrapper.setAttribute('role', 'region');
+                wrapper.setAttribute('aria-label', wrapper.querySelector('caption')?.textContent.trim() || 'Scrollable table');
+            } else {
+                wrapper.removeAttribute('tabindex');
+                wrapper.removeAttribute('role');
+                wrapper.removeAttribute('aria-label');
+            }
+            wrapper.classList.toggle('has-overflow', overflow);
+        }
+    }
+    const tableObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(syncTableOverflow) : null;
+    article.querySelectorAll('table').forEach(table => {
+        if (table.closest('.table-scroll')) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'table-scroll';
+        table.before(wrapper);
+        wrapper.append(table);
+        tables.push(wrapper);
+        tableObserver?.observe(wrapper);
+        tableObserver?.observe(table);
+    });
+    syncTableOverflow();
+    if (!tableObserver) window.addEventListener('resize', syncTableOverflow);
     const status = document.createElement('div');
     status.className = 'sr-only';
     status.setAttribute('role', 'status');

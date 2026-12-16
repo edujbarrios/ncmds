@@ -10,6 +10,8 @@ test('packaged starter serves an independent site and interactive UI offline', a
   process.chdir(project);
   fs.mkdirSync(path.join(project, 'docs', 'guides', 'advanced'), { recursive: true });
   fs.writeFileSync(path.join(project, 'docs/guides/advanced/01-api.md'), '# API guide\n\n## Authentication\n\nTokens and keys.\n\n![Example diagram](pixel.png)\n');
+  const columns = Array.from({length: 12}, (_, i) => 'Column ' + (i + 1));
+  fs.appendFileSync(path.join(project, 'docs/guides/advanced/01-api.md'), '\n| ' + columns.join(' | ') + ' |\n| ' + columns.map(() => '---').join(' | ') + ' |\n| ' + columns.map(() => 'Value').join(' | ') + ' |\n');
   fs.writeFileSync(path.join(project, 'docs/guides/advanced/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64'));
   const app = require(path.join(project, 'api/index.js'));
   const server = app.listen(0, '127.0.0.1');
@@ -117,6 +119,17 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('dialog.image-viewer').isVisible(), false);
     assert.equal(await page.locator('.image-zoom').evaluate(el => el === document.activeElement), true);
     await page.setViewportSize({ width: 390, height: 844 });
+    const table = page.locator('.markdown-body .table-scroll');
+    await table.locator('table').waitFor();
+    await table.evaluate(el => el.scrollIntoView());
+    await table.waitFor({state:'visible'});
+    assert.equal(await table.getAttribute('tabindex'), '0');
+    assert.equal(await table.getAttribute('aria-label'), 'Scrollable table');
+    assert.ok(await table.evaluate(el => el.scrollWidth > el.clientWidth));
+    assert.equal(await table.locator('table').evaluate(el => getComputedStyle(el).display), 'table');
+    await table.focus();
+    await table.press('ArrowRight');
+    await page.waitForFunction(() => document.querySelector('.table-scroll').scrollLeft > 0);
     await page.locator('.mobile-toc summary').click();
     await page.locator('.mobile-toc a[href="#authentication"]').click();
     assert.equal(await page.locator('.mobile-toc').getAttribute('open'), null);
