@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Themes and appearance
 
-NCMDS separates the author's site identity from the reader's appearance preferences. Open **Reading preferences** in the header to choose a palette, layout and text size. Visual cards show both light and dark previews, real palette swatches and a miniature layout diagram. Use the arrow keys to navigate each selection group, or select a card with a pointer. Your choices apply immediately and persist in your browser across pages and visits. Choose Site default or reset the preferences at any time. No account, server writes or YAML editing is required.
+NCMDS separates the author's site identity from the reader's appearance preferences. Open **Customize** in the header (or Customize appearance on the homepage) to choose light, dark or system appearance, a palette, layout and text size. Visual cards show both light and dark previews, real palette swatches and a miniature layout diagram. Use the arrow keys to navigate each selection group, or select a card with a pointer. Your choices apply immediately and persist in your browser across pages and visits. Choose Site default or reset the preferences at any time. Use Export preferences to download a JSON file and Import preferences to restore it in another browser. This changes reader preferences only, not the author's YAML. No account, server writes or YAML editing is required.
 
 ## Choose a preset
 
@@ -41,7 +41,7 @@ theme:
 | ice | Ice palette in light and dark modes. |
 | contrast | High-contrast black/white surfaces and strong link colors. |
 
-Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers either choice when the toggle is enabled. Restart the server after changing YAML.
+Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers light, dark or system mode when the toggle is enabled. Restart the server after changing YAML.
 
 ## Reader layouts
 
