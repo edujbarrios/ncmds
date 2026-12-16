@@ -1,6 +1,6 @@
 <!-- Header -->
 <header class="site-header">
-    <div class="reading-progress" id="readingProgress" aria-hidden="true"></div>
+    {% if config.sections.progress %}<div class="reading-progress" id="readingProgress" aria-hidden="true"></div>{% endif %}
     <div class="header-container">
         <div class="logo">
             <a href="/">
@@ -29,6 +29,7 @@
             </a>
         </div>
         
+        {% if config.sections.search %}
         <!-- Search Bar -->
         <div class="search-container">
             <div class="search-wrapper">
@@ -40,9 +41,9 @@
                     type="text" 
                     id="searchInput" 
                     class="search-input" 
-                    placeholder="Search docs... (tag:api, difficulty:easy)"
+                    placeholder="{{ config.ui_text.search_placeholder }}"
                     autocomplete="off"
-                    aria-label="Search documentation"
+                    aria-label="{{ config.ui_text.search_label }}"
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded="false"
@@ -67,17 +68,17 @@
             </div>
         </div>
 
-        <div class="search-backdrop" id="searchBackdrop" hidden></div>
+        <div class="search-backdrop" id="searchBackdrop" hidden></div>{% endif %}
         
         <nav class="header-nav">
-                {% include "components/html/reader_preferences.html" %}
-            <button class="search-mobile-trigger" id="searchMobileTrigger" aria-label="Open search">
+                {% if config.sections.reading_preferences %}{% include "components/html/reader_preferences.html" %}{% endif %}
+            {% if config.sections.search %}<button class="search-mobile-trigger" id="searchMobileTrigger" aria-label="Open search">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <circle cx="11" cy="11" r="8"/>
                     <path d="m21 21-4.35-4.35"/>
                 </svg>
             </button>
-            <button class="accessibility-toggle" id="accessibilityToggle" type="button" aria-label="Enable larger text" aria-pressed="false" title="Enable larger text">
+            {% endif %}<button class="accessibility-toggle" id="accessibilityToggle" type="button" aria-label="Enable larger text" aria-pressed="false" title="Enable larger text">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M6 20L12 4L18 20"/>
                     <line x1="8.5" y1="14" x2="15.5" y2="14"/>
@@ -101,7 +102,7 @@
                 </svg>
             </button>
             {% endif %}
-            {% if config.ui_controls.sidebar_toggle %}
+            {% if config.sections.sidebar and config.ui_controls.sidebar_toggle and navigation %}
             <button class="sidebar-toggle" id="sidebarToggle" aria-controls="sidebar" aria-expanded="true" aria-label="{{ config.ui_text.toggle_sidebar }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="3" width="7" height="18" rx="1"/>
@@ -109,7 +110,7 @@
                 </svg>
             </button>
             {% endif %}
-            {% if config.ui_controls.toc_toggle %}
+            {% if config.sections.toc and config.ui_controls.toc_toggle and toc %}
             <button class="toc-toggle" id="tocToggle" aria-controls="page-toc" aria-expanded="true" aria-label="{{ config.ui_text.toggle_toc }}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <line x1="8" y1="6" x2="21" y2="6"/>
@@ -121,11 +122,12 @@
                 </svg>
             </button>
             {% endif %}
-            <button class="mobile-menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="{{ config.ui_text.toggle_menu_aria }}">
+            {% if config.sections.sidebar and navigation %}<button class="mobile-menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="{{ config.ui_text.toggle_menu_aria }}">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M3 12h18M3 6h18M3 18h18"/>
                 </svg>
             </button>
+            {% endif %}
         </nav>
     </div>
 </header>

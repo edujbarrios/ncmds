@@ -177,3 +177,39 @@ The current server limits AI requests to 20 per minute per rate-limit key, quest
 ## Further reading
 
 [Markdown](04-markdown-guide.md) · [Themes](05-themes.md) · [Deployment](06-deployment.md)
+
+## Optional site sections
+
+The three-key starter YAML remains valid. Add any of these switches (all default to true):
+
+```yaml
+sections:
+  search: true
+  sidebar: true
+  sidebar_filter: true
+  toc: true
+  breadcrumbs: true
+  metadata: true
+  taxonomy: true
+  backlinks: true
+  previous_next: true
+  reading_preferences: true
+  reading_mode: true
+  share_page: true
+  image_viewer: true
+  heading_links: true
+  code_tools: true
+  progress: true
+  footer: true
+  insights: true
+ui_text:
+  search_placeholder: "Find a page…"
+  docs_label: "Documentation"
+  filter_pages: "Filter pages…"
+  reading_mode: "Focus mode"
+  exit_reading_mode: "Exit focus mode"
+  insights_title: "Documentation health"
+  error_404_heading: "Page not found"
+```
+
+Existing `hero`, `logo`, `footer.links`, `theme`, `ui_text`, `text_to_speech` and `ai_chat` settings remain valid. Set `hero.enabled: false` for a simple landing page. Search and insights flags also disable their public endpoints. These flags control presentation, not access to Markdown documents. Reader settings are local and do not write YAML. Built-in section structure and order remain fixed.

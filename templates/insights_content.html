@@ -6,24 +6,24 @@
 
 <div class="insights-grid" role="list" aria-label="Documentation insights">
     <div class="insights-card" role="listitem">
-        <div class="insights-card-label">Pages</div>
+        <div class="insights-card-label">{{ config.ui_text.insights_pages }}</div>
         <div class="insights-card-value">{{ total_pages }}</div>
     </div>
     <div class="insights-card" role="listitem">
-        <div class="insights-card-label">Total words</div>
+        <div class="insights-card-label">{{ config.ui_text.insights_words }}</div>
         <div class="insights-card-value">{{ total_words }}</div>
     </div>
     <div class="insights-card" role="listitem">
-        <div class="insights-card-label">Total reading time</div>
+        <div class="insights-card-label">{{ config.ui_text.insights_time }}</div>
         <div class="insights-card-value">{{ total_reading_minutes }} min</div>
     </div>
     <div class="insights-card" role="listitem">
-        <div class="insights-card-label">Broken links</div>
+        <div class="insights-card-label">{{ config.ui_text.insights_broken }}</div>
         <div class="insights-card-value">{{ broken_links.length }}</div>
     </div>
 </div>
 
-<h2>Recently updated</h2>
+<h2>{{ config.ui_text.insights_recent }}</h2>
 {% if recently_updated and recently_updated.length %}
 <ul class="insights-list">
     {% for page in recently_updated %}
@@ -40,7 +40,7 @@
 <p>No documents found.</p>
 {% endif %}
 
-<h2 id="health">Link health</h2>
+<h2 id="health">{{ config.ui_text.insights_health }}</h2>
 {% if broken_links and broken_links.length %}
 <div class="insights-callout insights-callout-warn" role="note">
     Showing up to {{ broken_links.length }} broken links. Fix these to improve navigation and AI context quality.
@@ -59,7 +59,7 @@
 <div class="insights-callout insights-callout-ok" role="note">No broken internal links detected.</div>
 {% endif %}
 
-<h2>Orphan pages</h2>
+<h2>{{ config.ui_text.insights_orphans }}</h2>
 {% if orphan_docs and orphan_docs.length %}
 <div class="insights-callout" role="note">
     Orphan pages have no inbound links. Consider linking to them from an index page for better discoverability.

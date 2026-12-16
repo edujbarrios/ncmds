@@ -295,7 +295,7 @@
     })();
 
     // Add copy buttons to code blocks
-    document.querySelectorAll('pre > code').forEach((codeBlock) => {
+    if (document.querySelector('.markdown-body')?.dataset.codeTools !== 'false') document.querySelectorAll('pre > code').forEach((codeBlock) => {
         const pre = codeBlock.parentElement;
         
         // Create wrapper if not already wrapped

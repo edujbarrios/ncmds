@@ -236,7 +236,7 @@
     {% if config.theme.custom_css %}<link rel="stylesheet" href="{{ config.theme.custom_css }}">{% endif %}
 </head>
 <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content">{{ config.ui_text.skip_content }}</a>
     <!-- Header -->
     <header class="site-header">
         <div class="header-container">
@@ -261,7 +261,7 @@
                 </a>
             </div>
             <nav class="header-nav">
-                {% include "components/html/reader_preferences.html" %}
+                {% if config.sections.reading_preferences %}{% include "components/html/reader_preferences.html" %}{% endif %}
                 {% if config.theme.toggle_enabled %}
                 <button class="theme-toggle" id="themeToggle" type="button" aria-label="{{ config.ui_text.theme_toggle_dark }}" aria-pressed="false" title="{{ config.ui_text.theme_toggle_dark }}">
                     <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -475,7 +475,7 @@
                             <h3 class="card-title">{{ card.title }}</h3>
                             <p class="card-description">{{ card.description }}</p>
                             <span class="card-link-hint">
-                                Open Section
+                                {{ config.ui_text.open_section }}
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path d="M5 12h14M12 5l7 7-7 7"/>
                                 </svg>
@@ -504,6 +504,8 @@
         </div>
         {% endif %}
     </main>
+    {% else %}
+    <main id="main-content" class="home-hero" tabindex="-1"><div class="hero-container"><h1>{{ config.site_name }}</h1><p>{{ config.description }}</p><a class="hero-button primary" href="/docs">{{ config.ui_text.docs_label }}</a></div></main>
     {% endif %}
     
     {% include 'components/html/footer.html' %}
