@@ -69,7 +69,7 @@
     status.className = 'sr-only';
     status.setAttribute('role', 'status');
     article.before(status);
-    article.querySelectorAll('h2[id], h3[id], h4[id], h5[id], h6[id]').forEach(heading => {
+    if (article.dataset.headingLinks !== 'false') article.querySelectorAll('h2[id], h3[id], h4[id], h5[id], h6[id]').forEach(heading => {
         const link = document.createElement('a');
         link.className = 'heading-permalink';
         link.href = '#' + encodeURIComponent(heading.id);
@@ -77,7 +77,7 @@
         link.textContent = '#';
         heading.append(link);
     });
-    article.querySelectorAll('.code-block-wrapper').forEach(wrapper => {
+    if (article.dataset.codeTools !== 'false') article.querySelectorAll('.code-block-wrapper').forEach(wrapper => {
         const code = wrapper.querySelector('pre > code');
         if (!code) return;
         const toolbar = document.createElement('div');

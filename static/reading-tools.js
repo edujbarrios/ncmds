@@ -13,7 +13,7 @@
     function setReadingMode(enabled) {
         root.classList.toggle('reading-mode', enabled);
         reading?.setAttribute('aria-pressed', String(enabled));
-        if (reading) reading.querySelector('span').textContent = enabled ? 'Exit reading mode' : 'Reading mode';
+        if (reading) reading.querySelector('span').textContent = enabled ? reading.dataset.exitLabel : reading.dataset.enterLabel;
         try { sessionStorage.setItem(modeKey, String(enabled)); } catch {}
     }
     if (reading) {
@@ -32,15 +32,15 @@
         share.addEventListener('click', async () => {
             try {
                 await navigator.clipboard.writeText(location.href);
-                share.querySelector('span').textContent = 'Link copied';
+                share.querySelector('span').textContent = share.dataset.copiedLabel;
                 announce('Page link copied');
-                setTimeout(() => { share.querySelector('span').textContent = 'Copy page link'; }, 1800);
+                setTimeout(() => { share.querySelector('span').textContent = share.dataset.label; }, 1800);
             } catch { announce('Could not copy the page link. Use the browser address bar.'); }
         });
     }
 
     // Native dialog gives keyboard users focus containment and Escape handling.
-    if (typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
+    if (article.dataset.imageViewer === 'false' || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) return;
     let opener = null;
     const dialog = document.createElement('dialog');
     dialog.className = 'image-viewer';

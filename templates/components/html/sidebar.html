@@ -6,9 +6,9 @@
             <li class="nav-item">
                 <a href="/" class="nav-link">{{ config.ui_text.home_label or 'Home' }}</a>
             </li>
-            <li class="nav-item">
+            {% if config.sections.insights %}<li class="nav-item">
                 <a href="/insights" class="nav-link">{{ config.ui_text.insights_label or 'Insights' }}</a>
-            </li>
+            </li>{% endif %}
         </ul>
         {% if navigation %}
         {% macro renderNodes(nodes) %}
@@ -30,9 +30,9 @@
             {% endfor %}
         </ul>
         {% endmacro %}
-        <label class="sr-only" for="navFilter">Filter pages</label>
-        <input id="navFilter" class="nav-filter" type="search" placeholder="Filter pages…" autocomplete="off">
-        <p id="navFilterStatus" class="nav-filter-status" role="status" hidden></p>
+        {% if config.sections.sidebar_filter %}<label class="sr-only" for="navFilter">{{ config.ui_text.filter_pages }}</label>
+        <input id="navFilter" class="nav-filter" type="search" placeholder="{{ config.ui_text.filter_pages }}" autocomplete="off">
+        <p id="navFilterStatus" class="nav-filter-status" role="status" hidden></p>{% endif %}
         <div id="navTree">{{ renderNodes(navigation_tree) }}</div>
         {% else %}
         <p class="nav-empty">{{ config.ui_text.no_documents_message|safe }}</p>

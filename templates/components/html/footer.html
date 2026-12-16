@@ -1,3 +1,4 @@
+{% if config.sections.footer %}
 <!-- Footer -->
 <footer class="site-footer">
     <div class="footer-content">
@@ -20,8 +21,9 @@
         </div>
         {% endif %}
         <div class="footer-bottom">
-            <p class="footer-branding">Built with <a href="https://github.com/edujbarrios/ncmds" target="_blank" rel="noopener noreferrer">NCMDS</a> · {{ config.author }}</p>
+            <p class="footer-branding">{{ config.ui_text.footer_branding }} <a href="https://github.com/edujbarrios/ncmds" target="_blank" rel="noopener noreferrer">{{ config.ui_text.footer_branding_name }}</a> · {{ config.author }}</p>
             <p class="footer-copyright">{{ config.ui_text.footer_copyright | replace('{{ year }}', now_year | default('2026')) | replace('{{ author }}', config.author) | safe }}</p>
         </div>
     </div>
 </footer>
+{% endif %}

@@ -113,6 +113,10 @@ function loadConfig(): Config {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('config/config.yaml must contain a YAML mapping');
   const input = resolveEnvVars(parsed);
   const resolved = deepMerge(siteDefaults(input, sourceCheckout), input);
+  if (!resolved.sections || typeof resolved.sections !== 'object' || Array.isArray(resolved.sections)) throw new Error('sections must be a YAML mapping');
+  for (const [key, value] of Object.entries(resolved.sections)) {
+    if (typeof value !== 'boolean') throw new Error('sections.' + key + ' must be a boolean');
+  }
   for (const key of ['docs', 'templates', 'static']) {
     if (typeof resolved.directories?.[key] !== 'string' || !resolved.directories[key].trim()) throw new Error('directories.' + key + ' must be a non-empty path');
   }
@@ -712,6 +716,7 @@ app.get('/', (_req: Request, res: Response) => {
 });
 
 app.get('/insights', (_req: Request, res: Response) => {
+  if (!config.sections.insights) { res.status(404).send(renderTemplate('404.html', { title: config.ui_text.error_404_title + ' - ' + config.site_name, config })); return; }
   const graph = getDocsGraph();
 
   const pages = navigation.map((item) => {
@@ -752,7 +757,7 @@ app.get('/insights', (_req: Request, res: Response) => {
   res.status(200).send(
     renderTemplate('layout.html', {
       content,
-      title: `Insights - ${config.site_name}`,
+      title: `${config.ui_text.insights_title} - ${config.site_name}`,
       toc: '',
       navigation,
       config
@@ -761,6 +766,7 @@ app.get('/insights', (_req: Request, res: Response) => {
 });
 
 app.get('/api/insights', (_req: Request, res: Response) => {
+  if (!config.sections.insights) { res.sendStatus(404); return; }
   const graph = getDocsGraph();
 
   const incomingCounts = Object.fromEntries(
@@ -791,7 +797,7 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
   const doc = getDocument(docPath);
   if (!doc) {
     res.status(404).send(
-      renderTemplate('404.html', { title: `404 - ${config.site_name}`, config, navigation })
+      renderTemplate('404.html', { title: `${config.ui_text.error_404_title} - ${config.site_name}`, config, navigation })
     );
     return;
   }
@@ -831,6 +837,7 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
 });
 
 app.get('/api/search', (req: Request, res: Response) => {
+  if (!config.sections.search) { res.sendStatus(404); return; }
   const graph = getDocsGraph();
 
   const query = String(req.query.q ?? '').trim();

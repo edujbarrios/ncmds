@@ -2,40 +2,40 @@
 <html lang="{{ config.html.language }}">
 {% include 'components/html/head.html' %}
 <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <a class="skip-link" href="#main-content">{{ config.ui_text.skip_content }}</a>
     {% include 'components/html/header.html' %}
 
     <div class="site-container">
-        {% include 'components/html/sidebar.html' %}
+        {% if config.sections.sidebar %}{% include 'components/html/sidebar.html' %}{% endif %}
 
         <!-- Main Content -->
-        <main class="main-content" id="main-content" tabindex="-1">
+        <main class="main-content{% if not config.sections.sidebar %} sidebar-hidden{% endif %}{% if not config.sections.toc or not toc %} toc-hidden{% endif %}" id="main-content" tabindex="-1">
             <div class="content-wrapper">
-                {% if active_title %}
+                {% if active_title and config.sections.breadcrumbs %}
                 <nav class="doc-breadcrumbs" aria-label="Breadcrumb">
-                    <ol><li><a href="/docs">Docs</a></li>{% for folder in breadcrumbs %}<li>{{ folder }}</li>{% endfor %}<li aria-current="page">{{ active_title }}</li></ol>
+                    <ol><li><a href="/docs">{{ config.ui_text.docs_label }}</a></li>{% for folder in breadcrumbs %}<li>{{ folder }}</li>{% endfor %}<li aria-current="page">{{ active_title }}</li></ol>
                 </nav>
                 {% endif %}
-                {% if active_title %}
+                {% if active_title and (config.sections.reading_mode or config.sections.share_page) %}
                 <div class="reading-actions" aria-label="Reading tools">
-                    <button id="readingMode" type="button" aria-pressed="false" hidden>
+                    {% if config.sections.reading_mode %}<button data-enter-label="{{ config.ui_text.reading_mode }}" data-exit-label="{{ config.ui_text.exit_reading_mode }}" id="readingMode" type="button" aria-pressed="false" hidden>
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h12M4 20h8"/></svg>
-                        <span>Reading mode</span>
-                    </button>
-                    <button id="sharePage" type="button" hidden>
+                        <span>{{ config.ui_text.reading_mode }}</span>
+                    </button>{% endif %}
+                    {% if config.sections.share_page %}<button data-label="{{ config.ui_text.share_page }}" data-copied-label="{{ config.ui_text.link_copied }}" id="sharePage" type="button" hidden>
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg>
-                        <span>Copy page link</span>
-                    </button>
+                        <span>{{ config.ui_text.share_page }}</span>
+                    </button>{% endif %}
                     <span id="readingStatus" class="sr-only" role="status"></span>
                 </div>
                 {% endif %}
-                {% if toc %}
+                {% if toc and config.sections.toc %}
                 <details class="mobile-toc">
                     <summary>{{ config.ui_text.toc_title }}</summary>
                     <nav class="toc-content" aria-label="On this page">{{ toc|safe }}</nav>
                 </details>
                 {% endif %}
-                {% if doc_last_updated or doc_reading_time_minutes or doc_word_count %}
+                {% if config.sections.metadata and (doc_last_updated or doc_reading_time_minutes or doc_word_count) %}
                 <div class="doc-meta" aria-label="Document metadata">
                     {% if doc_last_updated %}
                     <span class="doc-meta-label">{{ config.ui_text.last_updated_label or 'Last updated' }}</span>
@@ -54,7 +54,7 @@
                 </div>
                 {% endif %}
 
-                {% if doc_tags or doc_difficulty or doc_owner or doc_writer %}
+                {% if config.sections.taxonomy and (doc_tags or doc_difficulty or doc_owner or doc_writer) %}
                 <div class="doc-taxonomy" aria-label="Document metadata tags">
                     {% if doc_difficulty %}
                     <span class="doc-taxonomy-chip doc-taxonomy-difficulty">Difficulty: {{ doc_difficulty|title }}</span>
@@ -74,17 +74,17 @@
                 </div>
                 {% endif %}
 
-                <article class="markdown-body">
+                <article class="markdown-body" data-heading-links="{{ config.sections.heading_links }}" data-code-tools="{{ config.sections.code_tools }}" data-image-viewer="{{ config.sections.image_viewer }}">
                     {{ content|safe }}
                 </article>
 
-                {% include 'components/html/backlinks.html' %}
+                {% if config.sections.backlinks %}{% include 'components/html/backlinks.html' %}{% endif %}
                 
-                {% include 'components/html/doc_navigation.html' %}
+                {% if config.sections.previous_next %}{% include 'components/html/doc_navigation.html' %}{% endif %}
             </div>
         </main>
 
-        {% include 'components/html/toc.html' %}
+        {% if config.sections.toc %}{% include 'components/html/toc.html' %}{% endif %}
     </div>
 
     {% include 'components/html/footer.html' %}
