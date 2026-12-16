@@ -7,6 +7,8 @@
     const palette = document.getElementById('readerPalette');
     const layout = document.getElementById('readerLayout');
     const text = document.getElementById('readerText');
+    const font = document.getElementById('readerFont');
+    const spacing = document.getElementById('readerSpacing');
     const status = document.getElementById('readerPreferencesStatus');
     const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
     function selectRadio(group, value) {
@@ -17,6 +19,8 @@
         selectRadio(palette, root.dataset.readerPalette || 'site');
         selectRadio(layout, root.dataset.readerLayout || 'standard');
         text.value = root.dataset.fontScale || 'normal';
+        font.value = root.dataset.readerFont || 'default';
+        spacing.value = root.dataset.readerSpacing || 'default';
     }
     function applyPalette(value) {
         if (value === 'site') delete root.dataset.readerPalette;
@@ -36,6 +40,13 @@
         root.dataset.fontScale = value;
         save('fontScalePreference', value);
     }
+    function applyTypography(key, value, allowed) {
+        if (!allowed.includes(value)) return;
+        root.dataset[key] = value;
+        save('ncmds-' + key, value);
+    }
+    font.addEventListener('change', () => { applyTypography('readerFont', font.value, ['default','sans','serif','mono']); status.textContent = 'Reading font updated'; });
+    spacing.addEventListener('change', () => { applyTypography('readerSpacing', spacing.value, ['default','relaxed','extra']); status.textContent = 'Reading spacing updated'; });
     opener.hidden = false;
     opener.addEventListener('click', () => { sync(); dialog.showModal(); palette.querySelector('input:checked')?.focus(); });
     document.getElementById('readerPreferencesClose').addEventListener('click', () => dialog.close());
@@ -45,7 +56,7 @@
     layout.addEventListener('change', event => { if (event.target.checked) { applyLayout(event.target.value); status.textContent = 'Document layout updated'; } });
     text.addEventListener('change', () => { applyText(text.value); status.textContent = 'Text size updated'; });
     document.getElementById('readerPreferencesReset').addEventListener('click', () => {
-        applyPalette('site'); applyLayout('standard'); applyText('normal'); sync(); status.textContent = 'Reading preferences reset';
+        applyPalette('site'); applyLayout('standard'); applyText('normal'); applyTypography('readerFont', 'default', ['default']); applyTypography('readerSpacing', 'default', ['default']); sync(); status.textContent = 'Reading preferences reset';
     });
     sync();
 })();

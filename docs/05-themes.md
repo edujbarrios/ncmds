@@ -33,6 +33,12 @@ theme:
 | sepia | Sepia palette, in light and dark modes. |
 | nord | Nord palette, in light and dark modes. |
 | mint | Mint palette, in light and dark modes. |
+| copper | Copper palette in light and dark modes. |
+| plum | Plum palette in light and dark modes. |
+| olive | Olive palette in light and dark modes. |
+| indigo | Indigo palette in light and dark modes. |
+| sand | Sand palette in light and dark modes. |
+| ice | Ice palette in light and dark modes. |
 | contrast | High-contrast black/white surfaces and strong link colors. |
 
 Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers either choice when the toggle is enabled. Restart the server after changing YAML.
@@ -118,3 +124,7 @@ The custom stylesheet loads after the engine styles. You can adjust spacing, typ
 Do not edit ncmds-runtime directly; the CLI regenerates it. Advanced template customization requires a separate trusted template directory and the required components.
 
 [Configuration](03-configuration.md) · [Engine and components](07-components.md)
+
+### Reading typography
+
+Readers can choose system sans serif, serif, monospace or the site default, and default, relaxed or extra spacious reading text. The preview updates immediately. Choices persist in the browser and reset together with the other reading preferences. Code and navigation keep their existing typography.

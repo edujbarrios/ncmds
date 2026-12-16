@@ -56,3 +56,15 @@ html[data-reader-palette="contrast"] :where(a,button,input,select,textarea):focu
     .reader-layout-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .reader-preferences-dialog { padding:1rem; }
 }
+
+/* Reader typography is scoped to prose, not navigation or code. */
+.reader-typography-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.reader-type-preview { margin-top:.85rem; padding:.8rem; border:1px solid var(--border-color); border-radius:8px; background:var(--background-color); }
+.reader-type-preview p { margin:.4rem 0 0; color:var(--text-color); }
+html[data-reader-font="sans"] :is(.markdown-body,.reader-type-preview) { font-family:system-ui,sans-serif; }
+html[data-reader-font="serif"] :is(.markdown-body,.reader-type-preview) { font-family:Georgia,"Times New Roman",serif; }
+html[data-reader-font="mono"] :is(.markdown-body,.reader-type-preview) { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }
+html[data-reader-spacing="relaxed"] :is(.markdown-body,.reader-type-preview) :is(p,li) { line-height:1.85; }
+html[data-reader-spacing="extra"] :is(.markdown-body,.reader-type-preview) :is(p,li) { line-height:2; letter-spacing:.08em; word-spacing:.12em; }
+html[data-reader-spacing="extra"] .markdown-body p { margin-block-end:1.8em; }
+@media (max-width:380px) { .reader-typography-grid { grid-template-columns:1fr; } }
