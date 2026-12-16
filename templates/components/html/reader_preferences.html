@@ -1,10 +1,22 @@
 
 <button id="readerPreferences" class="reader-preferences-button" type="button" aria-label="Reading preferences" title="Reading preferences" aria-haspopup="dialog" hidden>
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--surface-color)"/><circle cx="16" cy="12" r="2" fill="var(--surface-color)"/><circle cx="10" cy="17" r="2" fill="var(--surface-color)"/></svg>
+    <span class="reader-preferences-label">Customize</span>
 </button>
 <dialog id="readerPreferencesDialog" class="reader-preferences-dialog" aria-labelledby="readerPreferencesTitle">
-    <div class="reader-preferences-heading"><h2 id="readerPreferencesTitle">Reading preferences</h2><button id="readerPreferencesClose" type="button" aria-label="Close reading preferences">Close</button></div>
-    <p>Make this site comfortable for you. Your choices stay in this browser.</p>
+    <div class="reader-preferences-heading"><h2 id="readerPreferencesTitle">Customize appearance</h2><button id="readerPreferencesClose" type="button" aria-label="Close reading preferences">Close</button></div>
+    <p>Your docs, your style. Changes apply instantly and stay in this browser.</p>
+    {% if config.theme.toggle_enabled %}
+    <fieldset id="readerTheme" class="reader-choice-group reader-mode-group" data-default="{{ config.theme.default }}">
+        <legend>Appearance</legend>
+        <div class="reader-mode-grid">
+            {% for mode, name in [['light','Light'], ['dark','Dark'], ['system','System']] %}
+            <label class="reader-choice"><input type="radio" name="readerTheme" value="{{ mode }}"><span class="reader-choice-body">{{ name }}</span></label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {% endif %}
+    <div class="reader-type-preview" aria-hidden="true"><span class="reader-preview-label">Live preview</span><strong>Getting started</strong><p>Clear documentation makes complex ideas easier to understand.</p><code>npm run dev</code></div>
     {% macro palettePreview(colors) %}
         <svg class="palette-preview" viewBox="0 0 90 44" aria-hidden="true" focusable="false">
             <rect width="90" height="44" rx="4" fill="{{ colors.background_color }}"/>
@@ -93,7 +105,12 @@
         <div><label for="readerSpacing">Reading spacing</label>
         <select id="readerSpacing"><option value="default">Default</option><option value="relaxed">Relaxed</option><option value="extra">Extra spacious</option></select></div>
     </div>
-    <div class="reader-type-preview" aria-hidden="true"><strong>Reading preview</strong><p>Clear documentation makes complex ideas easier to understand.</p></div>
-    <button id="readerPreferencesReset" type="button">Reset reading preferences</button>
+
+    <div class="reader-preferences-actions">
+        <button id="readerPreferencesReset" type="button">Reset to defaults</button>
+        <button id="readerPreferencesExport" type="button">Export preferences</button>
+        <label class="reader-import-label">Import preferences <input id="readerPreferencesImport" type="file" accept=".json,application/json"></label>
+    </div>
+    <p id="readerPreferencesFeedback" role="status" hidden></p>
     <p id="readerPreferencesStatus" role="status" class="sr-only"></p>
 </dialog>
