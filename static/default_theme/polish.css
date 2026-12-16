@@ -209,3 +209,15 @@ body { text-rendering: optimizeLegibility; }
     .markdown-body pre { white-space:pre-wrap; overflow-wrap:anywhere; }
     .markdown-body img { max-width:100%; }
 }
+
+/* Keep Markdown tables as real tables; scroll the containing region on narrow screens. */
+.markdown-body .table-scroll { max-width:100%; overflow-x:auto; margin:1.5rem 0; border-radius:8px; }
+.markdown-body .table-scroll table { display:table; width:100%; max-width:none; margin:0; overflow:visible; }
+.markdown-body .table-scroll :is(th,td) { min-width:7ch; }
+.markdown-body .table-scroll:focus-visible { outline:3px solid var(--accent-color); outline-offset:3px; }
+.markdown-body .table-scroll.has-overflow { scrollbar-width:auto; }
+@media print {
+    .markdown-body .table-scroll { overflow:visible; }
+    .markdown-body .table-scroll table { table-layout:fixed; width:100%; }
+    .markdown-body .table-scroll :is(th,td) { min-width:0; overflow-wrap:anywhere; }
+}
