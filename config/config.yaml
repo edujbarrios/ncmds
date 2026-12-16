@@ -168,6 +168,27 @@ theme:
   toggle_enabled: true
   # custom_css: "/static/custom.css"  # Optional file in public/
 
+# Built-in site sections — omit any key to keep its default (true).
+sections:
+  search: true
+  sidebar: true
+  sidebar_filter: true
+  toc: true
+  breadcrumbs: true
+  metadata: true
+  taxonomy: true
+  backlinks: true
+  previous_next: true
+  reading_preferences: true
+  reading_mode: true
+  share_page: true
+  image_viewer: true
+  heading_links: true
+  code_tools: true
+  progress: true
+  footer: true
+  insights: true
+
 # UI Controls Configuration
 ui_controls:
   # Enable sidebar toggle button
