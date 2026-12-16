@@ -123,8 +123,43 @@ Leave the hero logo path empty to display the project name and tagline as text. 
 
 <img src="static/images/ncmds-mark.svg" width="48" alt="NCMDS geometric N mark"/>
 
-The official NCMDS site uses the same simple blue N mark as its header icon and SVG favicon.
+The official NCMDS site uses the same monochrome black-on-white N mark as its header icon and SVG favicon.
 
+
+### Configure the sections of your site
+
+The minimal three-key YAML is still sufficient. To customize your site's built-in sections, add only the options you need:
+
+```yaml
+sections:
+  breadcrumbs: true
+  metadata: false
+  taxonomy: false
+  backlinks: true
+  previous_next: true
+  insights: false
+
+ui_text:
+  sidebar_title: "User guide"
+  toc_title: "On this page"
+  search_placeholder: "Find a page…"
+  reading_mode: "Focus mode"
+  exit_reading_mode: "Exit focus mode"
+  error_404_heading: "Page not found"
+
+hero:
+  project_name: "My Project"
+  tagline: "Learn at your own pace"
+
+footer:
+  links:
+    - title: "Resources"
+      items:
+        - text: "Documentation"
+          url: "/docs"
+```
+
+All 18 section switches default to enabled. Authors choose what sections are available and their content; readers select their preferred palette, layout and text size in the browser. The page structure remains consistent. See the [complete configuration guide](docs/03-configuration.md#optional-site-sections) for the available switches and labels.
 
 ## Check your documentation
 
