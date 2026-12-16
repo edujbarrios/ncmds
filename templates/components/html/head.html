@@ -65,7 +65,9 @@
             if (themeToggleEnabled) {
                 try {
                     const savedTheme = localStorage.getItem('themePreference');
-                    if (savedTheme === 'light' || savedTheme === 'dark') {
+                    if (savedTheme === 'system') {
+                        initialTheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                    } else if (savedTheme === 'light' || savedTheme === 'dark') {
                         initialTheme = savedTheme;
                     }
                 } catch (error) {
