@@ -17,6 +17,38 @@ export const presets: Record<string, Preset> = {
     dark: palette(['#c4b5fd','#ddd6fe','#171324','#221b35','#f1edf9','#bab0ce','#a78bfa','#3d3353','#120e1c','#c4b5fd','#e9d5ff','#6645b5','#7651cd','#ffffff']),
     light: palette(['#6d28d9','#7c3aed','#f8f6fc','#ffffff','#29213b','#615675','#6d28d9','#e2dbee','#f0eafa','#6d28d9','#5420a8','#6d28d9','#5420a8','#ffffff'])
   },
+  ocean: {
+    dark: palette(["#a5e5ff","#a5e5ff","#08202d","#103345","#f5f5f5","#c1dce7","#a5e5ff","#637079","#08202d","#a5e5ff","#a5e5ff","#075985","#075985","#ffffff"]),
+    light: palette(["#075985","#075985","#f0f9ff","#ffffff","#202020","#16405a","#075985","#b3b8bb","#f0f9ff","#075985","#075985","#075985","#075985","#ffffff"])
+  },
+  emerald: {
+    dark: palette(["#86efac","#86efac","#101f19","#1a3327","#f5f5f5","#badac7","#86efac","#637079","#101f19","#86efac","#86efac","#166534","#166534","#ffffff"]),
+    light: palette(["#166534","#166534","#f0fdf4","#ffffff","#202020","#254b35","#166534","#b3b8bb","#f0fdf4","#166534","#166534","#166534","#166534","#ffffff"])
+  },
+  amber: {
+    dark: palette(["#fcd34d","#fcd34d","#241b10","#3a2b17","#f5f5f5","#e5d4ae","#fcd34d","#637079","#241b10","#fcd34d","#fcd34d","#854d0e","#854d0e","#ffffff"]),
+    light: palette(["#854d0e","#854d0e","#fffbeb","#ffffff","#202020","#59411b","#854d0e","#b3b8bb","#fffbeb","#854d0e","#854d0e","#854d0e","#854d0e","#ffffff"])
+  },
+  rose: {
+    dark: palette(["#fda4af","#fda4af","#27151e","#3c2130","#f5f5f5","#e8c5d3","#fda4af","#637079","#27151e","#fda4af","#fda4af","#9f1239","#9f1239","#ffffff"]),
+    light: palette(["#9f1239","#9f1239","#fff1f2","#ffffff","#202020","#642a40","#9f1239","#b3b8bb","#fff1f2","#9f1239","#9f1239","#9f1239","#9f1239","#ffffff"])
+  },
+  graphite: {
+    dark: palette(["#e5e5e5","#e5e5e5","#151515","#252525","#f5f5f5","#cccccc","#e5e5e5","#637079","#151515","#e5e5e5","#e5e5e5","#454545","#454545","#ffffff"]),
+    light: palette(["#404040","#404040","#f5f5f5","#ffffff","#202020","#404040","#404040","#b3b8bb","#f5f5f5","#404040","#404040","#404040","#404040","#ffffff"])
+  },
+  sepia: {
+    dark: palette(["#f1d4a3","#f1d4a3","#2b2118","#3d3024","#f5f5f5","#dfcdb5","#f1d4a3","#637079","#2b2118","#f1d4a3","#f1d4a3","#78512c","#78512c","#ffffff"]),
+    light: palette(["#79502a","#79502a","#f7efdc","#fff9ed","#202020","#624a35","#79502a","#b3b8bb","#f7efdc","#79502a","#79502a","#79502a","#79502a","#ffffff"])
+  },
+  nord: {
+    dark: palette(["#a5d6e5","#a5d6e5","#242933","#343e4c","#f5f5f5","#c4d0df","#a5d6e5","#637079","#242933","#a5d6e5","#a5d6e5","#3c566d","#3c566d","#ffffff"]),
+    light: palette(["#36566d","#36566d","#eceff4","#ffffff","#202020","#445268","#36566d","#b3b8bb","#eceff4","#36566d","#36566d","#36566d","#36566d","#ffffff"])
+  },
+  mint: {
+    dark: palette(["#99f6d2","#99f6d2","#132823","#203d35","#f5f5f5","#b9e2d2","#99f6d2","#637079","#132823","#99f6d2","#99f6d2","#17634d","#17634d","#ffffff"]),
+    light: palette(["#17634d","#17634d","#effcf7","#ffffff","#202020","#31594a","#17634d","#b3b8bb","#effcf7","#17634d","#17634d","#17634d","#17634d","#ffffff"])
+  },
   contrast: {
     dark: palette(['#ffff00','#ffffff','#000000','#101010','#ffffff','#e5e5e5','#ffff00','#aaaaaa','#080808','#ffff00','#ffffff','#ffff00','#ffffff','#000000']),
     light: palette(['#000080','#000000','#ffffff','#f7f7f7','#000000','#222222','#000080','#555555','#f0f0f0','#000080','#000000','#000080','#000000','#ffffff'])
@@ -29,7 +61,7 @@ export const presets: Record<string, Preset> = {
 
 export function resolveTheme(input: Record<string, any> = {}) {
   const name = input.preset ?? 'teal';
-  if (!Object.hasOwn(presets, name)) throw new Error('Unknown theme.preset: ' + String(name) + '. Choose navy, teal, violet, slate or contrast.');
+  if (!Object.hasOwn(presets, name)) throw new Error('Unknown theme.preset: ' + String(name) + '. Choose ' + Object.keys(presets).join(', ') + '.');
   const preset = presets[name];
   const merge = (mode: 'dark' | 'light') => {
     const result = { ...preset[mode] };
@@ -43,3 +75,19 @@ export function resolveTheme(input: Record<string, any> = {}) {
   };
   return { ...input, preset: name, default: input.default === 'light' ? 'light' : 'dark', toggle_enabled: input.toggle_enabled === true, dark: merge('dark'), light: merge('light') };
 }
+
+export const paletteLabels: Record<string, string> = {
+  "navy": "Midnight blue",
+  "teal": "Teal",
+  "violet": "Violet",
+  "slate": "Slate",
+  "contrast": "High contrast",
+  "ocean": "Ocean",
+  "emerald": "Emerald",
+  "amber": "Amber",
+  "rose": "Rose",
+  "graphite": "Graphite",
+  "sepia": "Sepia",
+  "nord": "Nord",
+  "mint": "Mint"
+};

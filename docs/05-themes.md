@@ -25,6 +25,14 @@ theme:
 | teal | The original NCMDS turquoise palette. |
 | violet | Purple accents with dark plum surfaces. |
 | slate | Neutral blue-gray accents and charcoal surfaces. |
+| ocean | Ocean palette, in light and dark modes. |
+| emerald | Emerald palette, in light and dark modes. |
+| amber | Amber palette, in light and dark modes. |
+| rose | Rose palette, in light and dark modes. |
+| graphite | Graphite palette, in light and dark modes. |
+| sepia | Sepia palette, in light and dark modes. |
+| nord | Nord palette, in light and dark modes. |
+| mint | Mint palette, in light and dark modes. |
 | contrast | High-contrast black/white surfaces and strong link colors. |
 
 Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers either choice when the toggle is enabled. Restart the server after changing YAML.

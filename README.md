@@ -85,7 +85,7 @@ In your existing `config/config.yaml`, change just these settings:
 
 ```yaml
 theme:
-  preset: "navy"       # navy, teal, violet, slate, contrast
+  preset: "navy"       # navy, teal, violet, slate, contrast, ocean, emerald, amber, rose, graphite, sepia, nord, mint
   default: "dark"      # dark or light
   toggle_enabled: true
 
@@ -172,7 +172,7 @@ No API key or external AI service is needed to run a new NCMDS site.
 
 - Markdown pages, automatic folder-based navigation, page filtering, breadcrumbs and a responsive table of contents.
 - Shareable heading links, code wrapping controls, keyboard navigation and a print-friendly layout.
-- Reader-controlled accessibility: five color palettes plus the site default, high-contrast colors, three layouts, larger text and persistent local preferences.
+- Reader-controlled accessibility: 13 color palettes plus the site default, high-contrast colors, three layouts, larger text and persistent local preferences.
 - Responsive light and dark themes with local syntax highlighting.
 - Full-text search with metadata filters, backlinks and documentation insights.
 - Optional AI chat and browser text-to-speech.
