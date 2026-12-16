@@ -79,7 +79,7 @@ That's the entire required configuration for a new site. NCMDS derives the homep
 
 ### 4. Optional site defaults and features
 
-**Readers control their own appearance.** The reading-preferences button lets every visitor choose a color palette (including high contrast), standard/wide/compact layout and larger text. Light/dark mode and the distraction-free reading mode are also available. Preferences are stored in the visitor's browser, never in the site's YAML or an account.
+**Readers control their own appearance.** The reading-preferences button lets every visitor choose a color palette from a visual grid with light/dark previews and real color swatches (including high contrast), standard/wide/compact layout and larger text. Light/dark mode and the distraction-free reading mode are also available. Preferences are stored in the visitor's browser, never in the site's YAML or an account.
 
 In your existing `config/config.yaml`, change just these settings:
 

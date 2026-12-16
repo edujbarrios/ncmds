@@ -44,8 +44,20 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');
     await page.locator('#readerPreferences').click();
-    await page.locator('#readerPalette').selectOption('teal');
-    await page.locator('#readerLayout').selectOption('wide');
+    assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 6);
+    assert.equal(await page.locator('#readerPalette .palette-preview').count(), 12);
+    const teal = page.getByRole('radio', { name: 'Teal', exact: true });
+    await teal.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await teal.isChecked(), true);
+    assert.equal(await page.locator('#readerPalette input:checked').inputValue(), 'teal');
+    assert.equal(await page.locator('#readerPalette .reader-choice:has(input[value="teal"]) .palette-preview').nth(1).locator('rect').first().getAttribute('fill'), '#1b1b1d');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'violet');
+    await teal.focus();
+    await page.keyboard.press('Space');
+    await page.getByRole('radio', { name: /Wide/ }).check();
+    assert.equal(await page.locator('#readerLayout .layout-preview').count(), 3);
     await page.locator('#readerText').selectOption('large');
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#1b1b1d');
@@ -57,7 +69,10 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.goto(origin + '/');
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
     await page.locator('#readerPreferences').click();
+    assert.equal(await page.getByRole('radio', { name: 'Teal', exact: true }).isChecked(), true);
+    assert.equal(await page.getByRole('radio', { name: /Wide/ }).isChecked(), true);
     await page.locator('#readerPreferencesReset').click();
+    assert.equal(await page.getByRole('radio', { name: 'Site default', exact: true }).isChecked(), true);
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), null);
     await page.keyboard.press('Escape');
     await page.goto(origin + '/docs/01-index');
@@ -135,6 +150,14 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('#readerPreferences').click();
+    assert.equal(await page.locator('#readerPalette .reader-palette-grid').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
+    assert.ok(await page.locator('#readerPreferencesDialog').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.getByRole('radio', { name: 'High contrast', exact: true }).focus();
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'contrast');
+    await page.locator('#readerPreferencesReset').click();
+    await page.keyboard.press('Escape');
     const mobile = await page.evaluate(() => ({
       width: document.documentElement.scrollWidth,
       viewport: window.innerWidth,
