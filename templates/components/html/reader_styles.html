@@ -1,0 +1,15 @@
+
+<link rel="stylesheet" href="/static/default_theme/reader-preferences.css">
+<style>
+{% for name, palette in reader_palettes %}
+:root[data-reader-palette="{{ name }}"]:not([data-theme="light"]) {
+{% for key, value in palette.dark %}    --{{ key | replace("_", "-") }}: {{ value }};
+{% endfor %}
+}
+:root[data-reader-palette="{{ name }}"][data-theme="light"] {
+{% for key, value in palette.light %}    --{{ key | replace("_", "-") }}: {{ value }};
+{% endfor %}
+}
+{% endfor %}
+</style>
+<script src="/static/reader-preferences-init.js"></script>
