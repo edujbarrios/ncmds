@@ -44,8 +44,13 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');
     await page.locator('#readerPreferences').click();
-    assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 6);
-    assert.equal(await page.locator('#readerPalette .palette-preview').count(), 12);
+    assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 14);
+    assert.equal(await page.locator('#readerPalette .palette-preview').count(), 28);
+    const sepia = page.getByRole('radio', { name: 'Sepia', exact: true });
+    await sepia.focus();
+    await page.keyboard.press('Space');
+    assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'sepia');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#2b2118');
     const teal = page.getByRole('radio', { name: 'Teal', exact: true });
     await teal.focus();
     await page.keyboard.press('Space');

@@ -20,7 +20,7 @@
     }
     function applyPalette(value) {
         if (value === 'site') delete root.dataset.readerPalette;
-        else if (['navy','teal','violet','slate','contrast'].includes(value)) root.dataset.readerPalette = value;
+        else if ([...palette.querySelectorAll('input[type="radio"]')].some(input => input.value === value)) root.dataset.readerPalette = value;
         else return;
         save('ncmds-reader-palette', value);
     }
