@@ -16,6 +16,19 @@
                     <ol><li><a href="/docs">Docs</a></li>{% for folder in breadcrumbs %}<li>{{ folder }}</li>{% endfor %}<li aria-current="page">{{ active_title }}</li></ol>
                 </nav>
                 {% endif %}
+                {% if active_title %}
+                <div class="reading-actions" aria-label="Reading tools">
+                    <button id="readingMode" type="button" aria-pressed="false" hidden>
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h12M4 20h8"/></svg>
+                        <span>Reading mode</span>
+                    </button>
+                    <button id="sharePage" type="button" hidden>
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg>
+                        <span>Copy page link</span>
+                    </button>
+                    <span id="readingStatus" class="sr-only" role="status"></span>
+                </div>
+                {% endif %}
                 {% if toc %}
                 <details class="mobile-toc">
                     <summary>{{ config.ui_text.toc_title }}</summary>
@@ -83,5 +96,6 @@
     {% include 'components/html/ai_chat.html' %}
 
     {% include 'components/scripts/scripts.html' %}
+    <script src="/static/reading-tools.js" defer></script>
 </body>
 </html>
