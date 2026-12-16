@@ -138,100 +138,6 @@
     font-size: 0.85rem;
 }
 
-/* ========================================
-   SIDEBAR EXPORT BUTTON
-   Export button integrated in sidebar
-   ======================================== */
-
-.sidebar-export {
-    margin-top: 2rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border-color);
-}
-
-.sidebar-export-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: 100%;
-    padding: 0.75rem 1rem;
-    background: linear-gradient(135deg, var(--button-color) 0%, var(--primary-color) 100%);
-    background-size: 200% auto;
-    color: white;
-    border: 1px solid color-mix(in srgb, var(--primary-color) 30%, transparent);
-    border-radius: 8px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color) 30%, transparent);
-    position: relative;
-    overflow: hidden;
-    animation: exportGradient 3s ease-in-out infinite;
-}
-
-.sidebar-export-btn::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    animation: exportShine 3s ease-in-out infinite;
-}
-
-@keyframes exportGradient {
-    0%, 100% {
-        background-position: 0% center;
-    }
-    50% {
-        background-position: 100% center;
-    }
-}
-
-@keyframes exportShine {
-    0% {
-        left: -100%;
-    }
-    50%, 100% {
-        left: 100%;
-    }
-}
-
-.sidebar-export-btn:hover {
-    background: linear-gradient(135deg, var(--button-color) 0%, var(--secondary-color) 100%);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 50%, transparent), 0 0 20px color-mix(in srgb, var(--primary-color) 30%, transparent);
-    transform: translateY(-2px);
-    animation: none;
-}
-
-.sidebar-export-btn:active {
-    transform: translateY(0);
-}
-
-.sidebar-export-btn svg {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-    position: relative;
-    z-index: 1;
-}
-
-.sidebar-export-btn span {
-    position: relative;
-    z-index: 1;
-}
-
-.sidebar-export-btn.loading svg {
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
 [data-theme="light"] .nav-link:hover {
     background-color: color-mix(in srgb, var(--primary-color) 10%, transparent);
     color: var(--primary-color);
@@ -242,15 +148,4 @@
     background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
     border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
     box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 20%, transparent);
-}
-
-[data-theme="light"] .sidebar-export-btn {
-    background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-    border-color: color-mix(in srgb, var(--primary-color) 42%, transparent);
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 20%, transparent);
-}
-
-[data-theme="light"] .sidebar-export-btn:hover {
-    background: linear-gradient(135deg, var(--button-hover) 0%, var(--button-hover) 100%);
-    box-shadow: 0 10px 22px color-mix(in srgb, var(--primary-color) 25%, transparent);
 }

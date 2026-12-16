@@ -69,14 +69,12 @@ body { text-rendering: optimizeLegibility; }
     color: var(--link-color); border: 1px solid color-mix(in srgb, var(--primary-color) 32%, var(--border-color));
     animation: none; box-shadow: none; font-weight: 650;
 }
-.nav-link.active::before, .sidebar-export-btn::before { display: none; }
-.sidebar-export-btn, [data-theme="light"] .sidebar-export-btn,
-.ai-chat-toggle, .ai-chat-send, .export-btn-qmd {
+.nav-link.active::before { display: none; }
+.ai-chat-toggle, .ai-chat-send {
     background: var(--button-color); color: var(--button-text);
     border: 1px solid var(--button-color); animation: none; box-shadow: none;
 }
-.sidebar-export-btn:hover, [data-theme="light"] .sidebar-export-btn:hover,
-.ai-chat-toggle:hover, .ai-chat-send:hover:not(:disabled), .export-btn-qmd:hover {
+.ai-chat-toggle:hover, .ai-chat-send:hover:not(:disabled) {
     background: var(--button-hover); color: var(--button-text); box-shadow: none;
 }
 .nav-button:hover, [data-theme="light"] .nav-button:hover {
@@ -205,7 +203,7 @@ body { text-rendering: optimizeLegibility; }
 .markdown-body .code-block-wrapper:has(.code-toolbar) pre { margin-top:0; border-top:0; border-radius:0 0 9px 9px; }
 .markdown-body .code-wrap pre, .markdown-body .code-wrap pre code { white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
 @media print {
-    .site-header, .sidebar, .toc-sidebar, .mobile-toc, .site-footer, .doc-breadcrumbs, .code-toolbar, .heading-permalink, .ai-chat-toggle, .ai-chat-window, .tts-button, .export-btn-qmd, .skip-link, .nav-buttons { display:none !important; }
+    .site-header, .sidebar, .toc-sidebar, .mobile-toc, .site-footer, .doc-breadcrumbs, .code-toolbar, .heading-permalink, .ai-chat-toggle, .ai-chat-window, .tts-button, .skip-link, .nav-buttons { display:none !important; }
     .site-container, .main-content, .content-wrapper { margin:0 !important; padding:0 !important; width:100% !important; max-width:100% !important; }
     body, .markdown-body { color:#111 !important; background:white !important; }
     .markdown-body pre { white-space:pre-wrap; overflow-wrap:anywhere; }

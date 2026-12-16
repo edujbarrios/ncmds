@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 
-test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
+test('NCMDS document graph, routes, cache and AI policy', async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ncmds-test-'));
   const originalCwd = process.cwd();
   const docs = path.join(tmp, 'docs');
@@ -17,7 +17,6 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
   config.site_name = 'Test';
   config.theme.toggle_enabled = true;
   config.ai_chat = { ...config.ai_chat, enabled: true, api_key: 'test-key', api_url: 'https://example.invalid/v1/chat/completions', model: 'test-model', allowed_models: ['test-model'] };
-  config.export.qmd = { ...config.export.qmd, enabled: true, default_format: 'html' };
   fs.writeFileSync(path.join(tmp, 'config/config.yaml'), yaml.dump(config));
   fs.mkdirSync(path.join(docs, 'assets'));
   fs.writeFileSync(path.join(docs, 'assets/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64'));
@@ -77,20 +76,10 @@ test('NCMDS document graph, routes, cache, QMD and AI policy', async () => {
     const guide = await (await get('/docs/02-guide')).text();
     assert.match(guide, /id="setup-1"/);
     assert.match(guide, /href="#setup-1"/);
-    const qmd = await (await get('/export/qmd/all')).text();
-    assert.match(qmd, /format: html/);
-    assert.doesNotMatch(qmd, /title: Guide/);
-    assert.equal((qmd.match(/^---$/gm) || []).length, 2);
-    const archive = await get('/export/qmd/bundle');
-    assert.equal(archive.status, 200);
-    const { unzipSync, strFromU8 } = require('fflate');
-    const files = unzipSync(new Uint8Array(await archive.arrayBuffer()));
-    assert.ok(files['assets/docs/assets/pixel.png']);
-    const portable = strFromU8(files['Test_documentation.qmd']);
-    assert.match(portable, /\[Later\]\(#doc-[a-f0-9]+-[a-f0-9]+\)/);
-    assert.match(portable, /!\[Pixel\]\(assets\/docs\/assets\/pixel.png\)/);
-    assert.match(portable, /\{#doc-[a-f0-9]+-[a-f0-9]+\}/);
-    assert.doesNotMatch(portable, /\[Later\]\(02-guide\.md/);
+    assert.doesNotMatch(page, /Export Documentation|QMD only|exportAllToQMD/);
+    for (const route of ['/export/config', '/export/qmd/all', '/export/qmd/bundle']) {
+      assert.equal((await get(route)).status, 404);
+    }
     fs.writeFileSync(path.join(docs, '04-new.md'), '# New\n');
     assert.equal((await get('/docs/04-new')).status, 200);
     fs.unlinkSync(path.join(docs, '04-new.md'));
