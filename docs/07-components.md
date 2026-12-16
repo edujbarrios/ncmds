@@ -21,7 +21,7 @@ Your project
                 |
        +--------+--------+
        |        |        |
-      HTML    Search    QMD / ZIP
+      HTML    Search    Insights
        |
    Local server or Vercel function
 ```
@@ -32,7 +32,6 @@ Your project
 bin/ncmds.cjs             CLI and project initializer
 src/app.ts                Document discovery, rendering, graph and HTTP routes
 src/server.ts             Local server entry point
-src/qmd.ts                QMD link and heading rewriting
 api/index.ts              Vercel entry point for the engine demo
 config/config.yaml        Demo configuration and starter seed
 docs/                     This documentation website
@@ -52,13 +51,12 @@ In generated user projects, the serverless entry point is api/index.js and the e
 | layout.html | Documentation page layout. |
 | components/html/head.html | Metadata, theme variables and styles. |
 | components/html/header.html | Branding, search and UI controls. |
-| components/html/sidebar.html | Document navigation and export actions. |
+| components/html/sidebar.html | Document navigation. |
 | components/html/toc.html | Heading navigation. |
 | components/html/backlinks.html | Incoming document references. |
 | components/html/doc_navigation.html | Previous and next pages. |
 | components/html/footer.html | Footer links and attribution. |
 | components/html/ai_chat.html | Optional current-page chat widget. |
-| components/html/export_buttons.html | QMD/ZIP download behavior. |
 | components/html/text_to_speech_button.html | Browser read-aloud feature. |
 | components/scripts/scripts.html | Theme, navigation and code-copy interactions. |
 | insights_content.html | Site-wide documentation insights. |
@@ -83,9 +81,6 @@ These are the current application routes, not a separately versioned public SDK.
 | GET /api/ai-chat/status | AI availability and default model. |
 | GET /api/ai-chat/models | Allowed model list when AI is enabled. |
 | POST /api/ai-chat | Ask about current page content. |
-| GET /export/config | Export UI configuration. |
-| GET /export/qmd/all | Combined QMD document. |
-| GET /export/qmd/bundle | ZIP containing the QMD and supported local images. |
 
 Search accepts q, tag, difficulty, owner, writer and limit query parameters. The AI request expects question, page_content and an optional model in JSON. AI is optional, uses the configured external provider, and has input and rate limits.
 

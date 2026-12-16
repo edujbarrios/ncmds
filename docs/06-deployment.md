@@ -77,7 +77,6 @@ Open your own Vercel URL and check:
 - Homepage shows your site name and branding.
 - Documentation pages, search, heading links and images work.
 - The Insights dashboard shows your documentation.
-- Export downloads work, subject to the bundle size limit.
 - Optional AI chat is disabled unless you configured it.
 
 If deployment fails, inspect the Vercel build logs and confirm that the generated api/index.js and vercel.json, configuration, docs and lockfile are committed.

@@ -174,7 +174,6 @@ No API key or external AI service is needed to run a new NCMDS site.
 - Shareable heading links, code wrapping controls, keyboard navigation and a print-friendly layout.
 - Responsive light and dark themes with local syntax highlighting.
 - Full-text search with metadata filters, backlinks and documentation insights.
-- Portable Quarto Markdown (QMD) export with local images and internal links.
 - Optional AI chat and browser text-to-speech.
 - Raw Markdown HTML disabled by default.
 
