@@ -137,6 +137,7 @@
 
         try {
             const savedTheme = localStorage.getItem('themePreference');
+            if (savedTheme === 'system') return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
             if (savedTheme === 'light' || savedTheme === 'dark') {
                 return savedTheme;
             }
