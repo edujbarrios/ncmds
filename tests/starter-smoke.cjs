@@ -39,6 +39,10 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await title.evaluate(el => getComputedStyle(el).opacity), '1');
     assert.equal(await page.locator('.hero-brand').count(), 0);
     assert.equal(await page.locator('link[rel="icon"]').count(), 0);
+    await page.locator('.reader-preferences-open').click();
+    assert.equal(await page.locator('#readerPreferencesDialog').isVisible(), true);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.reader-preferences-open').evaluate(el => el === document.activeElement), true);
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await title.evaluate(el => el.getBoundingClientRect().top >= document.querySelector('.site-header').getBoundingClientRect().bottom));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -46,6 +50,13 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--background-color').trim()), '#0c1425');
     await page.locator('#readerPreferences').click();
+    assert.equal(await page.locator('#themeToggle').isVisible(), false);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.locator('#readerTheme input[value="system"]').check();
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+    await page.locator('#readerTheme input[value="dark"]').check();
     assert.equal(await page.locator('#readerPalette input[type=radio]').count(), 20);
     assert.equal(await page.locator('#readerPalette .palette-preview').count(), 40);
     const sepia = page.getByRole('radio', { name: 'Sepia', exact: true });
@@ -148,7 +159,9 @@ test('packaged starter serves an independent site and interactive UI offline', a
     assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('aria-expanded'), 'false');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(origin + '/docs/02-getting-started');
-    await page.locator('#themeToggle').click();
+    await page.locator('#readerPreferences').click();
+    await page.locator('#readerTheme input[value="light"]').check();
+    await page.keyboard.press('Escape');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
     // A delayed obsolete request must not replace the results of a newer query.
     await page.route('**/api/search?*', async route => {
@@ -172,7 +185,9 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.locator('#searchInput').press('Enter');
     await page.waitForURL('**/docs/01-index');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    await page.locator('#themeToggle').click();
+    await page.locator('#readerPreferences').click();
+    await page.locator('#readerTheme input[value="dark"]').check();
+    await page.keyboard.press('Escape');
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
     await page.setViewportSize({ width: 390, height: 844 });
@@ -182,6 +197,12 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.getByRole('radio', { name: 'High contrast', exact: true }).focus();
     await page.keyboard.press('Space');
     assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'contrast');
+    await page.locator('#readerPreferencesImport').setInputFiles({ name: 'prefs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({version:1,theme:'dark',palette:'teal',layout:'compact',text:'normal',font:'serif',spacing:'relaxed'})) });
+    await page.waitForFunction(() => document.documentElement.dataset.readerLayout === 'compact');
+    assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
+    await page.locator('#readerPreferencesImport').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"version":1,"palette":"invalid"}') });
+    await page.getByText('Invalid preferences file. No preferences were changed.').waitFor();
+    assert.equal(await page.locator('html').getAttribute('data-reader-palette'), 'teal');
     await page.locator('#readerPreferencesReset').click();
     await page.keyboard.press('Escape');
     const mobile = await page.evaluate(() => ({
