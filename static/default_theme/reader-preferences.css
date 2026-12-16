@@ -1,0 +1,33 @@
+
+/* Reader-selected palettes use the same semantic tokens as site defaults. */
+.reader-preferences-button { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; flex-shrink:0; border:1px solid var(--border-color); border-radius:8px; background:var(--surface-color); color:var(--text-color); cursor:pointer; padding:0; }
+.reader-preferences-button[hidden] { display:none; }
+.reader-preferences-button:hover { border-color:var(--primary-color); }
+.reader-preferences-dialog { box-sizing:border-box; width:min(440px,calc(100vw - 24px)); max-height:90dvh; overflow:auto; margin:auto; padding:1.35rem; border:1px solid var(--border-color); border-radius:12px; background:var(--surface-color); color:var(--text-color); }
+.reader-preferences-dialog::backdrop { background:rgba(0,0,0,.62); }
+.reader-preferences-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.reader-preferences-heading h2 { font-size:1.2rem; margin:0; }
+.reader-preferences-dialog p { margin:.75rem 0 1rem; color:var(--text-secondary); font-size:.9rem; }
+.reader-preferences-dialog label { display:block; font-size:.9rem; font-weight:650; margin:.9rem 0 .35rem; }
+.reader-preferences-dialog select, .reader-preferences-dialog button { font:inherit; font-size:.9rem; border:1px solid var(--border-color); border-radius:6px; background:var(--background-color); color:var(--text-color); padding:.55rem .65rem; }
+.reader-preferences-dialog select { width:100%; min-width:0; }
+.reader-preferences-dialog button { cursor:pointer; }
+#readerPreferencesReset { margin-top:1.15rem; }
+html[data-reader-layout="compact"] .main-content .content-wrapper { max-width:64ch; }
+@media (min-width:1201px) {
+    html[data-reader-layout="wide"] .main-content { max-width:calc(100% - 280px); }
+    html[data-reader-layout="wide"] .main-content.sidebar-hidden { max-width:100%; }
+    html[data-reader-layout="wide"] .main-content .content-wrapper { max-width:1200px; }
+    html[data-reader-layout="wide"] .toc-sidebar, html[data-reader-layout="wide"] #tocToggle { display:none !important; }
+    html[data-reader-layout="wide"]:not(.reading-mode) .mobile-toc { display:block; padding:.65rem .85rem; margin:0 0 1.25rem; border:1px solid var(--border-color); border-radius:9px; background:var(--surface-color); }
+    html[data-reader-layout="wide"] .mobile-toc summary { cursor:pointer; font-weight:600; }
+}
+html.reading-mode[data-reader-layout] .main-content .content-wrapper { max-width:76ch; }
+html[data-reader-palette="contrast"] :where(a,button,input,select,textarea):focus-visible { outline:3px solid var(--accent-color); outline-offset:3px; }
+@media (max-width:768px) {
+    .header-container .logo a span { max-width:100%; }
+    .header-nav { gap:.25rem; }
+    .header-nav .reader-preferences-button { width:36px; min-width:36px; height:40px; }
+    .header-nav .accessibility-toggle { display:none !important; }
+}
+@media print { .reader-preferences-dialog, .reader-preferences-button { display:none !important; } }

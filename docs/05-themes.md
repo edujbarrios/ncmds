@@ -6,9 +6,11 @@ difficulty: beginner
 
 # Themes and appearance
 
-Personalize your entire NCMDS site by choosing a preset in your existing config/config.yaml. No CSS editing is required.
+NCMDS separates the author's site identity from the reader's appearance preferences. Open **Reading preferences** in the header to choose a palette, layout and text size. Your choices apply immediately and persist in your browser across pages and visits. Choose Site default or reset the preferences at any time. No account, server writes or YAML editing is required.
 
 ## Choose a preset
+
+The author's preset is the initial site default; readers can override it at any time.
 
 ```yaml
 theme:
@@ -23,8 +25,17 @@ theme:
 | teal | The original NCMDS turquoise palette. |
 | violet | Purple accents with dark plum surfaces. |
 | slate | Neutral blue-gray accents and charcoal surfaces. |
+| contrast | High-contrast black/white surfaces and strong link colors. |
 
 Each preset includes dark and light palettes. The default field chooses the initial mode and toggle_enabled lets readers switch modes. The browser remembers either choice when the toggle is enabled. Restart the server after changing YAML.
+
+## Reader layouts
+
+- Standard: navigation, content and a table of contents on desktop.
+- Wide: more space for examples, with the table of contents available inside the page.
+- Compact: shorter text lines for comfortable reading.
+
+The existing reading mode hides both sidebars temporarily. All layouts adapt to smaller screens. Reader preferences do not change document content or the published configuration. High contrast improves the contrast of the core palette, but does not guarantee that every custom component or image meets accessibility standards.
 
 ## Override individual colors
 

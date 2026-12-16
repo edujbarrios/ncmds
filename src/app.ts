@@ -7,8 +7,9 @@ import nunjucks from 'nunjucks';
 import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
-import { resolveTheme } from './theme';
+import { resolveTheme, presets } from './theme';
 import { markdownCallouts } from './callouts';
+import { siteDefaults } from './config-defaults';
 
 type Config = Record<string, any>;
 
@@ -40,17 +41,6 @@ type DocumentData = {
 };
 
 const ROOT_DIR = process.cwd();
-
-const defaultConfig: Config = {
-  site_name: 'NCMDS Documentation',
-  author: 'edujbarrios',
-  description: 'No Code Markdown Sites - Easy documentation builder',
-  directories: {
-    docs: 'docs',
-    static: 'static',
-    templates: 'templates'
-  }
-};
 
 const slugify = (value: string): string =>
   value
@@ -111,7 +101,8 @@ function resolveEnvVars(value: any): any {
 
 function loadConfig(): Config {
   const configPath = path.join(ROOT_DIR, 'config', 'config.yaml');
-  if (!fs.existsSync(configPath)) return defaultConfig;
+  const sourceCheckout = fs.existsSync(path.join(ROOT_DIR, 'templates', 'layout.html'));
+  if (!fs.existsSync(configPath)) return siteDefaults({}, sourceCheckout);
   const raw = fs.readFileSync(configPath, 'utf8');
   let parsed: unknown;
   try { parsed = yaml.load(raw, { schema: yaml.JSON_SCHEMA }); }
@@ -120,7 +111,8 @@ function loadConfig(): Config {
     throw new Error('Invalid config/config.yaml' + (mark?.line === undefined ? '' : ' at line ' + (mark.line + 1)));
   }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('config/config.yaml must contain a YAML mapping');
-  const resolved = resolveEnvVars(deepMerge(defaultConfig, parsed));
+  const input = resolveEnvVars(parsed);
+  const resolved = deepMerge(siteDefaults(input, sourceCheckout), input);
   for (const key of ['docs', 'templates', 'static']) {
     if (typeof resolved.directories?.[key] !== 'string' || !resolved.directories[key].trim()) throw new Error('directories.' + key + ' must be a non-empty path');
   }
@@ -464,7 +456,7 @@ function renderTemplate(template: string, context: Record<string, any>): string 
   const active = String(context.active_doc_path ?? '');
   const items: NavItem[] = context.navigation ?? [];
   const folders = active.split('/').slice(0, -1).map(folderLabel);
-  return env.render(template, { ...context, navigation_tree: navigationTree(items), breadcrumbs: folders, active_folders: active.split('/').slice(0, -1).map((_part, index, parts) => parts.slice(0, index + 1).join('/')), active_title: items.find(item => item.path === active)?.title });
+  return env.render(template, { ...context, reader_palettes: presets, navigation_tree: navigationTree(items), breadcrumbs: folders, active_folders: active.split('/').slice(0, -1).map((_part, index, parts) => parts.slice(0, index + 1).join('/')), active_title: items.find(item => item.path === active)?.title });
 }
 
 function getDocsFingerprint(): string {

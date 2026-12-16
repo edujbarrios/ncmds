@@ -232,6 +232,7 @@
         })();
     </script>
     <link rel="stylesheet" href="/static/default_theme/polish.css">
+    {% include "components/html/reader_styles.html" %}
     {% if config.theme.custom_css %}<link rel="stylesheet" href="{{ config.theme.custom_css }}">{% endif %}
 </head>
 <body>
@@ -260,6 +261,7 @@
                 </a>
             </div>
             <nav class="header-nav">
+                {% include "components/html/reader_preferences.html" %}
                 {% if config.theme.toggle_enabled %}
                 <button class="theme-toggle" id="themeToggle" type="button" aria-label="{{ config.ui_text.theme_toggle_dark }}" aria-pressed="false" title="{{ config.ui_text.theme_toggle_dark }}">
                     <svg class="sun-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -577,5 +579,6 @@
             });
         }
     </script>
+<script src="/static/reader-preferences.js" defer></script>
 </body>
 </html>

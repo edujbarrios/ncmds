@@ -94,11 +94,11 @@ Refresh the browser. The new page appears in the navigation. Its URL is the file
 
 Nested folders are supported. Numeric filename prefixes take precedence over the YAML `order` field. Otherwise, `order` defaults to 999; ties are sorted by page title. Titles come from frontmatter, the first heading or the filename.
 
-Edit `config/config.yaml` to change your site name and homepage. Restart the server after changing YAML. Markdown changes are picked up when pages are requested; there is no automatic browser refresh.
+Edit the three values in `config/config.yaml` to set the site name, author and description. The homepage, navigation and appearance defaults are generated automatically; optional YAML settings can be added later. Restart the server after changing YAML. Markdown changes are picked up when pages are requested; there is no automatic browser refresh.
 
 ## 5. Use the site
 
-Open a documentation page to access search, navigation, heading links and optional read-aloud controls.
+Open a documentation page to access search, navigation, heading links and optional read-aloud controls. Use Reading preferences in the header to choose colors, layout and text size. These preferences belong to each reader, not the site author.
 
 Search accepts text and filters such as `tag:setup`, `difficulty:beginner`, `owner:docs-team` and `writer:alice`. The Insights page reports internal broken links, backlinks, orphan pages and reading statistics.
 

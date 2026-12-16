@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Configuration
 
-Edit the generated `config/config.yaml` in your own NCMDS project. The initializer provides a complete configuration; modify the relevant values instead of replacing the file with a short example.
+Edit the generated `config/config.yaml` in your own NCMDS project. The initializer generates only site_name, author and description. All other keys below are optional; add only the settings you want to override. Existing full YAML configurations continue to work.
 
 Configuration is read at process startup. Restart the local server after editing it, or redeploy on your host.
 
@@ -44,13 +44,13 @@ hero:
 
 Place the logo file in `public/logo.png` and your favicon in `public/favicon.png`. For a text logo, set `logo.type: "text"` and `logo.text` instead. The optional hero logo replaces the visible homepage name and tagline; use descriptive alternative text. With an empty hero logo path, the regular text title and tagline are displayed.
 
-The generated configuration also includes homepage badges, feature labels, cards, visual effects and grouped footer links. Update their URLs to match your pages. Navigation inside the docs is generated from Markdown files, not from homepage or footer links.
+You can optionally add homepage badges, feature labels, cards, visual effects and grouped footer links. Update their URLs to match your pages. Navigation inside the docs is generated from Markdown files, not from homepage or footer links.
 
 ## Themes and highlighting
 
 ```yaml
 theme:
-  preset: "navy"   # navy, teal, violet, slate
+  preset: "navy"   # navy, teal, violet, slate, contrast
   default: "light"
   toggle_enabled: true
 
@@ -62,7 +62,7 @@ features:
   syntax_highlighting: true
 ```
 
-A preset supplies the complete light and dark palettes. You may optionally override individual six-digit hex colors under theme.light or theme.dark; explicit overrides take precedence. Older projects with complete palettes can remove those blocks to use a preset without overrides. Set theme.custom_css to /static/custom.css if you maintain public/custom.css. Highlight.js CSS is included locally; no CDN version is needed. See [themes](05-themes.md).
+A preset supplies the initial complete light and dark palettes. Readers can select their own palette, including high contrast, and change their layout and text size in the header without editing YAML. You may optionally override individual six-digit hex colors under theme.light or theme.dark; explicit overrides take precedence. Older projects with complete palettes can remove those blocks to use a preset without overrides. Set theme.custom_css to /static/custom.css if you maintain public/custom.css. Highlight.js CSS is included locally; no CDN version is needed. See [themes](05-themes.md).
 
 ## UI controls and labels
 
@@ -94,7 +94,7 @@ server:
 
 The local listener uses these values unless the HOST or PORT environment variable overrides them. Set the host to `0.0.0.0` only when intentionally exposing the server to a network or when a Node.js host requires it. Vercel invokes the Express app directly.
 
-The initializer sets these paths relative to your project root:
+The runtime supplies these paths by default relative to your generated project root:
 
 ```yaml
 directories:
