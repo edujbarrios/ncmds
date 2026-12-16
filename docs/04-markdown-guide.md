@@ -156,3 +156,23 @@ Open the [Insights dashboard](/insights) to see broken internal references, orph
 Use blockquotes for notes and warnings instead of unsupported admonition directives. Markdown written for other tools may require adaptation.
 
 [Getting started](02-getting-started.md) · [Configuration](03-configuration.md)
+
+## Callouts
+
+Use the same alert syntax as GitHub to highlight important information without enabling raw HTML:
+
+```markdown
+> [!NOTE]
+> Useful context for the reader.
+
+> [!TIP]
+> A shortcut or recommended approach.
+
+> [!WARNING]
+> Check your configuration before proceeding.
+```
+
+All five kinds are supported: NOTE, TIP, IMPORTANT, WARNING and CAUTION. Callouts preserve inline Markdown formatting, links, lists and code blocks.
+
+> [!TIP]
+> You can use **Markdown formatting** inside a callout, including links to other documents.

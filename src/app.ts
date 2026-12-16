@@ -8,6 +8,7 @@ import MarkdownIt from 'markdown-it';
 import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
 import { resolveTheme } from './theme';
+import { markdownCallouts } from './callouts';
 
 type Config = Record<string, any>;
 
@@ -146,7 +147,7 @@ const md = new MarkdownIt({
     const highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
     return '<pre><code class="hljs language-' + hljsEscape(lang) + '">' + highlighted + '</code></pre>';
   }
-}).use(markdownItAnchor, { slugify });
+}).use(markdownCallouts).use(markdownItAnchor, { slugify });
 function hljsEscape(value: string): string { return value.replace(/[^a-z0-9_+-]/g, ''); }
 
 const docsDir = path.join(ROOT_DIR, config.directories?.docs ?? 'docs');
