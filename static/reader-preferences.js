@@ -9,9 +9,13 @@
     const text = document.getElementById('readerText');
     const status = document.getElementById('readerPreferencesStatus');
     const save = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    function selectRadio(group, value) {
+        const radio = [...group.querySelectorAll('input[type="radio"]')].find(input => input.value === value);
+        if (radio) radio.checked = true;
+    }
     function sync() {
-        palette.value = root.dataset.readerPalette || 'site';
-        layout.value = root.dataset.readerLayout || 'standard';
+        selectRadio(palette, root.dataset.readerPalette || 'site');
+        selectRadio(layout, root.dataset.readerLayout || 'standard');
         text.value = root.dataset.fontScale || 'normal';
     }
     function applyPalette(value) {
@@ -33,12 +37,12 @@
         save('fontScalePreference', value);
     }
     opener.hidden = false;
-    opener.addEventListener('click', () => { sync(); dialog.showModal(); palette.focus(); });
+    opener.addEventListener('click', () => { sync(); dialog.showModal(); palette.querySelector('input:checked')?.focus(); });
     document.getElementById('readerPreferencesClose').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => opener.focus());
     dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } });
-    palette.addEventListener('change', () => { applyPalette(palette.value); status.textContent = 'Color palette updated'; });
-    layout.addEventListener('change', () => { applyLayout(layout.value); status.textContent = 'Document layout updated'; });
+    palette.addEventListener('change', event => { if (event.target.checked) { applyPalette(event.target.value); status.textContent = 'Color palette updated'; } });
+    layout.addEventListener('change', event => { if (event.target.checked) { applyLayout(event.target.value); status.textContent = 'Document layout updated'; } });
     text.addEventListener('change', () => { applyText(text.value); status.textContent = 'Text size updated'; });
     document.getElementById('readerPreferencesReset').addEventListener('click', () => {
         applyPalette('site'); applyLayout('standard'); applyText('normal'); sync(); status.textContent = 'Reading preferences reset';

@@ -5,14 +5,88 @@
 <dialog id="readerPreferencesDialog" class="reader-preferences-dialog" aria-labelledby="readerPreferencesTitle">
     <div class="reader-preferences-heading"><h2 id="readerPreferencesTitle">Reading preferences</h2><button id="readerPreferencesClose" type="button" aria-label="Close reading preferences">Close</button></div>
     <p>Make this site comfortable for you. Your choices stay in this browser.</p>
-    <label for="readerPalette">Color palette</label>
-    <select id="readerPalette">
-        <option value="site">Site default</option><option value="navy">Midnight blue</option><option value="teal">Teal</option><option value="violet">Violet</option><option value="slate">Slate</option><option value="contrast">High contrast</option>
-    </select>
-    <label for="readerLayout">Document layout</label>
-    <select id="readerLayout">
-        <option value="standard">Standard — navigation and contents</option><option value="wide">Wide — more room for examples</option><option value="compact">Compact — shorter reading lines</option>
-    </select>
+    {% macro palettePreview(colors) %}
+        <svg class="palette-preview" viewBox="0 0 90 44" aria-hidden="true" focusable="false">
+            <rect width="90" height="44" rx="4" fill="{{ colors.background_color }}"/>
+            <path d="M4 0h82a4 4 0 0 1 4 4v7H0V4a4 4 0 0 1 4-4z" fill="{{ colors.surface_color }}"/>
+            <rect x="4" y="3" width="5" height="5" rx="1" fill="{{ colors.primary_color }}"/>
+            <rect x="13" y="5" width="25" height="2" rx="1" fill="{{ colors.text_color }}"/>
+            <rect x="4" y="15" width="18" height="25" rx="2" fill="{{ colors.surface_color }}"/>
+            <rect x="8" y="19" width="10" height="3" rx="1" fill="{{ colors.link_color }}"/>
+            <rect x="8" y="26" width="10" height="2" rx="1" fill="{{ colors.text_secondary }}"/>
+            <rect x="28" y="16" width="40" height="4" rx="1" fill="{{ colors.text_color }}"/>
+            <rect x="28" y="24" width="53" height="2" rx="1" fill="{{ colors.text_secondary }}"/>
+            <rect x="28" y="29" width="43" height="2" rx="1" fill="{{ colors.text_secondary }}"/>
+            <rect x="28" y="35" width="26" height="5" rx="1" fill="{{ colors.button_color }}"/>
+        </svg>
+    {% endmacro %}
+    {% macro paletteCard(id, name, colors) %}
+        <label class="reader-choice">
+            <input type="radio" name="readerPalette" value="{{ id }}" {% if id == 'site' %}checked{% endif %}>
+            <span class="reader-choice-body">
+                <span class="reader-choice-title">{{ name }}<span class="reader-choice-tick" aria-hidden="true">✓</span></span>
+                <span class="palette-preview-pair" aria-hidden="true">
+                    <span>{{ palettePreview(colors.light) }}<span>Light</span></span>
+                    <span>{{ palettePreview(colors.dark) }}<span>Dark</span></span>
+                </span>
+                <span class="palette-swatches" aria-hidden="true">
+                    {% for mode in ['light', 'dark'] %}
+                    {% set palette = colors[mode] %}
+                    {% for key in ['background_color','surface_color','primary_color','text_color'] %}
+                    <span style="background-color:{{ palette[key] }}"></span>
+                    {% endfor %}
+                    {% endfor %}
+                </span>
+            </span>
+        </label>
+    {% endmacro %}
+    <fieldset id="readerPalette" class="reader-choice-group">
+        <legend>Color palette</legend>
+        <div class="reader-palette-grid">
+            {{ paletteCard('site', 'Site default', config.theme) }}
+            {{ paletteCard('navy', 'Midnight blue', reader_palettes.navy) }}
+            {{ paletteCard('teal', 'Teal', reader_palettes.teal) }}
+            {{ paletteCard('violet', 'Violet', reader_palettes.violet) }}
+            {{ paletteCard('slate', 'Slate', reader_palettes.slate) }}
+            {{ paletteCard('contrast', 'High contrast', reader_palettes.contrast) }}
+        </div>
+    </fieldset>
+    {% macro layoutCard(id, name, description) %}
+        <label class="reader-choice reader-layout-choice">
+            <input type="radio" name="readerLayout" value="{{ id }}" {% if id == 'standard' %}checked{% endif %}>
+            <span class="reader-choice-body">
+                <span class="reader-choice-title">{{ name }}<span class="reader-choice-tick" aria-hidden="true">✓</span></span>
+                <svg class="layout-preview" viewBox="0 0 100 48" aria-hidden="true" focusable="false">
+                    <rect x="1" y="1" width="98" height="46" rx="4" fill="var(--background-color)" stroke="var(--border-color)"/>
+                    <path d="M5 1h90a4 4 0 0 1 4 4v6H1V5a4 4 0 0 1 4-4z" fill="var(--border-color)"/>
+                    <rect x="5" y="15" width="19" height="28" rx="2" fill="var(--border-color)"/>
+                    {% if id != 'wide' %}<rect x="80" y="15" width="15" height="28" rx="2" fill="var(--border-color)"/>{% endif %}
+                    {% if id == 'wide' %}
+                    <rect x="30" y="16" width="64" height="6" rx="2" fill="var(--primary-color)"/>
+                    <rect x="30" y="27" width="58" height="3" rx="1" fill="var(--text-secondary)"/>
+                    <rect x="30" y="34" width="64" height="3" rx="1" fill="var(--text-secondary)"/>
+                    {% elif id == 'compact' %}
+                    <rect x="39" y="16" width="28" height="6" rx="2" fill="var(--primary-color)"/>
+                    <rect x="39" y="27" width="24" height="3" rx="1" fill="var(--text-secondary)"/>
+                    <rect x="39" y="34" width="28" height="3" rx="1" fill="var(--text-secondary)"/>
+                    {% else %}
+                    <rect x="30" y="16" width="44" height="6" rx="2" fill="var(--primary-color)"/>
+                    <rect x="30" y="27" width="38" height="3" rx="1" fill="var(--text-secondary)"/>
+                    <rect x="30" y="34" width="44" height="3" rx="1" fill="var(--text-secondary)"/>
+                    {% endif %}
+                </svg>
+                <span class="reader-choice-description">{{ description }}</span>
+            </span>
+        </label>
+    {% endmacro %}
+    <fieldset id="readerLayout" class="reader-choice-group">
+        <legend>Document layout</legend>
+        <div class="reader-layout-grid">
+            {{ layoutCard('standard', 'Standard', 'Navigation and contents') }}
+            {{ layoutCard('wide', 'Wide', 'More room for examples') }}
+            {{ layoutCard('compact', 'Compact', 'Shorter reading lines') }}
+        </div>
+    </fieldset>
     <label for="readerText">Text size</label>
     <select id="readerText"><option value="normal">Default</option><option value="large">Larger text</option></select>
     <button id="readerPreferencesReset" type="button">Reset reading preferences</button>

@@ -6,7 +6,7 @@ difficulty: beginner
 
 # Themes and appearance
 
-NCMDS separates the author's site identity from the reader's appearance preferences. Open **Reading preferences** in the header to choose a palette, layout and text size. Your choices apply immediately and persist in your browser across pages and visits. Choose Site default or reset the preferences at any time. No account, server writes or YAML editing is required.
+NCMDS separates the author's site identity from the reader's appearance preferences. Open **Reading preferences** in the header to choose a palette, layout and text size. Visual cards show both light and dark previews, real palette swatches and a miniature layout diagram. Use the arrow keys to navigate each selection group, or select a card with a pointer. Your choices apply immediately and persist in your browser across pages and visits. Choose Site default or reset the preferences at any time. No account, server writes or YAML editing is required.
 
 ## Choose a preset
 
