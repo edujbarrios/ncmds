@@ -41,8 +41,7 @@
     "markdown-it": "^14.1.1",
     "markdown-it-anchor": "^9.2.0",
     "nunjucks": "^3.2.4",
-    "highlight.js": "11.11.1",
-    "fflate": "0.8.2"
+    "highlight.js": "11.11.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

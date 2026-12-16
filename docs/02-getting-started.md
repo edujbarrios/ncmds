@@ -1,6 +1,6 @@
 ---
 title: "Getting started"
-tags: [installation, tutorial, export]
+tags: [installation, tutorial, deployment]
 difficulty: beginner
 ---
 
@@ -18,7 +18,6 @@ npm --version
 git --version
 ```
 
-Quarto is optional and is only needed if you want to render exported documents into formats such as PDF.
 
 ## 2. Create and run your site
 
@@ -103,25 +102,7 @@ Open a documentation page to access search, navigation, heading links and option
 
 Search accepts text and filters such as `tag:setup`, `difficulty:beginner`, `owner:docs-team` and `writer:alice`. The Insights page reports internal broken links, backlinks, orphan pages and reading statistics.
 
-## 6. Export documentation
-
-Use the sidebar's export button to download a ZIP containing a single QMD document and supported referenced local images. The separate QMD-only link downloads the text without the image files.
-
-Extract the ZIP into a folder, install [Quarto](https://quarto.org/docs/get-started/), and render the extracted QMD file:
-
-```bash
-quarto render my_docs_documentation.qmd --to html
-quarto render my_docs_documentation.qmd --to pdf
-quarto render my_docs_documentation.qmd --to docx
-```
-
-Replace the example filename with the actual downloaded filename. PDF rendering may require additional Quarto prerequisites such as a TeX installation.
-
-NCMDS generates QMD; it does not run Quarto or directly create PDFs. Export rewrites standard document links and heading IDs and bundles supported local Markdown images. External images are not downloaded, and advanced Markdown/HTML syntax may need manual review. QMD-only exports do not include assets. ZIP downloads have size limits of 3 MiB on Vercel and 32 MiB on other hosts; large collections may need smaller images or manual asset handling.
-
-Code execution is disabled in the generated Quarto frontmatter. Review untrusted documents before rendering them with external tools.
-
-## 7. Check, build and publish
+## 6. Check, build and publish
 
 Before publishing, run `npx ncmds check` (or `npm run check` in newly generated sites). It reports invalid frontmatter, missing documents and broken internal heading references. The `--json` option produces a machine-readable report; errors cause exit code 1. Orphan pages are informational.
 

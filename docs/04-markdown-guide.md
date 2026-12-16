@@ -90,9 +90,9 @@ For document-relative images, put an image inside the docs folder, for example `
 ![Architecture diagram](images/diagram.png)
 ```
 
-The image resolver supports PNG, JPEG, GIF, WebP, AVIF and BMP. SVG resolution through the document-asset/export pipeline is enabled only in trusted raw-HTML mode. Use a raster format for predictable portable exports. Files outside the allowed asset roots are not included in the QMD bundle.
+The image resolver supports PNG, JPEG, GIF, WebP, AVIF and BMP. SVG resolution through the document-asset pipeline is enabled only in trusted raw-HTML mode. Files outside the allowed asset roots cannot be served through that pipeline.
 
-Remote HTTPS images use ordinary Markdown syntax and are loaded by the browser if reachable. They are not downloaded into export bundles.
+Remote HTTPS images use ordinary Markdown syntax and are loaded by the browser if reachable.
 
 ## YAML frontmatter and page ordering
 
@@ -147,7 +147,7 @@ Open the [Insights dashboard](/insights) to see broken internal references, orph
 | --- | --- |
 | CommonMark headings, lists, blockquotes, links, images and code | Supported. |
 | Pipe tables and strikethrough | Supported. |
-| Reference-style Markdown links | Supported in the web renderer. Export support has limitations. |
+| Reference-style Markdown links | Supported. |
 | Task lists | Ordinary list text; no task-checkbox plugin installed. |
 | Admonition directives, footnotes, Mermaid, LaTeX math | No dedicated rendering extensions installed. |
 | Raw HTML | Escaped by default; optional for trusted authors. |
