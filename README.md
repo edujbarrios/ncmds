@@ -27,11 +27,64 @@ Open [localhost:5000](http://localhost:5000). The CLI currently installs directl
 
 ## Make it yours
 
-- `docs/` — write Markdown pages. Numeric prefixes control navigation order.
-- `config/config.yaml` — set your site name, author, description and theme.
-- `public/` — add images, logos and other assets (served at `/static/`).
+### 1. Organize your Markdown files
 
-Refresh after editing Markdown; restart the server after changing YAML.
+Here is an example of a site with a few extra pages:
+
+```text
+my-docs/
+├── docs/
+│   ├── 01-index.md
+│   ├── 02-getting-started.md
+│   ├── 03-installation.md
+│   └── guides/
+│       ├── 01-usage.md
+│       └── 02-examples.md
+├── config/
+│   └── config.yaml
+├── public/             # Images, logos and assets
+├── api/index.js
+├── package.json
+└── vercel.json
+```
+
+Add Markdown files and folders inside `docs/`. Numeric prefixes set page order; navigation and tables of contents are generated automatically.
+
+For example, `docs/03-installation.md`:
+
+```markdown
+# Installation
+
+Welcome to my project.
+
+## Requirements
+
+- Node.js
+- Git
+```
+
+### 2. Configure your website
+
+Edit `config/config.yaml`. Only three fields are needed:
+
+```yaml
+site_name: "My Project"
+author: "Your Name"
+description: "Documentation for my project"
+```
+
+Want a different theme? Add these optional settings:
+
+```yaml
+theme:
+  preset: "navy"
+  default: "dark"
+  toggle_enabled: true
+```
+
+Everything else has sensible defaults. Readers can also personalize the appearance using **Customize** in the header. See the [configuration guide](docs/03-configuration.md) for more options.
+
+Add assets to `public/` (served at `/static/`). Refresh after editing Markdown; restart the server after changing YAML.
 
 ## Publish
 
