@@ -51,8 +51,8 @@ export function siteDefaults(input: Record<string, any>, sourceCheckout: boolean
       speech: { rate: 1, pitch: 1, language: 'en-US' }
     },
     ai_chat: {
-      enabled: false, api_url: 'https://api.llm7.io/v1/chat/completions',
-      api_key: '', model: 'gpt-4o-mini', provider: 'LLM7.io',
+      enabled: false, protocol: 'openai-compatible', api_url: 'https://api.llm7.io/v1/chat/completions',
+      api_key: '', model: 'gpt-4o-mini', provider: input.ai_chat?.api_url ? 'AI' : 'LLM7.io',
       ui: { button_text: 'Ask AI', window_title: 'Explain with AI', placeholder: 'Ask a question about this page...', position: 'bottom-right', welcome_message: 'Ask a question about the current page.' },
       behavior: { max_tokens: 1000, temperature: 0.7, context_max_length: 8000, system_prompt: 'Answer questions about the provided documentation. Be concise and accurate. If the answer is not in the documentation, say so.' }
     }

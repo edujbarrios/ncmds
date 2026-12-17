@@ -135,16 +135,19 @@ This feature uses the browser Web Speech API. Voice availability and quality dep
 
 ## Optional AI chat
 
-New projects have AI disabled. If you want to enable it, update the existing configuration:
+New projects have AI disabled. Configure any supported provider on the server using its protocol, endpoint, model and credentials. No frontend or code changes are required.
+
+### OpenAI-compatible APIs
 
 ```yaml
 ai_chat:
   enabled: true
-  api_url: "https://api.llm7.io/v1/chat/completions"
-  api_key: "${LLM7_API_KEY}"
+  protocol: "openai-compatible"
+  provider: "OpenAI"
+  api_url: "https://api.openai.com/v1/chat/completions"
+  api_key: "${NCMDS_AI_API_KEY}"
   model: "gpt-4o-mini"
   allowed_models: ["gpt-4o-mini"]
-  provider: "LLM7.io"
   behavior:
     max_tokens: 1000
     temperature: 0.7
@@ -152,23 +155,83 @@ ai_chat:
     system_prompt: "Answer questions about the provided documentation."
 ```
 
-Choose model IDs actually supported by your provider. The default model is always allowed; add other model IDs to the allowlist if you want the selector to offer them. NCMDS uses a compatible chat-completions API and a model-list endpoint derived from its URL.
+The same protocol supports compatible endpoints from LLM7, OpenRouter, Groq, DeepSeek, Mistral, Azure OpenAI and local servers such as Ollama, LM Studio or vLLM. Set the exact endpoint and model ID from your provider. For Azure endpoints that use an API-key header, set `auth: "api-key"`. Use `headers` for administrator-defined additional headers (environment placeholders are supported). The default model is always allowed; add other model IDs to `allowed_models` to offer them in the selector. Optional model discovery uses the same-origin `models_url`, or derives /models from /chat/completions; set `models_url: false` to skip discovery. Native protocols use the configured allowlist directly.
 
-Set the key in your shell environment or Vercel project settings. Do not commit credentials. For example, on macOS/Linux:
+### Anthropic native Messages API
+
+```yaml
+ai_chat:
+  enabled: true
+  protocol: "anthropic"
+  provider: "Anthropic"
+  api_url: "https://api.anthropic.com/v1/messages"
+  api_key: "${NCMDS_AI_API_KEY}"
+  model: "YOUR_CLAUDE_MODEL_ID"
+```
+
+### Google Gemini native GenerateContent API
+
+```yaml
+ai_chat:
+  enabled: true
+  protocol: "gemini"
+  provider: "Google Gemini"
+  api_url: "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+  api_key: "${NCMDS_AI_API_KEY}"
+  model: "YOUR_GEMINI_MODEL_ID"
+```
+
+The server substitutes the selected model into the URL. The default authentication is x-goog-api-key.
+
+### OpenAI Responses API
+
+```yaml
+ai_chat:
+  enabled: true
+  protocol: "openai-responses"
+  provider: "OpenAI"
+  api_url: "https://api.openai.com/v1/responses"
+  api_key: "${NCMDS_AI_API_KEY}"
+  model: "YOUR_OPENAI_MODEL_ID"
+  behavior:
+    temperature: null
+```
+
+Set `temperature: null` to omit that parameter for models that do not support it. For Chat Completions models requiring max_completion_tokens rather than max_tokens, set `behavior.token_parameter: "max_completion_tokens"`.
+
+### Local Ollama (no API key)
+
+```yaml
+ai_chat:
+  enabled: true
+  protocol: "openai-compatible"
+  provider: "Ollama"
+  api_url: "http://127.0.0.1:11434/v1/chat/completions"
+  auth: "none"
+  model: "llama3.2"
+```
+
+The Ollama server must be running and reachable by NCMDS. A cloud deployment cannot reach your laptop's localhost. Use HTTPS for remote providers; only use unencrypted HTTP on trusted local networks.
+
+### Credentials and security
+
+Set NCMDS_AI_API_KEY in your shell or hosting environment (do not commit keys):
 
 ```bash
-export LLM7_API_KEY="your-key"
+export NCMDS_AI_API_KEY="your-key"
 npm run dev
 ```
 
 On PowerShell:
 
 ```powershell
-$env:LLM7_API_KEY = "your-key"
+$env:NCMDS_AI_API_KEY = "your-key"
 npm run dev
 ```
 
-The runtime resolves environment placeholders in configuration; LLM7_API_KEY overrides the configured key when set. The example environment file is a reference, not automatically loaded by the current CLI.
+The runtime supports arbitrary environment placeholders, for example `${ANTHROPIC_API_KEY}`. NCMDS_AI_API_KEY overrides the configured key when set. LLM7_API_KEY is supported for backwards compatibility, but only overrides the key for api.llm7.io. The example environment file is a reference, not automatically loaded by the current CLI. Authentication defaults to bearer for OpenAI-compatible and Responses, x-api-key for Anthropic, and x-goog-api-key for Gemini. Set auth to bearer, api-key, x-api-key, x-goog-api-key or none explicitly to override it.
+
+Only trusted administrators can configure the endpoint, headers and model allowlist. API credentials stay server-side; redirects are not followed. One provider is configured per site; other API protocols require an adapter or an OpenAI-compatible gateway.
 
 AI receives the question and text of the current page from the browser. It is not a whole-site retrieval engine, does not send chat history, and returns a completed response rather than streaming tokens. Do not enable it for confidential content without reviewing the provider and data policy.
 

@@ -101,7 +101,7 @@ NCMDS requires a Node.js runtime. See the [deployment guide](docs/06-deployment.
 
 - Automatic navigation, table of contents, full-text search and link validation.
 - Responsive themes, reader-controlled appearance (19 palettes, layouts and typography), and syntax highlighting.
-- Backlinks, reading insights, optional AI chat and browser text-to-speech.
+- Backlinks, reading insights, optional multi-provider AI chat and browser text-to-speech.
 
 ## Documentation
 

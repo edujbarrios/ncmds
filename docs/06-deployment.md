@@ -54,7 +54,7 @@ Vercel builds the project and assigns it a public URL. Push new changes to the c
 
 The generated api/index.js exports the Express app from the installed package. The build prepares ncmds-runtime and the serverless function includes your docs, configuration and assets. The local port and host do not affect the Vercel function.
 
-No AI provider or API key is required. If you explicitly enable AI chat, add LLM7_API_KEY in the Vercel project environment settings.
+No AI provider or API key is required. If you explicitly enable AI chat, configure its protocol, URL and model in YAML and set NCMDS_AI_API_KEY (or your chosen environment placeholder) in the Vercel project environment settings. Local keyless providers do not require a key, but must be reachable from the deployed server.
 
 ## Deploy on another Node.js host
 
