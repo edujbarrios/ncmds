@@ -10,6 +10,7 @@ import hljs from 'highlight.js';
 import { resolveTheme, presets, paletteLabels } from './theme';
 import { markdownCallouts } from './callouts';
 import { siteDefaults } from './config-defaults';
+import { resolveAiCredentials, aiConfigured, allowedAiModels, listAiModels, requestAiAnswer } from './ai-provider';
 
 type Config = Record<string, any>;
 
@@ -130,9 +131,7 @@ function loadConfig(): Config {
 
 export const config = loadConfig();
 config.theme = resolveTheme(config.theme);
-if (process.env.LLM7_API_KEY) {
-  config.ai_chat = { ...config.ai_chat, api_key: process.env.LLM7_API_KEY };
-}
+config.ai_chat = resolveAiCredentials(config.ai_chat ?? {});
 const md = new MarkdownIt({
   html: config.markdown?.allow_html === true,
   linkify: true,
@@ -944,7 +943,7 @@ app.get('/api/search', (req: Request, res: Response) => {
 
 app.get('/api/ai-chat/status', (_req: Request, res: Response) => {
   const enabled = Boolean(config.ai_chat?.enabled);
-  const apiKeyConfigured = Boolean(config.ai_chat?.api_key);
+  const apiKeyConfigured = aiConfigured(config.ai_chat);
   const defaultModel = config.ai_chat?.model ?? 'gpt-4o-mini';
 
   res.json({ enabled, configured: apiKeyConfigured, default_model: defaultModel });
@@ -955,59 +954,16 @@ const aiRateLimiter = rateLimit({
   message: { error: 'Too many AI requests. Please try again shortly.' }
 });
 
-function allowedAiModels(): string[] {
-  const defaultModel = String(config.ai_chat?.model ?? 'gpt-4o-mini');
-  const configured = config.ai_chat?.allowed_models;
-  return Array.isArray(configured) && configured.every((m: unknown) => typeof m === 'string')
-    ? [...new Set([defaultModel, ...configured.filter((m: string) => m.trim())])] : [defaultModel];
-}
-
 app.get('/api/ai-chat/models', aiRateLimiter, async (_req: Request, res: Response) => {
   if (!config.ai_chat?.enabled) {
     res.status(403).json({ error: 'AI chat is not enabled' });
     return;
   }
-
-  const apiUrl = String(config.ai_chat?.api_url ?? '');
-  const apiKey = String(config.ai_chat?.api_key ?? '');
-
-  if (!apiKey) {
-    res.status(500).json({ error: 'API key not configured' });
+  if (!aiConfigured(config.ai_chat)) {
+    res.status(500).json({ error: 'AI provider is not configured' });
     return;
   }
-
-  if (!apiUrl) {
-    res.status(500).json({ error: 'API URL not configured' });
-    return;
-  }
-
-  const modelsUrl = apiUrl.replace(/\/chat\/completions\/?$/, '/models');
-
-  try {
-    const response = await fetch(modelsUrl, {
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        Authorization: `Bearer ${apiKey}`
-      }
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch models');
-    }
-
-    const payload = await response.json() as any;
-    const models = Array.isArray(payload.data)
-      ? payload.data.filter((model: any) => allowedAiModels().includes(model?.id)).map((model: any) => ({ id: model.id, name: model.id }))
-      : [];
-
-    res.json({ models: models.length ? models : allowedAiModels().map(id => ({ id, name: id })), success: true });
-  } catch {
-    res.json({
-      models: allowedAiModels().map(id => ({ id, name: id })),
-      success: true,
-      fallback: true
-    });
-  }
+  res.json(await listAiModels(config.ai_chat));
 });
 
 app.post('/api/ai-chat', aiRateLimiter, async (req: Request, res: Response) => {
@@ -1016,17 +972,9 @@ app.post('/api/ai-chat', aiRateLimiter, async (req: Request, res: Response) => {
     return;
   }
 
-  const apiUrl = String(config.ai_chat?.api_url ?? '');
-  const apiKey = String(config.ai_chat?.api_key ?? '');
-  const defaultModel = String(config.ai_chat?.model ?? 'gpt-4o-mini');
-
-  if (!apiKey) {
-    res.status(500).json({ error: 'API key not configured' });
-    return;
-  }
-
-  if (!apiUrl) {
-    res.status(500).json({ error: 'API URL not configured' });
+  const defaultModel = allowedAiModels(config.ai_chat)[0];
+  if (!aiConfigured(config.ai_chat)) {
+    res.status(500).json({ error: 'AI provider is not configured' });
     return;
   }
 
@@ -1049,49 +997,14 @@ app.post('/api/ai-chat', aiRateLimiter, async (req: Request, res: Response) => {
   const maxLength = Number(config.ai_chat?.behavior?.context_max_length ?? 8000);
   const pageContent = pageContentRaw.length > maxLength ? `${pageContentRaw.slice(0, maxLength)}...` : pageContentRaw;
 
-  const systemPrompt = String(config.ai_chat?.behavior?.system_prompt ?? 'You are a helpful documentation assistant.');
-  const temperature = Number(config.ai_chat?.behavior?.temperature ?? 0.7);
-  const maxTokens = Number(config.ai_chat?.behavior?.max_tokens ?? 1000);
-
   const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : defaultModel;
-  if (!allowedAiModels().includes(selectedModel)) {
+  if (!allowedAiModels(config.ai_chat).includes(selectedModel)) {
     res.status(400).json({ error: 'Model is not allowed' });
     return;
   }
 
   try {
-    const response = await fetch(apiUrl, {
-      signal: AbortSignal.timeout(8000),
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model: selectedModel,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          {
-            role: 'user',
-            content: `Page content:\n${pageContent}\n\nQuestion:\n${question.trim()}`
-          }
-        ],
-        temperature,
-        max_tokens: maxTokens
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error('AI provider returned an error');
-    }
-
-    const payload = await response.json() as any;
-    const answer = payload?.choices?.[0]?.message?.content;
-
-    if (!answer || typeof answer !== 'string') {
-      throw new Error('Invalid AI response format');
-    }
-
+    const answer = await requestAiAnswer(config.ai_chat, selectedModel, pageContent, question.trim());
     res.json({ answer, success: true });
   } catch (error: any) {
     res.status(502).json({ error: 'AI provider request failed', success: false });

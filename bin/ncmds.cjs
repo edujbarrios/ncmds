@@ -37,7 +37,7 @@ function init(dir, dependency) {
   write(dir, 'api/index.js', "module.exports = require('ncmds').default;\n");
   write(dir, 'vercel.json', JSON.stringify({ version: 2, framework: null, buildCommand: 'npm run build', routes: [{ src: '/(.*)', dest: '/api/index.js' }], functions: { 'api/index.js': { maxDuration: 10, includeFiles: '{docs/**,config/**,public/**,ncmds-runtime/**}' } } }, null, 2) + '\n');
   write(dir, '.gitignore', 'node_modules/\nncmds-runtime/\n.vercel/\n.env\n.env.*\n!.env.example\n');
-  write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nLLM7_API_KEY=\n');
+  write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nNCMDS_AI_API_KEY=\n# LLM7_API_KEY=\n');
   write(dir, 'README.md', '# ' + title + '\n\nRun npm install, then npm run dev. Edit docs/ and config/config.yaml. Add assets to public/ (served at /static/). Push this project to GitHub and import it in Vercel with Framework Preset Other. Commit package-lock.json. No fork of NCMDS is needed.\n');
   console.log('Created ' + dir + '\n  cd ' + JSON.stringify(dir) + '\n  npm install\n  npm run dev\nOpen http://localhost:5000');
 }

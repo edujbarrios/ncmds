@@ -246,9 +246,13 @@ ai_chat:
   # Enable/disable the AI chat feature
   enabled: true
   
-  # LLM7.io API Configuration
+  # Provider configuration: openai-compatible, openai-responses, anthropic or gemini.
+  # The demo uses LLM7; replace the URL, model, provider and credentials to use another service.
+  protocol: "openai-compatible"
+  # auth: "bearer"  # bearer, api-key, x-api-key, x-goog-api-key or none (local providers)
+  # models_url: false  # Disable optional OpenAI-compatible model discovery
   api_url: "https://api.llm7.io/v1/chat/completions"
-  api_key: "Unused"  # Add your LLM7.io API key here (use "unused" for free tier)
+  api_key: "Unused"  # Demo free tier; for private keys use "${NCMDS_AI_API_KEY}" or an environment variable.
   model: "gpt-4o-mini"  # Model to use
   # allowed_models: ["gpt-4o-mini"]  # Additional allowed models; default is always allowed
   provider: "LLM7.io"  # Provider name to display in chat
