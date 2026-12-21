@@ -261,7 +261,7 @@
   const settingIds = {site_name:'site-name',author:'author',description:'description','theme.preset':'preset','theme.default':'mode'};
   let settingDraft = {}, settingGroup = 'general', savingSettings = false;
   function settingsChanges() {
-    return Object.fromEntries(Object.entries(settingDraft).filter(([key,value])=>!Object.is(value,settings.values[key])));
+    return Object.fromEntries(Object.entries(settingDraft).filter(([key,value])=>JSON.stringify(value)!==JSON.stringify(settings.values[key])));
   }
   function settingStatus(message='',error=false) {
     $('settings-status').textContent=message;
@@ -296,6 +296,7 @@
   }
   function fieldId(key) {return settingIds[key]||'setting-'+key.replaceAll('.','-');}
   function makeField(field) {
+    if(field.type==='collections')return makeCollections(field);
     const wrapper=document.createElement('label');
     wrapper.className='setting-field'+(field.type==='boolean'?' setting-toggle':'');
     const id=fieldId(field.key), name=document.createElement('span');
@@ -342,6 +343,82 @@
       box.append(upload,file);return box;
     }
     return wrapper;
+  }
+  function makeCollections(field){
+    const container=document.createElement('div');container.className='setting-collections';
+    const folders=[...new Set(docs.flatMap(doc=>{const parts=doc.split('/');return parts.slice(0,-1).map((_,i)=>parts.slice(0,i+1).join('/'));}))].sort();
+    const suggestions=document.createElement('datalist');suggestions.id='collection-folders';
+    suggestions.replaceChildren(...folders.map(folder=>new Option(folder,folder)));
+    const enableLabel=document.createElement('label');enableLabel.className='setting-toggle';
+    const enabled=document.createElement('input');enabled.type='checkbox';enabled.id='collections-enabled';enabled.checked=settingDraft[field.key].enabled;
+    enableLabel.append(enabled,document.createTextNode('Enable version and language collections'));
+    const note=document.createElement('p');note.className='muted small';note.textContent='Collections point to existing folders within docs/. Adding, editing or removing them never moves, deletes or translates Markdown files.';
+    const content=document.createElement('div');content.className='collection-content';
+    const defaultLabel=document.createElement('label');defaultLabel.textContent='Default collection';
+    const defaultSelect=document.createElement('select');defaultSelect.id='collection-default';defaultLabel.append(defaultSelect);
+    const list=document.createElement('div');list.className='collection-list';
+    const add=document.createElement('button');add.type='button';add.className='button secondary';add.id='collection-add';add.textContent='+ Add collection';
+    content.append(defaultLabel,list,add);container.append(enableLabel,note,suggestions,content);
+    const state=()=>settingDraft[field.key];
+    function write(value){updateSetting(field.key,value);}
+    function refreshDefault(){
+      const options=state().rows.map((row,index)=>new Option(row.label||row.id||'Collection '+(index+1),row.id));
+      defaultSelect.replaceChildren(...options);defaultSelect.value=state().defaultId;
+    }
+    function appendRow(){
+      const before=state();
+      let n=before.rows.length+1,id='collection-'+n;
+      while(before.rows.some(row=>row.id===id))id='collection-'+(++n);
+      const row={originalIndex:null,id,version:'',language:'en',path:'',label:'',ui_text:{}};
+      write({...before,rows:[...before.rows,row],defaultId:before.defaultId||id});renderRows();
+    }
+    function changeRow(index,key,value,textOverride=false){
+      const before=state(),old=before.rows[index];
+      const row=textOverride?{...old,ui_text:{...old.ui_text,[key]:value}}:{...old,[key]:value};
+      if(textOverride&&!value)delete row.ui_text[key];
+      const rows=before.rows.map((item,i)=>i===index?row:item);
+      const defaultId=!textOverride&&key==='id'&&before.defaultId===old.id?value:before.defaultId;
+      write({...before,rows,defaultId});
+      if(key==='id'||key==='label')refreshDefault();
+    }
+    function renderRows(){
+      list.replaceChildren();content.hidden=!state().enabled;
+      for(const [index,row] of state().rows.entries()){
+        const card=document.createElement('section');card.className='collection-card';card.dataset.collectionIndex=String(index);
+        const head=document.createElement('div');head.className='collection-card-heading';
+        const title=document.createElement('strong');title.textContent='Collection '+(index+1);
+        const remove=document.createElement('button');remove.type='button';remove.className='button danger';remove.textContent='Remove';
+        remove.setAttribute('aria-label','Remove collection '+(index+1));
+        remove.addEventListener('click',()=>{
+          const before=state(),rows=before.rows.filter((_,i)=>i!==index);
+          write({...before,rows,defaultId:before.defaultId===before.rows[index].id?(rows[0]?.id||''):before.defaultId});renderRows();
+        });
+        head.append(title,remove);const grid=document.createElement('div');grid.className='form-grid';
+        const rowFields=[['id','Identifier','v2-es',60],['version','Version','2.0',80],['language','Language tag','es',64],['path','Document folder','v2/es',300],['label','Display label (optional)','Version 2 · Español',120]];
+        for(const [key,label,placeholder,maxLength] of rowFields){
+          const fieldLabel=document.createElement('label');fieldLabel.textContent=label;
+          const input=document.createElement('input');input.type='text';input.dataset.collectionField=key;input.value=row[key];input.placeholder=placeholder;input.maxLength=maxLength;
+          if(key==='path')input.setAttribute('list','collection-folders');
+          input.addEventListener('input',()=>changeRow(index,key,input.value));fieldLabel.append(input);grid.append(fieldLabel);
+        }
+        const details=document.createElement('details');details.className='collection-text';const summary=document.createElement('summary');summary.textContent='Override translated interface labels';
+        const texts=document.createElement('div');texts.className='form-grid';
+        for(const [key,label] of Object.entries(settings.collectionTextLabels)){
+          const fieldLabel=document.createElement('label');fieldLabel.textContent=label;
+          const input=document.createElement('input');input.type='text';input.dataset.collectionText=key;input.value=row.ui_text[key]||'';input.placeholder='Use site default';input.maxLength=500;
+          input.addEventListener('input',()=>changeRow(index,key,input.value,true));fieldLabel.append(input);texts.append(fieldLabel);
+        }
+        details.append(summary,texts);card.append(head,grid,details);list.append(card);
+      }
+      refreshDefault();add.disabled=state().rows.length>=100;
+    }
+    enabled.addEventListener('change',()=>{
+      if(!enabled.checked&&state().rows.length&&!window.confirm('Disable collection configuration? Markdown files are not changed.')){enabled.checked=true;return;}
+      write({...state(),enabled:enabled.checked});
+      if(enabled.checked&&!state().rows.length)appendRow();else renderRows();
+    });
+    defaultSelect.addEventListener('input',()=>write({...state(),defaultId:defaultSelect.value}));
+    add.addEventListener('click',appendRow);renderRows();return container;
   }
   function makeColor(field,mode) {
     const row=document.createElement('div');row.className='setting-color';

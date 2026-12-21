@@ -3,11 +3,12 @@ import { parseDocument } from 'yaml';
 import { isDeepStrictEqual } from 'node:util';
 import { siteDefaults } from './config-defaults';
 import { paletteLabels, presets, resolveTheme } from './theme';
+import { collectionModel, collectionTextLabels, patchCollections } from './studio-collections';
 
 type Mapping = Record<string, any>;
 type Value = string | number | boolean | null;
 type Field = {
-  key: string; label: string; type: 'text' | 'textarea' | 'select' | 'boolean' | 'number' | 'color' | 'asset';
+  key: string; label: string; type: 'text' | 'textarea' | 'select' | 'boolean' | 'number' | 'color' | 'asset' | 'collections';
   options?: {value:string; label:string}[]; maxLength?:number; min?:number; max?:number; step?:number; hint?:string;
 };
 type Group = { id:string; label:string; fields:Field[]; description?:string };
@@ -53,6 +54,13 @@ const groups:Group[]=[
     toggle('hero.effects.particles','Particle effects'),toggle('hero.effects.grid_animation','Animated grid'),
     toggle('hero.effects.glow_effect','Glow effect'),toggle('hero.effects.scroll_indicator','Scroll indicator')
   ]},
+  {id:'localization',label:'Languages & versions',fields:[
+    {key:'documentation.collections',label:'Documentation collections',type:'collections'}
+  ]},
+  {id:'interface',label:'Interface text',fields:[
+    ...Object.entries(collectionTextLabels).map(([key,label])=>text('ui_text.'+key,label,500)),
+    ...Object.keys(siteDefaults({},false).ui_text).filter(key=>!Object.hasOwn(collectionTextLabels,key)&&!['no_documents_message','footer_copyright'].includes(key)).map(key=>text('ui_text.'+key,key.replaceAll('_',' ').replace(/^./,char=>char.toUpperCase()),500))
+  ]},
   {id:'reader',label:'Reader tools',fields:[
     ...Object.entries(sectionLabels).map(([key,label])=>toggle('sections.'+key,label)),
     toggle('ui_controls.sidebar_toggle','Allow sidebar toggle'),toggle('ui_controls.toc_toggle','Allow table of contents toggle'),
@@ -72,8 +80,8 @@ function valueFor(config:Mapping, defaults:Mapping, field:Field):Value {
 }
 export function settingsModel(config:Mapping,sourceCheckout:boolean) {
   const defaults=siteDefaults(config,sourceCheckout);
-  const values=Object.fromEntries([...fields].map(([key,field])=>[key,valueFor(config,defaults,field)]));
-  return {groups,values,themePalettes:presets,
+  const values=Object.fromEntries([...fields].map(([key,field])=>[key,(field.type==='collections'?collectionModel(config):valueFor(config,defaults,field))]));
+  return {groups,values,themePalettes:presets,collectionTextLabels,
     // Preserve the original Studio settings API for existing local clients.
     site_name:values.site_name,author:values.author,description:values.description,preset:values['theme.preset'],mode:values['theme.default'],
     palettes:Object.keys(presets),sections:Object.fromEntries(Object.keys(sectionLabels).map(key=>[key,values['sections.'+key]]))};
@@ -126,17 +134,19 @@ function parse(raw:string):Mapping {
 // as the engine to guarantee unknown settings (including aliases) remain equivalent.
 export function patchSettings(raw:string,changes:unknown,sourceCheckout:boolean) {
   if(!changes||typeof changes!=='object'||Array.isArray(changes))throw new Error('Settings changes must be an object');
-  const original=parse(raw), current=settingsModel(original,sourceCheckout).values;
+  const originalRaw=Object.hasOwn(changes,'documentation.collections')?patchCollections(raw,(changes as Mapping)['documentation.collections']):raw;
+  const original=parse(originalRaw), current=settingsModel(original,sourceCheckout).values;
   const pending: [string,Value][]=[];
   for(const [key,input] of Object.entries(changes)){
+    if(key==='documentation.collections')continue;
     const field=fields.get(key);
     if(!field)throw new Error('Unknown or protected setting: '+key);
     if(isDeepStrictEqual(input,current[key]))continue;
     const value=validate(field,input);
     if(!isDeepStrictEqual(value,current[key]))pending.push([key,value]);
   }
-  if(!pending.length)return raw;
-  const doc=parseDocument(raw,{schema:'core',strict:true,uniqueKeys:true});
+  if(!pending.length)return originalRaw;
+  const doc=parseDocument(originalRaw,{schema:'core',strict:true,uniqueKeys:true});
   if(doc.errors.length)throw new Error('Configuration cannot be safely edited visually.');
   let expected=original;
   for(const [key,value] of pending){
