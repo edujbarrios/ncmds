@@ -120,3 +120,7 @@ npm run dev
 Contributions and [bug reports](https://github.com/edujbarrios/ncmds/issues) are welcome.
 
 Created by [Eduardo J. Barrios](https://github.com/edujbarrios) · [MIT License](LICENSE)
+
+## Visual editor (Studio)
+
+Inside a generated project, run `npx ncmds studio` and open the local session URL printed in your terminal. Edit Markdown with live previews, create and move pages, manage metadata and appearance, upload images, check links and export static or hybrid documentation without manually editing configuration files. Studio runs only on localhost and never adds write endpoints to published documentation.

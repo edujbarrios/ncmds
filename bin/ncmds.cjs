@@ -46,6 +46,12 @@ try {
     if (!arg) throw Error('Usage: ncmds init <directory> [--package-source <source>]');
     if (rest.length && (rest.length !== 2 || rest[0] !== '--package-source' || !rest[1])) throw Error('Invalid options');
     init(path.resolve(arg), rest[1] || source);
+  } else if (command === 'studio') {
+    const options = [arg, ...rest].filter(value => value !== undefined);
+    if (options.length && (options.length !== 2 || options[0] !== '--port' || !/^\d+$/.test(options[1]) || Number(options[1]) < 1 || Number(options[1]) > 65535)) throw Error('Usage: ncmds studio [--port 1-65535]');
+    if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
+    prepare(process.cwd());
+    require(path.join(root, 'dist/src/studio.js')).startStudio(Number(options[1] || 5001));
   } else if (command === 'check') {
     if (arg && arg !== '--json' || rest.length) throw Error('Usage: ncmds check [--json]');
     if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
@@ -84,7 +90,7 @@ try {
       process.exitCode = result.status ?? 1;
     } else console.log('NCMDS runtime prepared for deployment.');
   } else if (command === '--version' || command === '-v') console.log(require('../package.json').version);
-  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build [--static|--hybrid [--base-path /project]] | check [--json] | --version');
+  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build [--static|--hybrid [--base-path /project]] | check [--json] | studio [--port <port>] | --version');
   else throw Error('Unknown command: ' + command + '. Run ncmds --help.');
 } catch (error) {
   console.error(error.message);

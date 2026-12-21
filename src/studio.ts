@@ -1,0 +1,281 @@
+import express, { Request, Response, NextFunction } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import yaml from 'js-yaml';
+import MarkdownIt from 'markdown-it';
+import anchor from 'markdown-it-anchor';
+import { markdownCallouts } from './callouts';
+import { resolveTheme, presets } from './theme';
+
+const engine = path.resolve(__dirname, '../..');
+const MAX_DOC = 2 * 1024 * 1024;
+const MAX_IMAGE = 5 * 1024 * 1024;
+const metadataKeys = ['title', 'tags', 'difficulty', 'owner', 'writer', 'order'] as const;
+const md = new MarkdownIt({ html: false, linkify: true }).use(markdownCallouts).use(anchor);
+const digest = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
+class StudioError extends Error { constructor(public status: number, message: string) { super(message); } }
+
+function relativePath(value: unknown, extension?: string): string {
+  if (typeof value !== 'string' || value.length > 500 || !value || value.includes('\\') || value.includes('\0') || /[:*?"<>|]/.test(value) ||
+    value.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.'))) throw new StudioError(400, 'Invalid project-relative path');
+  if (extension && !value.endsWith(extension)) throw new StudioError(400, 'Markdown files must end in ' + extension);
+  return value;
+}
+// Reject symlinks in every existing component. All writes stay in the selected project.
+function safePath(root: string, relative: string, createParents = false): string {
+  const segments = relativePath(relative).split('/');
+  let current = root;
+  if (fs.lstatSync(root).isSymbolicLink()) throw new StudioError(403, 'Symlink directories are not supported');
+  for (let i = 0; i < segments.length; i++) {
+    current = path.join(current, segments[i]);
+    let stat: fs.Stats | undefined;
+    try { stat = fs.lstatSync(current); } catch (error: any) { if (error.code !== 'ENOENT') throw error; }
+    if (stat?.isSymbolicLink()) throw new StudioError(403, 'Symlink paths are not supported');
+    if (i < segments.length - 1) {
+      if (stat && !stat.isDirectory()) throw new StudioError(400, 'Parent is not a directory');
+      if (!stat && createParents) fs.mkdirSync(current);
+    }
+  }
+  return current;
+}
+function entries(root: string): string[] {
+  const result: string[] = [];
+  if (!fs.existsSync(root)) return result;
+  function walk(dir: string, prefix: string) {
+    for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (item.name.startsWith('.') || item.isSymbolicLink()) continue;
+      const relative = prefix + item.name;
+      if (item.isDirectory()) walk(path.join(dir, item.name), relative + '/');
+      else if (item.isFile() && item.name.endsWith('.md')) result.push(relative);
+    }
+  }
+  walk(root, '');
+  return result.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+function readText(file: string): string {
+  if (!fs.existsSync(file)) throw new StudioError(404, 'File not found');
+  const stat = fs.lstatSync(file);
+  if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_DOC) throw new StudioError(400, 'File is not a supported text document');
+  return fs.readFileSync(file, 'utf8');
+}
+function writeAtomic(file: string, value: string) {
+  const temp = path.join(path.dirname(file), '.ncmds-' + crypto.randomBytes(8).toString('hex'));
+  try { fs.writeFileSync(temp, value, { flag: 'wx' }); fs.renameSync(temp, file); }
+  finally { fs.rmSync(temp, { force: true }); }
+}
+function requireVersion(raw: string, version: unknown) {
+  if (typeof version !== 'string' || version !== digest(raw)) throw new StudioError(409, 'The file changed on disk. Reload before saving.');
+}
+function parseDocument(raw: string): { metadata: Record<string, any>; content: string; error: boolean } {
+  const match = raw.match(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
+  if (!match || match.index !== 0) return { metadata: {} as Record<string, any>, content: raw, error: false };
+  try {
+    const data = yaml.load(match[1], { schema: yaml.JSON_SCHEMA });
+    if (data != null && (typeof data !== 'object' || Array.isArray(data))) throw new Error();
+    return { metadata: (data ?? {}) as Record<string, any>, content: raw.slice(match[0].length), error: false };
+  } catch { return { metadata: {}, content: raw, error: true }; }
+}
+function configMapping(raw: string): Record<string, any> {
+  const value = yaml.load(raw, { schema: yaml.JSON_SCHEMA });
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new StudioError(400, 'Configuration must be a YAML mapping');
+  return value as Record<string, any>;
+}
+function boundedString(value: unknown, limit: number, name: string) {
+  if (typeof value !== 'string' || value.length > limit) throw new StudioError(400, 'Invalid ' + name);
+  return value;
+}
+
+export function createStudioApp(projectDirectory: string, token: string) {
+  const project = fs.realpathSync(projectDirectory);
+  const configFile = safePath(project, 'config/config.yaml');
+  const initialConfig = configMapping(readText(configFile));
+  const docs = safePath(project, relativePath(initialConfig.directories?.docs ?? 'docs'), true);
+  fs.mkdirSync(docs, { recursive: true });
+  const publicDir = safePath(project, 'public', true);
+  fs.mkdirSync(publicDir, { recursive: true });
+  const app = express();
+  app.disable('x-powered-by');
+  app.use((req, res, next) => {
+    // Loopback only, plus host/origin validation against DNS rebinding.
+    if (!/^(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(req.headers.host ?? '')) { res.sendStatus(403); return; }
+    if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) { res.sendStatus(403); return; }
+    res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self' about:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" });
+    next();
+  });
+  app.use('/api', (req, res, next) => {
+    const supplied = Buffer.from(req.headers.authorization ?? '');
+    const expected = Buffer.from('Bearer ' + token);
+    if (supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) { res.status(401).json({ error: 'Invalid Studio session' }); return; }
+    next();
+  });
+  app.use('/api', express.json({ limit: '8mb' }));
+  const fileFor = (value: unknown, parents = false) => safePath(docs, relativePath(value, '.md'), parents);
+  const docResponse = (name: string) => {
+    const raw = readText(fileFor(name));
+    const parsed = parseDocument(raw);
+    const metadata = Object.fromEntries(metadataKeys.filter(key => Object.hasOwn(parsed.metadata, key)).map(key => [key, parsed.metadata[key]]));
+    return { path: name, raw, metadata, metadataError: parsed.error, version: digest(raw) };
+  };
+
+  app.get('/api/documents', (_req, res) => res.json({ documents: entries(docs) }));
+  app.get('/api/document', (req, res) => res.json(docResponse(relativePath(req.query.path, '.md'))));
+  app.post('/api/document', (req, res) => {
+    const name = relativePath(req.body?.path, '.md');
+    const file = fileFor(name, true);
+    if (fs.existsSync(file)) throw new StudioError(409, 'Document already exists');
+    const content = boundedString(req.body?.raw ?? '# New document\n', MAX_DOC, 'Markdown');
+    if (Buffer.byteLength(content) > MAX_DOC) throw new StudioError(400,'Markdown is too large');
+    fs.writeFileSync(file, content, { flag: 'wx' });
+    res.status(201).json(docResponse(name));
+  });
+  app.put('/api/document', (req, res) => {
+    const name = relativePath(req.body?.path, '.md');
+    const file = fileFor(name);
+    requireVersion(readText(file), req.body?.version);
+    let raw = boundedString(req.body?.raw, MAX_DOC, 'Markdown');
+    if (req.body?.metadata !== undefined) {
+      const parsed = parseDocument(raw);
+      if (parsed.error || !req.body.metadata || typeof req.body.metadata !== 'object' || Array.isArray(req.body.metadata)) throw new StudioError(400, 'Fix the YAML frontmatter before editing metadata');
+      const metadata = { ...parsed.metadata };
+      for (const key of metadataKeys) {
+        if (!Object.hasOwn(req.body.metadata, key)) continue;
+        const value = req.body.metadata[key];
+        if (value === '' || value === null) delete metadata[key];
+        else if (key === 'order') {
+          if (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 99999) throw new StudioError(400, 'Invalid order');
+          metadata[key] = Number(value);
+        } else if (key === 'tags') metadata.tags = boundedString(value, 500, 'tags').split(',').map(tag => tag.trim()).filter(Boolean);
+        else metadata[key] = boundedString(value, 300, key);
+      }
+      raw = Object.keys(metadata).length ? '---\n' + yaml.dump(metadata, { lineWidth: 100 }) + '---\n' + parsed.content : parsed.content;
+    }
+    if (Buffer.byteLength(raw) > MAX_DOC) throw new StudioError(400,'Markdown is too large');
+    writeAtomic(file, raw);
+    res.json(docResponse(name));
+  });
+  app.post('/api/document/move', (req, res) => {
+    const from = relativePath(req.body?.path, '.md');
+    const to = relativePath(req.body?.destination, '.md');
+    const source = fileFor(from);
+    requireVersion(readText(source), req.body?.version);
+    const dest = fileFor(to, true);
+    if (fs.existsSync(dest)) throw new StudioError(409, 'Destination already exists');
+    fs.linkSync(source, dest); // no-overwrite move, even if a file appears concurrently
+    try { fs.unlinkSync(source); } catch (error) { fs.unlinkSync(dest); throw error; }
+    res.json(docResponse(to));
+  });
+  app.delete('/api/document', (req, res) => {
+    const file = fileFor(req.body?.path);
+    requireVersion(readText(file), req.body?.version);
+    fs.unlinkSync(file);
+    res.json({ success: true });
+  });
+
+  function settings() {
+    const raw = readText(configFile), c = configMapping(raw);
+    return { version: digest(raw), site_name: String(c.site_name ?? ''), author: String(c.author ?? ''), description: String(c.description ?? ''),
+      preset: String(c.theme?.preset ?? 'navy'), mode: c.theme?.default === 'light' ? 'light' : 'dark',
+      palettes: Object.keys(presets), sections: Object.fromEntries(['search','sidebar','toc','insights','backlinks','reading_preferences'].map(key => [key,c.sections?.[key] !== false])) };
+  }
+  app.get('/api/settings', (_req, res) => res.json(settings()));
+  app.put('/api/settings', (req, res) => {
+    const raw = readText(configFile), c = configMapping(raw);
+    requireVersion(raw, req.body?.version);
+    const { site_name, author, description, preset, mode, sections } = req.body ?? {};
+    if (!Object.hasOwn(presets, preset) || !['light','dark'].includes(mode)) throw new StudioError(400, 'Unknown appearance option');
+    c.site_name = boundedString(site_name, 200, 'site name').trim();
+    if (!c.site_name) throw new StudioError(400, 'Site name is required');
+    c.author = boundedString(author, 200, 'author');
+    c.description = boundedString(description, 1000, 'description');
+    c.theme = { ...c.theme, preset, default: mode };
+    c.sections = { ...c.sections };
+    for (const key of ['search','sidebar','toc','insights','backlinks','reading_preferences']) {
+      if (typeof sections?.[key] !== 'boolean') throw new StudioError(400, 'Invalid section');
+      c.sections[key] = sections[key];
+    }
+    writeAtomic(configFile, yaml.dump(c, { lineWidth: 100 }));
+    res.json(settings());
+  });
+
+  const imageTypes: Record<string, string> = { '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.avif':'image/avif','.bmp':'image/bmp' };
+  app.post('/api/image', (req, res) => {
+    const name = relativePath(req.body?.name);
+    if (name.includes('/')) throw new StudioError(400, 'Use an image filename');
+    const extension = path.extname(name).toLowerCase();
+    if (!Object.hasOwn(imageTypes, extension)) throw new StudioError(400, 'Use a PNG, JPEG, GIF, WebP, AVIF or BMP image');
+    const encoded = boundedString(req.body?.data, Math.ceil(MAX_IMAGE / 3) * 4, 'image');
+    if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) throw new StudioError(400, 'Invalid image encoding');
+    const data = Buffer.from(encoded, 'base64');
+    if (!data.length || data.length > MAX_IMAGE) throw new StudioError(400, 'Image exceeds 5 MB');
+    const target = safePath(publicDir, 'images/' + name, true);
+    if (fs.existsSync(target)) throw new StudioError(409, 'Image already exists');
+    fs.writeFileSync(target, data, { flag: 'wx' });
+    res.status(201).json({ url: '/static/images/' + encodeURIComponent(name) });
+  });
+
+  app.post('/api/preview', (req, res) => {
+    const name = relativePath(req.body?.path ?? 'preview.md', '.md');
+    const raw = boundedString(req.body?.raw, MAX_DOC, 'Markdown');
+    const parsed = parseDocument(raw);
+    const config = configMapping(readText(configFile));
+    const theme = resolveTheme({ preset: 'navy', ...config.theme });
+    const palette = theme.default === 'light' ? theme.light : theme.dark;
+    const tokens = md.parse(parsed.content, {});
+    for (const token of tokens) for (const child of token.children ?? []) {
+      if (child.type !== 'image') continue;
+      const href = child.attrGet('src') ?? '';
+      try {
+        const uri = decodeURIComponent(href.split(/[?#]/)[0]);
+        const root = uri.startsWith('/static/') ? publicDir : docs;
+        const relative = uri.startsWith('/static/') ? uri.slice(8) : path.posix.normalize(path.posix.join(path.posix.dirname(name), uri));
+        const type = imageTypes[path.extname(relative).toLowerCase()];
+        if (!type || /^(https?:|\/\/|data:)/i.test(uri)) throw new Error();
+        const file = safePath(root, relative);
+        if (!fs.statSync(file).isFile() || fs.statSync(file).size > MAX_IMAGE) throw new Error();
+        child.attrSet('src', 'data:' + type + ';base64,' + fs.readFileSync(file).toString('base64'));
+      } catch { child.attrSet('src', ''); }
+    }
+    res.json({ html: md.renderer.render(tokens, md.options, {}), palette });
+  });
+
+  let building = false;
+  app.post('/api/build', async (req, res) => {
+    if (building) { res.status(409).json({ error: 'A build is already running' }); return; }
+    const mode = req.body?.mode === 'check' ? 'check' : req.body?.mode === 'hybrid' ? 'hybrid' : req.body?.mode === 'static' ? 'static' : '';
+    if (!mode) throw new StudioError(400, 'Unknown build mode');
+    building = true;
+    try {
+      const args = mode === 'check' ? ['check'] : ['build', '--' + mode];
+      const result = await new Promise<{status:number; output:string}>((resolve, reject) => {
+        const child = spawn(process.execPath, [path.join(engine,'bin/ncmds.cjs'), ...args], { cwd: project, windowsHide: true });
+        let output = '';
+        const append = (data: Buffer) => { output = (output + data.toString()).slice(-20000); };
+        child.stdout.on('data', append); child.stderr.on('data', append);
+        const timer = setTimeout(() => child.kill(), 120000);
+        child.once('error', error => { clearTimeout(timer); reject(error); });
+        child.once('close', code => { clearTimeout(timer); resolve({ status: code ?? 1, output }); });
+      });
+      res.status(result.status === 0 ? 200 : 422).json(result);
+    } finally { building = false; }
+  });
+  app.use('/api', (_req,res) => res.sendStatus(404));
+  app.use(express.static(path.join(engine,'studio'), { dotfiles:'deny', index:'index.html' }));
+  app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
+    const status = error instanceof StudioError ? error.status : error?.status === 413 ? 413 : error?.code === 'EEXIST' ? 409 : 400;
+    res.status(status).json({ error: error instanceof StudioError ? error.message : 'Project operation failed. Check the file or configuration.' });
+  });
+  return app;
+}
+
+export function startStudio(port = 5001, project = process.cwd()) {
+  const token = crypto.randomBytes(32).toString('hex');
+  const app = createStudioApp(project, token);
+  const server = app.listen(port, '127.0.0.1', () => {
+    console.log('NCMDS Studio — open http://127.0.0.1:' + port + '/#' + token);
+    console.log('Studio is local only. Stop with Ctrl+C.');
+  });
+  return server;
+}

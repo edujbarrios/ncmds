@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NCMDS Studio</title>
+  <link rel="stylesheet" href="/studio.css">
+  <script src="/studio.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="mark">N</span><div><strong>NCMDS</strong><span>STUDIO</span></div></div>
+    <div class="top-actions">
+      <button id="settings-button" class="button secondary" type="button">Site settings</button>
+      <button id="check-button" class="button secondary" type="button">Check docs</button>
+      <button id="build-button" class="button primary" type="button">Export site</button>
+    </div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar">
+      <div class="sidebar-heading"><h2>Documents</h2><button id="new-button" class="button icon" type="button" aria-label="New document">+</button></div>
+      <label class="sr-only" for="filter">Find document</label>
+      <input id="filter" type="search" placeholder="Find a document…">
+      <nav id="documents" aria-label="Project documents"></nav>
+      <div class="sidebar-footer"><span class="dot"></span> Local workspace</div>
+    </aside>
+    <section class="workarea" aria-label="Document workspace">
+      <div class="docbar">
+        <div class="doc-name"><span class="muted small">DOCUMENT</span><h1 id="current-title">Select a document</h1><span id="save-state" class="muted small"></span></div>
+        <div class="doc-actions">
+          <button type="button" id="move-button" class="button secondary" disabled>Move / rename</button>
+          <button type="button" id="delete-button" class="button danger" disabled>Delete</button>
+          <button type="button" id="save-button" class="button primary" disabled>Save</button>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" data-insert="# " title="Heading">H1</button>
+        <button type="button" data-insert="**text**" title="Bold"><strong>B</strong></button>
+        <button type="button" data-insert="*text*" title="Italic"><em>I</em></button>
+        <button type="button" data-insert="- Item" title="List">List</button>
+        <button type="button" data-insert="[label](url)" title="Link">Link</button>
+        <button type="button" data-insert="&#96;&#96;&#96;&#10;code&#10;&#96;&#96;&#96;" title="Code block">Code</button>
+        <button type="button" id="image-button">Image</button>
+        <input id="image-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp" hidden>
+      </div>
+      <div class="editor-grid">
+        <section class="editor-pane">
+          <div class="pane-header"><h2>Markdown</h2><span id="word-count" class="muted small">0 words</span></div>
+          <label for="markdown" class="sr-only">Markdown source</label>
+          <textarea id="markdown" spellcheck="false" disabled placeholder="Choose or create a document to begin."></textarea>
+          <details id="metadata" class="metadata">
+            <summary>Document metadata</summary>
+            <div class="form-grid">
+              <label>Title<input data-meta="title" placeholder="Navigation title"></label>
+              <label>Order<input data-meta="order" type="number" min="0" max="99999"></label>
+              <label>Tags<input data-meta="tags" placeholder="api, guide"></label>
+              <label>Difficulty<select data-meta="difficulty"><option value="">Default</option><option>beginner</option><option>intermediate</option><option>advanced</option><option>general</option></select></label>
+              <label>Owner<input data-meta="owner"></label>
+              <label>Writer<input data-meta="writer"></label>
+            </div>
+          </details>
+        </section>
+        <section class="preview-pane">
+          <div class="pane-header"><h2>Live preview</h2><span class="preview-label"><span class="dot"></span> Preview</span></div>
+          <iframe id="preview" title="Markdown preview" sandbox=""></iframe>
+        </section>
+      </div>
+      <footer class="statusbar" role="status" id="status">Connecting to Studio…</footer>
+    </section>
+  </main>
+  <dialog id="path-dialog">
+    <form id="path-form">
+      <div class="dialog-heading"><h2 id="path-heading">New document</h2><button type="button" class="close" data-close="path-dialog" aria-label="Close">×</button></div>
+      <label>Path within documents<input id="document-path" required placeholder="guides/01-installation.md"></label>
+      <p class="muted small">Use folders and numeric prefixes to organize the navigation.</p>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close="path-dialog">Cancel</button><button type="submit" class="button primary" id="path-submit">Create</button></div>
+    </form>
+  </dialog>
+  <dialog id="settings-dialog">
+    <form id="settings-form">
+      <div class="dialog-heading"><h2>Site settings</h2><button type="button" class="close" data-close="settings-dialog" aria-label="Close">×</button></div>
+      <label>Site name<input id="site-name" required></label>
+      <label>Author<input id="author"></label>
+      <label>Description<textarea id="description" rows="3"></textarea></label>
+      <div class="form-grid">
+        <label>Palette<select id="preset"></select></label>
+        <label>Default mode<select id="mode"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      </div>
+      <fieldset><legend>Visible sections</legend><div class="sections">
+        <label><input type="checkbox" data-section="search"> Search</label>
+        <label><input type="checkbox" data-section="sidebar"> Sidebar</label>
+        <label><input type="checkbox" data-section="toc"> Table of contents</label>
+        <label><input type="checkbox" data-section="insights"> Insights</label>
+        <label><input type="checkbox" data-section="backlinks"> Backlinks</label>
+        <label><input type="checkbox" data-section="reading_preferences"> Reader preferences</label>
+      </div></fieldset>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary">Save settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="build-dialog">
+    <form id="build-form">
+      <div class="dialog-heading"><h2 id="build-heading">Export documentation</h2><button type="button" class="close" data-close="build-dialog" aria-label="Close">×</button></div>
+      <label id="build-mode-label">Build mode<select id="build-mode"><option value="static">Static HTML</option><option value="hybrid">Hybrid (AI backend required)</option></select></label>
+      <p class="muted">Generated files are saved in <code>dist/site/</code>, ready to deploy to your host.</p>
+      <pre id="build-output" aria-live="polite" hidden></pre>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close="build-dialog">Close</button><button type="submit" id="run-build" class="button primary">Export</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
