@@ -80,25 +80,17 @@
       <div class="dialog-actions"><button type="button" class="button secondary" data-close="path-dialog">Cancel</button><button type="submit" class="button primary" id="path-submit">Create</button></div>
     </form>
   </dialog>
-  <dialog id="settings-dialog">
-    <form id="settings-form">
-      <div class="dialog-heading"><h2>Site settings</h2><button type="button" class="close" data-close="settings-dialog" aria-label="Close">×</button></div>
-      <label>Site name<input id="site-name" required></label>
-      <label>Author<input id="author"></label>
-      <label>Description<textarea id="description" rows="3"></textarea></label>
-      <div class="form-grid">
-        <label>Palette<select id="preset"></select></label>
-        <label>Default mode<select id="mode"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <form id="settings-form" novalidate>
+      <header class="dialog-heading settings-heading"><div><h2 id="settings-heading">Site settings</h2><p class="muted small">Configure your documentation without editing YAML.</p></div><button type="button" class="close" data-close="settings-dialog" aria-label="Close settings">×</button></header>
+      <div class="settings-layout">
+        <nav id="settings-nav" aria-label="Settings categories"></nav>
+        <div class="settings-content" id="settings-content"></div>
       </div>
-      <fieldset><legend>Visible sections</legend><div class="sections">
-        <label><input type="checkbox" data-section="search"> Search</label>
-        <label><input type="checkbox" data-section="sidebar"> Sidebar</label>
-        <label><input type="checkbox" data-section="toc"> Table of contents</label>
-        <label><input type="checkbox" data-section="insights"> Insights</label>
-        <label><input type="checkbox" data-section="backlinks"> Backlinks</label>
-        <label><input type="checkbox" data-section="reading_preferences"> Reader preferences</label>
-      </div></fieldset>
-      <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary">Save settings</button></div>
+      <footer class="settings-footer">
+        <div id="settings-status" role="status" aria-live="polite"></div>
+        <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary" id="settings-save">Save settings</button></div>
+      </footer>
     </form>
   </dialog>
   <dialog id="git-dialog">

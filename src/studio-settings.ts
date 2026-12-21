@@ -1,0 +1,152 @@
+import yaml from 'js-yaml';
+import { parseDocument } from 'yaml';
+import { isDeepStrictEqual } from 'node:util';
+import { siteDefaults } from './config-defaults';
+import { paletteLabels, presets, resolveTheme } from './theme';
+
+type Mapping = Record<string, any>;
+type Value = string | number | boolean | null;
+type Field = {
+  key: string; label: string; type: 'text' | 'textarea' | 'select' | 'boolean' | 'number' | 'color' | 'asset';
+  options?: {value:string; label:string}[]; maxLength?:number; min?:number; max?:number; step?:number; hint?:string;
+};
+type Group = { id:string; label:string; fields:Field[]; description?:string };
+const text = (key:string,label:string,maxLength=200,type:Field['type']='text',hint?:string):Field => ({key,label,type,maxLength,hint});
+const toggle = (key:string,label:string):Field => ({key,label,type:'boolean'});
+const select = (key:string,label:string,options:Field['options']):Field => ({key,label,type:'select',options});
+const number = (key:string,label:string,min:number,max:number,step=1):Field => ({key,label,type:'number',min,max,step});
+const choice = (...values:string[]) => values.map(value=>({value,label:value[0].toUpperCase()+value.slice(1)}));
+
+const sectionLabels: Record<string,string> = {
+  search:'Search', sidebar:'Sidebar', sidebar_filter:'Sidebar filter', toc:'Table of contents',
+  breadcrumbs:'Breadcrumbs', metadata:'Page metadata', taxonomy:'Tags and taxonomy', backlinks:'Backlinks',
+  previous_next:'Previous / next navigation', reading_preferences:'Reading preferences', reading_mode:'Reading mode',
+  share_page:'Share page', image_viewer:'Image viewer', heading_links:'Heading links', code_tools:'Code tools',
+  progress:'Reading progress', footer:'Footer', insights:'Insights and knowledge graph'
+};
+const colorLabels:Record<string,string> = {
+  primary_color:'Primary', secondary_color:'Secondary', background_color:'Background', surface_color:'Surface',
+  text_color:'Text', text_secondary:'Muted text', accent_color:'Accent', border_color:'Border',
+  code_background:'Code background', link_color:'Link', link_hover:'Link hover',
+  button_color:'Button', button_hover:'Button hover', button_text:'Button text'
+};
+const groups:Group[]=[
+  {id:'general',label:'General',fields:[
+    text('site_name','Site name',200),text('author','Author',200),text('description','Site description',1000,'textarea'),
+    text('html.language','Default language',64,'text','Language tag, e.g. en, es or pt-BR. Version-specific languages can be configured separately.')
+  ]},
+  {id:'branding',label:'Branding',fields:[
+    select('logo.type','Logo type',choice('text','image')),text('logo.text','Text logo',20),
+    text('logo.image_path','Logo image',500,'asset'),text('logo.image_alt','Logo alternative text',200),
+    text('logo.favicon_path','Favicon',500,'asset'),number('logo.width','Logo width (px)',16,512),number('logo.height','Logo height (px)',16,512)
+  ]},
+  {id:'appearance',label:'Appearance',fields:[
+    select('theme.preset','Color palette',Object.keys(presets).map(value=>({value,label:paletteLabels[value]??value}))),
+    select('theme.default','Default mode',choice('dark','light')),toggle('theme.toggle_enabled','Allow readers to switch light / dark'),
+    ...(['dark','light'] as const).flatMap(mode=>Object.entries(colorLabels).map(([key,label])=>({key:'theme.'+mode+'.'+key,label,type:'color' as const})))
+  ]},
+  {id:'homepage',label:'Homepage',fields:[
+    toggle('hero.enabled','Show homepage hero'),text('hero.project_name','Project name',200),text('hero.tagline','Tagline',300),
+    text('hero.description','Hero description',2000,'textarea'),text('hero.logo_path','Hero image',500,'asset'),
+    text('hero.logo_alt','Hero image alternative text',200),toggle('hero.badge.enabled','Show hero badge'),
+    text('hero.badge.text','Badge text',100),toggle('hero.cards.enabled','Show feature cards'),
+    toggle('hero.effects.particles','Particle effects'),toggle('hero.effects.grid_animation','Animated grid'),
+    toggle('hero.effects.glow_effect','Glow effect'),toggle('hero.effects.scroll_indicator','Scroll indicator')
+  ]},
+  {id:'reader',label:'Reader tools',fields:[
+    ...Object.entries(sectionLabels).map(([key,label])=>toggle('sections.'+key,label)),
+    toggle('ui_controls.sidebar_toggle','Allow sidebar toggle'),toggle('ui_controls.toc_toggle','Allow table of contents toggle'),
+    toggle('features.syntax_highlighting','Syntax highlighting'),toggle('text_to_speech.enabled','Read aloud'),
+    number('text_to_speech.speech.rate','Read aloud speed',0.1,10,0.1),number('text_to_speech.speech.pitch','Read aloud pitch',0,2,0.1),
+    text('text_to_speech.speech.language','Read aloud language',64)
+  ]}
+];
+const fields=new Map(groups.flatMap(group=>group.fields.map(field=>[field.key,field] as const)));
+const read = (mapping:Mapping,key:string):unknown => key.split('.').reduce<any>((node,part)=>node && typeof node==='object' && Object.hasOwn(node,part)?node[part]:undefined,mapping);
+function valueFor(config:Mapping, defaults:Mapping, field:Field):Value {
+  const value=read(config,field.key), fallback=read(defaults,field.key);
+  if(field.type==='color')return typeof value==='string'?value:null;
+  if(field.type==='boolean')return typeof value==='boolean'?value:typeof fallback==='boolean'?fallback:false;
+  if(field.type==='number')return typeof value==='number'?value:typeof fallback==='number'?fallback:field.min??0;
+  return typeof value==='string'?value:typeof fallback==='string'?fallback:'';
+}
+export function settingsModel(config:Mapping,sourceCheckout:boolean) {
+  const defaults=siteDefaults(config,sourceCheckout);
+  const values=Object.fromEntries([...fields].map(([key,field])=>[key,valueFor(config,defaults,field)]));
+  return {groups,values,themePalettes:presets,
+    // Preserve the original Studio settings API for existing local clients.
+    site_name:values.site_name,author:values.author,description:values.description,preset:values['theme.preset'],mode:values['theme.default'],
+    palettes:Object.keys(presets),sections:Object.fromEntries(Object.keys(sectionLabels).map(key=>[key,values['sections.'+key]]))};
+}
+function validAsset(value:string) {
+  if(!value)return true;
+  if(value.startsWith('/static/') && !/[\\\u0000-\u0020]/.test(value)) {
+    try {const decoded=decodeURIComponent(value);return !decoded.includes('\\')&&!decoded.split('/').some(part=>part==='..'||part==='.')&&!/[\u0000-\u001f]/.test(decoded);}catch{return false;}
+  }
+  try {const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password;}catch{return false;}
+}
+function validate(field:Field,value:unknown):Value {
+  const fail=()=>{throw new Error('Invalid setting: '+field.label);};
+  if(field.type==='boolean'){if(typeof value!=='boolean')return fail();return value;}
+  if(field.type==='number'){
+    if(typeof value!=='number'||!Number.isFinite(value)||value<field.min!||value>field.max!||(field.step===1&&!Number.isInteger(value)))return fail();
+    return value;
+  }
+  if(field.type==='color'){
+    if(value===null)return null;
+    if(typeof value!=='string'||!/^#[0-9a-f]{6}$/i.test(value))return fail();return value;
+  }
+  if(typeof value!=='string'||value.length>(field.maxLength??500)||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value))return fail();
+  if(field.type==='select'&&!field.options?.some(option=>option.value===value))return fail();
+  if(field.type==='asset'&&!validAsset(value))return fail();
+  if(field.key==='site_name'&&!value.trim())return fail();
+  if(['html.language','text_to_speech.speech.language'].includes(field.key)) {
+    try {if(!value||Intl.getCanonicalLocales(value).length!==1)return fail();}catch{return fail();}
+  }
+  return field.key==='site_name'?value.trim():value;
+}
+function update(mapping:Mapping,parts:string[],value:Value):Mapping {
+  const [key,...rest]=parts;
+  const result={...mapping};
+  if(rest.length) {
+    const existing = Object.hasOwn(mapping,key)?mapping[key]:undefined;
+    if(existing!==undefined&&(!existing||typeof existing!=='object'||Array.isArray(existing)))throw new Error('Existing setting is not a mapping: '+key);
+    result[key]=update(existing??{},rest,value);
+  } else if(value===null)delete result[key];else result[key]=value;
+  return result;
+}
+function parse(raw:string):Mapping {
+  let result:unknown;
+  try {result=yaml.load(raw,{schema:yaml.JSON_SCHEMA});}catch{throw new Error('Invalid configuration YAML. No settings were written.');}
+  if(!result||typeof result!=='object'||Array.isArray(result))throw new Error('Configuration must be a YAML mapping');
+  return result as Mapping;
+}
+
+// Parse once and mutate only allowlisted paths. Round-trip through the same parser
+// as the engine to guarantee unknown settings (including aliases) remain equivalent.
+export function patchSettings(raw:string,changes:unknown,sourceCheckout:boolean) {
+  if(!changes||typeof changes!=='object'||Array.isArray(changes))throw new Error('Settings changes must be an object');
+  const original=parse(raw), current=settingsModel(original,sourceCheckout).values;
+  const pending: [string,Value][]=[];
+  for(const [key,input] of Object.entries(changes)){
+    const field=fields.get(key);
+    if(!field)throw new Error('Unknown or protected setting: '+key);
+    if(isDeepStrictEqual(input,current[key]))continue;
+    const value=validate(field,input);
+    if(!isDeepStrictEqual(value,current[key]))pending.push([key,value]);
+  }
+  if(!pending.length)return raw;
+  const doc=parseDocument(raw,{schema:'core',strict:true,uniqueKeys:true});
+  if(doc.errors.length)throw new Error('Configuration cannot be safely edited visually.');
+  let expected=original;
+  for(const [key,value] of pending){
+    const parts=key.split('.');
+    expected=update(expected,parts,value);
+    try {if(value===null)doc.deleteIn(parts);else doc.setIn(parts,value);}catch{throw new Error('This configuration uses YAML constructs that cannot be changed safely. No settings were written.');}
+  }
+  if(pending.some(([key])=>key.startsWith('theme.')))resolveTheme({preset:'navy',...expected.theme});
+  if(pending.some(([key])=>key==='logo.type'||key==='logo.image_path')&&expected.logo?.type==='image'&&!expected.logo.image_path)throw new Error('Choose a logo image or use a text logo.');
+  const result=doc.toString({lineWidth:0});
+  if(!isDeepStrictEqual(parse(result),expected))throw new Error('This configuration uses YAML constructs that cannot be changed safely. No settings were written.');
+  return result;
+}
