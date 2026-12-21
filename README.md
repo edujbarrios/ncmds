@@ -105,6 +105,10 @@ The default deployment runs Node.js. For static hosting, run `npm run build -- -
 - Responsive themes, reader-controlled appearance (19 palettes, layouts and typography), and syntax highlighting.
 - Backlinks, reading insights, optional whole-site AI assistant with citations, conversation history and streaming and browser text-to-speech.
 
+## Documentation health and knowledge graph
+
+Open Insights to explore real internal document connections, page-level health recommendations, and a transparent 0–100 quality score. Everything runs locally or in a static export; no external analytics or AI provider is required. `ncmds check --json` returns the complete health report for automation.
+
 ## Documentation
 
 [Getting started](docs/02-getting-started.md) · [Configuration](docs/03-configuration.md) · [Markdown](docs/04-markdown-guide.md) · [Themes](docs/05-themes.md) · [Deployment](docs/06-deployment.md) · [Components](docs/07-components.md)

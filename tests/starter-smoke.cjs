@@ -33,6 +33,14 @@ test('packaged starter serves an independent site and interactive UI offline', a
       external.push(route.request().url());
       return route.abort();
     });
+    await page.goto(origin + '/insights');
+    await page.locator('#health-score-heading').waitFor();
+    await page.locator('#knowledge-canvas svg').waitFor();
+    await page.locator('#knowledge-search').fill('API guide');
+    await page.locator('#knowledge-canvas .knowledge-node').click();
+    await page.locator('#knowledge-detail a').filter({hasText:'Open document'}).waitFor();
+    assert.equal(await page.locator('#knowledge-detail a').filter({hasText:'Open document'}).getAttribute('href'),origin+'/docs/guides/advanced/01-api');
+    await page.locator('#knowledge-reset').click();
     await page.goto(origin + '/');
     const title = page.locator('h1.hero-title');
     await title.waitFor({ state: 'visible' });

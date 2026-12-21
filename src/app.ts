@@ -12,6 +12,7 @@ import { markdownCallouts } from './callouts';
 import { slugify } from './slug';
 import { readRedirects } from './redirects';
 import { siteDefaults } from './config-defaults';
+import { documentationHealth, type PageHealthInput } from './health';
 import { buildRetrievalIndex, retrieve, validatedHistory, type Section, type RetrievalIndex } from './retrieval';
 import { resolveAiCredentials, aiConfigured, allowedAiModels, listAiModels, requestAiStream } from './ai-provider';
 
@@ -278,6 +279,7 @@ type DocsGraph = {
   orphan_docs: string[];
   page_word_count: Map<string, number>;
   page_reading_time_minutes: Map<string, number>;
+  health: ReturnType<typeof documentationHealth>;
 };
 
 let docsGraphCache: DocsGraph | null = null;
@@ -432,6 +434,7 @@ function getDocument(docPath: string): DocumentData | null {
   const title = navigation.find(item => item.path === canonicalPath)?.title || normalizeText(data.title);
   const mdMetadata: Record<string, any> = {};
   if (title) mdMetadata.title = [title];
+  if (typeof data.description === 'string' && data.description.trim()) mdMetadata.description = data.description.trim();
 
   return {
     html,
@@ -610,6 +613,7 @@ function getDocsGraph(): DocsGraph {
   const contentByDoc = new Map<string, string>();
   const search_text: DocsGraph['search_text'] = new Map();
   const diagnostics: DocsGraph['diagnostics'] = [];
+  const healthPages = new Map<string, PageHealthInput>();
   for (const item of navigation) {
     const file = safeDocumentFile(path.join(docsDir, item.file));
     if (file) fileByDocPath.set(item.path, file);
@@ -621,10 +625,11 @@ function getDocsGraph(): DocsGraph {
     if (!filePath || !fs.existsSync(filePath)) continue;
 
     const raw = fs.readFileSync(filePath, 'utf8');
-    const { content, error } = parseFrontMatter(raw);
+    const { content, data, error } = parseFrontMatter(raw);
     if (error) diagnostics.push({ file: item.file.replace(/\\/g, '/'), message: error });
     search_text.set(source, { text: content, lower: content.toLowerCase() });
     const wordCount = countWords(content);
+    healthPages.set(source, { path: source, title: item.title, description: typeof data.description === 'string' && Boolean(data.description.trim()), words: wordCount, references: 0, broken: 0, images: 0, missingAlt: 0, orphan: false, invalidMetadata: Boolean(error) });
     page_word_count.set(source, wordCount);
     page_reading_time_minutes.set(source, estimateReadingTimeMinutes(wordCount));
     headingSlugsByDoc.set(source, buildHeadingSlugSet(content));
@@ -634,10 +639,15 @@ function getDocsGraph(): DocsGraph {
   // All anchors must be indexed before checking any cross-document link.
   for (const [source, content] of contentByDoc) {
     const tokens = md.parse(content, {});
+    const health = healthPages.get(source)!;
     for (const token of walkTokens(tokens)) {
       if (token.type === 'image') {
+        health.images++;
+        if (!token.content.trim()) health.missingAlt++;
         const src = token.attrGet('src');
+        if (src && !isExternalHref(src)) health.references++;
         if (src && !isExternalHref(src) && !resolveLocalImage(source, src)) {
+          health.broken++;
           broken_links.push({ source, href: src, reason: 'Local image is missing or unsupported' });
         }
         continue;
@@ -649,8 +659,10 @@ function getDocsGraph(): DocsGraph {
       const resolved = resolveHrefToDocTarget(source, href);
       if (!resolved) continue;
 
+      health.references++;
       const { targetDocPath, anchor } = resolved;
       if (!docPathSet.has(targetDocPath) || !contentByDoc.has(targetDocPath)) {
+        health.broken++;
         broken_links.push({
           source,
           href,
@@ -662,6 +674,7 @@ function getDocsGraph(): DocsGraph {
       if (anchor) {
         const slugs = headingSlugsByDoc.get(targetDocPath);
         if (!slugs || !slugs.has(anchor)) {
+          health.broken++;
           broken_links.push({
             source,
             href,
@@ -689,7 +702,9 @@ function getDocsGraph(): DocsGraph {
     .filter((docPath) => !incoming.has(docPath))
     .filter((docPath) => docPath !== navigation[0]?.path);
 
+  for (const orphan of orphan_docs) { const page = healthPages.get(orphan); if (page) page.orphan = true; }
   docsGraphCache = {
+    health: documentationHealth([...healthPages.values()]),
     fingerprint,
     search_text,
     diagnostics,
@@ -711,7 +726,7 @@ export function checkDocumentation() {
     message: link.reason + ' (' + link.href + ')'
   }))];
   if (!navigation.length) errors.push({ file: 'docs', message: 'No Markdown documents found' });
-  return { pages: navigation.length, errors, orphan_docs: graph.orphan_docs };
+  return { pages: navigation.length, errors, orphan_docs: graph.orphan_docs, health: graph.health };
 }
 
 function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: NavItem | null } {
@@ -749,6 +764,16 @@ function renderNotFound(): string {
 }
 app.get('/', (_req: Request, res: Response) => res.status(200).send(renderHome()));
 
+function knowledgeGraph(graph: DocsGraph) {
+  return {
+    nodes: navigation.map(item => ({ id: item.path, title: item.title, tags: item.tags, incoming: graph.incoming.get(item.path)?.size ?? 0, outgoing: graph.outgoing.get(item.path)?.size ?? 0, orphan: graph.orphan_docs.includes(item.path) })),
+    edges: [...graph.outgoing].flatMap(([source, targets]) => [...targets].map(target => ({ source, target })))
+  };
+}
+function safeJson(value: unknown): string {
+  return JSON.stringify(value).replace(/[<>&]/g, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
 function renderInsights(): string {
   const graph = getDocsGraph();
 
@@ -777,7 +802,12 @@ function renderInsights(): string {
   const brokenLinks = graph.broken_links.slice(0, 50);
   const orphanDocs = graph.orphan_docs.slice(0, 50);
 
+  const network = knowledgeGraph(graph);
   const content = renderTemplate('insights_content.html', {
+    health: graph.health,
+    graph_json: safeJson(network),
+    graph_nodes: network.nodes,
+    total_broken: graph.broken_links.length,
     total_pages: totalPages,
     total_words: totalWords,
     total_reading_minutes: totalReadingMinutes,
@@ -804,6 +834,8 @@ app.get('/api/insights', (_req: Request, res: Response) => {
 
   res.json({
     pages: navigation.length,
+    health: graph.health,
+    graph: knowledgeGraph(graph),
     broken_links: graph.broken_links,
     orphan_docs: graph.orphan_docs,
     incoming_counts: incomingCounts
@@ -836,6 +868,7 @@ function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | n
 
   return renderTemplate('layout.html', {
       content: doc.html,
+      page_description: doc.metadata.description,
       title,
       toc: doc.toc,
       navigation,

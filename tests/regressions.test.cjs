@@ -48,6 +48,11 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
     assert.equal(graph.incoming_counts['01-index'], 0);
     assert.equal(graph.broken_links.length, 1);
     assert.equal(graph.broken_links[0].href, 'missing.md');
+    assert.equal(graph.health.pages, 2);
+    assert.ok(graph.health.score >= 0 && graph.health.score < 100);
+    assert.ok(graph.health.issues.some(issue => issue.path === '01-index' && issue.severity === 'error'));
+    assert.deepEqual(graph.graph.edges, [{ source:'01-index', target:'02-guide' }]);
+    assert.equal(graph.graph.nodes.length, 2);
     assert.equal((await get('/docs/secret')).status, 404);
     assert.equal((await get('/docs/03-draft')).status, 404);
     assert.equal((await get('/docs/.hidden/private')).status, 404);
