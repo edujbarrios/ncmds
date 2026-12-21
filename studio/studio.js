@@ -256,24 +256,166 @@
     } catch (error) { show(error.message,true); }
     finally { event.target.value = ''; }
   });
+  // Schema-driven controls are shared across settings categories. Keep edits in
+  // memory until Save; the API only receives fields whose values actually changed.
+  const settingIds = {site_name:'site-name',author:'author',description:'description','theme.preset':'preset','theme.default':'mode'};
+  let settingDraft = {}, settingGroup = 'general', savingSettings = false;
+  function settingsChanges() {
+    return Object.fromEntries(Object.entries(settingDraft).filter(([key,value])=>!Object.is(value,settings.values[key])));
+  }
+  function settingStatus(message='',error=false) {
+    $('settings-status').textContent=message;
+    $('settings-status').classList.toggle('error',error);
+  }
+  function updateSetting(key,value) {
+    settingDraft[key]=value;
+    const count=Object.keys(settingsChanges()).length;
+    settingStatus(count?count+' unsaved '+(count===1?'change':'changes'):'No unsaved changes');
+    $('settings-save').disabled=savingSettings||!count;
+    updatePalettePreview();
+  }
+  function previewPalette(mode) {
+    const base=settings.themePalettes[settingDraft['theme.preset']]?.[mode]||settings.themePalettes.navy[mode];
+    return Object.fromEntries(Object.entries(base).map(([key,color])=>{
+      const override=settingDraft['theme.'+mode+'.'+key];
+      return [key,typeof override==='string'&&/^#[0-9a-f]{6}$/i.test(override)?override:color];
+    }));
+  }
+  function updatePalettePreview() {
+    if(!settings)return;
+    for(const mode of ['dark','light']){
+      const palette=previewPalette(mode);
+      const preview=$('settings-preview-'+mode);
+      if(preview)for(const [key,value] of Object.entries(palette))preview.style.setProperty('--preview-'+key.replaceAll('_','-'),value);
+      document.querySelectorAll('[data-color-mode="'+mode+'"]').forEach(input=>{
+        const color=palette[input.dataset.colorKey];
+        if(input.value!==color)input.value=color;
+        const caption=input.parentElement.querySelector('.color-value');if(caption)caption.textContent=color;
+      });
+    }
+  }
+  function fieldId(key) {return settingIds[key]||'setting-'+key.replaceAll('.','-');}
+  function makeField(field) {
+    const wrapper=document.createElement('label');
+    wrapper.className='setting-field'+(field.type==='boolean'?' setting-toggle':'');
+    const id=fieldId(field.key), name=document.createElement('span');
+    name.textContent=field.label;
+    const input=field.type==='textarea'?document.createElement('textarea'):field.type==='select'?document.createElement('select'):document.createElement('input');
+    input.id=id;
+    input.dataset.setting=field.key;
+    if(field.type==='select'){
+      input.replaceChildren(...field.options.map(option=>new Option(option.label,option.value)));
+      // An advanced or environment-driven current value can be preserved without
+      // coercing it to the first option when the user edits another field.
+      if(!field.options.some(option=>option.value===settingDraft[field.key]))input.append(new Option('Current configuration',settingDraft[field.key]));
+    } else if(field.type==='textarea'){input.rows=3;input.maxLength=field.maxLength;}
+    else if(field.type==='boolean')input.type='checkbox';
+    else if(field.type==='number'){input.type='number';input.min=field.min;input.max=field.max;input.step=field.step;}
+    else {input.type='text';if(field.maxLength)input.maxLength=field.maxLength;}
+    if(field.key.startsWith('sections.'))input.dataset.section=field.key.slice(9);
+    wrapper.htmlFor=id;
+    if(field.type==='boolean'){input.checked=settingDraft[field.key]===true;wrapper.append(input,name);}
+    else {input.value=settingDraft[field.key]??'';wrapper.append(name,input);}
+    input.addEventListener('input',()=>{
+      const value=field.type==='boolean'?input.checked:field.type==='number'?(input.value===''?null:Number(input.value)):input.value;
+      updateSetting(field.key,value);
+    });
+    if(field.hint){const hint=document.createElement('small');hint.className='muted';hint.textContent=field.hint;wrapper.append(hint);}
+    if(field.type==='asset'){
+      input.placeholder='/static/images/logo.png';
+      const box=document.createElement('div');box.className='setting-asset';box.append(wrapper);
+      const upload=document.createElement('button');upload.type='button';upload.className='button secondary';upload.textContent='Upload';
+      upload.setAttribute('aria-label','Upload '+field.label.toLowerCase());
+      const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp';file.hidden=true;
+      upload.addEventListener('click',()=>file.click());
+      file.addEventListener('change',async()=>{
+        const chosen=file.files?.[0];if(!chosen)return;
+        upload.disabled=true;
+        try{
+          if(chosen.size>5*1024*1024)throw new Error('Image exceeds 5 MB');
+          const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(chosen);});
+          const result=await api('image','POST',{name:chosen.name,data});
+          input.value=result.url;updateSetting(field.key,result.url);settingStatus('Asset uploaded to public/images. Save settings to use it.');
+        }catch(error){settingStatus(error.message,true);}
+        finally{upload.disabled=false;file.value='';}
+      });
+      box.append(upload,file);return box;
+    }
+    return wrapper;
+  }
+  function makeColor(field,mode) {
+    const row=document.createElement('div');row.className='setting-color';
+    const name=document.createElement('label');name.htmlFor=fieldId(field.key);name.textContent=field.label;
+    const control=document.createElement('div');control.className='color-control';
+    const input=document.createElement('input');input.type='color';input.id=fieldId(field.key);input.dataset.colorMode=mode;input.dataset.colorKey=field.key.split('.').at(-1);
+    const value=document.createElement('span');value.className='color-value';
+    const override=document.createElement('label');override.className='color-override';
+    const check=document.createElement('input');check.type='checkbox';check.checked=settingDraft[field.key]!==null;
+    check.setAttribute('aria-label','Override '+mode+' '+field.label.toLowerCase());override.append(check,document.createTextNode('Custom'));
+    input.disabled=!check.checked;
+    check.addEventListener('change',()=>{input.disabled=!check.checked;updateSetting(field.key,check.checked?input.value:null);});
+    input.addEventListener('input',()=>updateSetting(field.key,input.value));
+    control.append(input,value,override);row.append(name,control);return row;
+  }
+  function makePreview(mode) {
+    const container=document.createElement('div');container.className='palette-preview';container.id='settings-preview-'+mode;
+    const label=document.createElement('span');label.className='palette-label';label.textContent=mode==='light'?'Light preview':'Dark preview';
+    const sample=document.createElement('div');sample.className='palette-sample';
+    const title=document.createElement('strong');title.textContent='Getting started';
+    const description=document.createElement('p');description.textContent='Everything you need to use your documentation.';
+    const indicators=document.createElement('div');indicators.className='palette-sample-actions';
+    const button=document.createElement('span');button.className='palette-sample-button';button.textContent='Read docs';
+    const link=document.createElement('span');link.className='palette-sample-link';link.textContent='Learn more';
+    const code=document.createElement('code');code.textContent='ncmds dev';
+    indicators.append(button,link);sample.append(title,description,indicators,code);container.append(label,sample);return container;
+  }
+  function renderSettingGroup(id) {
+    settingGroup=id;
+    const group=settings.groups.find(item=>item.id===id)||settings.groups[0];
+    const content=$('settings-content');content.replaceChildren();content.scrollTop=0;
+    document.querySelectorAll('#settings-nav button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.group===group.id)));
+    const heading=document.createElement('h3');heading.textContent=group.label;content.append(heading);
+    const fields=document.createElement('div');fields.className='settings-fields';
+    for(const field of group.fields.filter(field=>field.type!=='color'))fields.append(makeField(field));
+    content.append(fields);
+    if(group.id==='appearance'){
+      const previews=document.createElement('div');previews.className='palette-previews';previews.append(makePreview('dark'),makePreview('light'));content.append(previews);
+      for(const mode of ['dark','light']){
+        const details=document.createElement('details');details.className='palette-details';
+        const summary=document.createElement('summary');summary.textContent=(mode==='dark'?'Dark':'Light')+' color overrides';
+        const grid=document.createElement('div');grid.className='palette-colors';
+        for(const field of group.fields.filter(field=>field.type==='color'&&field.key.startsWith('theme.'+mode+'.')))grid.append(makeColor(field,mode));
+        details.append(summary,grid);content.append(details);
+      }
+    }
+    if(group.id==='branding'||group.id==='homepage'){
+      const hint=document.createElement('p');hint.className='muted small';hint.textContent='Uploaded files are saved immediately in public/images. Save settings to use them on the website.';content.append(hint);
+    }
+    updatePalettePreview();
+  }
+  function renderSettings() {
+    settingDraft={...settings.values};settingGroup='general';
+    const nav=$('settings-nav');nav.replaceChildren();
+    for(const group of settings.groups){
+      const button=document.createElement('button');button.type='button';button.dataset.group=group.id;button.textContent=group.label;
+      button.addEventListener('click',()=>renderSettingGroup(group.id));nav.append(button);
+    }
+    renderSettingGroup(settingGroup);settingStatus('No unsaved changes');$('settings-save').disabled=true;
+  }
   $('settings-button').addEventListener('click', async () => {
-    try {
-      settings = await api('settings');
-      $('site-name').value = settings.site_name; $('author').value = settings.author; $('description').value = settings.description;
-      $('preset').replaceChildren(...settings.palettes.map(value => new Option(value,value)));
-      $('preset').value = settings.preset; $('mode').value = settings.mode;
-      document.querySelectorAll('[data-section]').forEach(input => input.checked = !!settings.sections[input.dataset.section]);
-      $('settings-dialog').showModal();
-    } catch (error) { show(error.message,true); }
+    try {settings=await api('settings');renderSettings();$('settings-dialog').showModal();}
+    catch(error){show(error.message,true);}
   });
-  $('settings-form').addEventListener('submit', async event => {
+  $('settings-form').addEventListener('submit',async event=>{
     event.preventDefault();
+    if(savingSettings||!settings)return;
+    const changes=settingsChanges();if(!Object.keys(changes).length)return;
+    savingSettings=true;$('settings-save').disabled=true;$('settings-content').inert=true;$('settings-nav').inert=true;settingStatus('Saving…');
     try {
-      settings = await api('settings','PUT',{ version:settings.version, site_name:$('site-name').value,
-        author:$('author').value, description:$('description').value, preset:$('preset').value, mode:$('mode').value,
-        sections:Object.fromEntries([...document.querySelectorAll('[data-section]')].map(input => [input.dataset.section,input.checked])) });
-      $('settings-dialog').close(); show('Settings saved to config/config.yaml.'); schedulePreview();
-    } catch(error) { show(error.message,true); $('settings-dialog').close(); }
+      settings=await api('settings','PUT',{version:settings.version,changes});
+      settingDraft={...settings.values};$('settings-dialog').close();show('Settings saved to config/config.yaml.');schedulePreview();
+    }catch(error){settingStatus(error.message,true);}
+    finally{savingSettings=false;$('settings-content').inert=false;$('settings-nav').inert=false;$('settings-save').disabled=!Object.keys(settingsChanges()).length;}
   });
   function openBuild(mode) {
     if (dirty || busy) { show('Save your changes before checking or exporting.',true); return; }
@@ -295,9 +437,17 @@
     } catch(error) { $('build-output').textContent = error.message; show('Operation failed.',true); }
     finally { $('run-build').disabled = false; }
   });
-  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
-  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); save(); } });
-  window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+  function canCloseSettings(){
+    if(savingSettings)return false;
+    return !settings||!Object.keys(settingsChanges()).length||window.confirm('Discard unsaved site settings?');
+  }
+  $('settings-dialog').addEventListener('cancel',event=>{if(!canCloseSettings())event.preventDefault();});
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
+    if(button.dataset.close==='settings-dialog'&&!canCloseSettings())return;
+    $(button.dataset.close).close();
+  }));
+  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });
+  window.addEventListener('beforeunload', event => { if (dirty || ($('settings-dialog').open && settings && Object.keys(settingsChanges()).length)) { event.preventDefault(); event.returnValue = ''; } });
   async function initialize() {
     if (!token) throw new Error('Open the session URL printed by ncmds studio.');
     await refreshList(); if (docs[0]) await openDoc(docs[0]); else setDocument(null);

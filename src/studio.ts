@@ -10,7 +10,8 @@ import { markdownCallouts } from './callouts';
 import { slugify } from './slug';
 import { studioGit } from './studio-git';
 import { readRedirects, retargetRedirects } from './redirects';
-import { resolveTheme, presets } from './theme';
+import { resolveTheme } from './theme';
+import { settingsModel, patchSettings } from './studio-settings';
 
 const engine = path.resolve(__dirname, '../..');
 const MAX_DOC = 2 * 1024 * 1024;
@@ -63,9 +64,9 @@ function readText(file: string): string {
   if (!stat.isFile() || stat.isSymbolicLink() || stat.size > MAX_DOC) throw new StudioError(400, 'File is not a supported text document');
   return fs.readFileSync(file, 'utf8');
 }
-function writeAtomic(file: string, value: string) {
+function writeAtomic(file: string, value: string, mode?:number) {
   const temp = path.join(path.dirname(file), '.ncmds-' + crypto.randomBytes(8).toString('hex'));
-  try { fs.writeFileSync(temp, value, { flag: 'wx' }); fs.renameSync(temp, file); }
+  try { fs.writeFileSync(temp, value, { flag: 'wx', ...(mode===undefined?{}:{mode}) }); fs.renameSync(temp, file); }
   finally { fs.rmSync(temp, { force: true }); }
 }
 function requireVersion(raw: string, version: unknown) {
@@ -220,29 +221,32 @@ export function createStudioApp(projectDirectory: string, token: string) {
     res.json({ success: true });
   });
 
+  const sourceCheckout = fs.existsSync(path.join(project,'templates','layout.html'));
   function settings() {
-    const raw = readText(configFile), c = configMapping(raw);
-    return { version: digest(raw), site_name: String(c.site_name ?? ''), author: String(c.author ?? ''), description: String(c.description ?? ''),
-      preset: String(c.theme?.preset ?? 'navy'), mode: c.theme?.default === 'light' ? 'light' : 'dark',
-      palettes: Object.keys(presets), sections: Object.fromEntries(['search','sidebar','toc','insights','backlinks','reading_preferences'].map(key => [key,c.sections?.[key] !== false])) };
+    const file = safePath(project,'config/config.yaml');
+    const raw = readText(file);
+    return { version:digest(raw), ...settingsModel(configMapping(raw),sourceCheckout) };
   }
-  app.get('/api/settings', (_req, res) => res.json(settings()));
-  app.put('/api/settings', (req, res) => {
-    const raw = readText(configFile), c = configMapping(raw);
-    requireVersion(raw, req.body?.version);
-    const { site_name, author, description, preset, mode, sections } = req.body ?? {};
-    if (!Object.hasOwn(presets, preset) || !['light','dark'].includes(mode)) throw new StudioError(400, 'Unknown appearance option');
-    c.site_name = boundedString(site_name, 200, 'site name').trim();
-    if (!c.site_name) throw new StudioError(400, 'Site name is required');
-    c.author = boundedString(author, 200, 'author');
-    c.description = boundedString(description, 1000, 'description');
-    c.theme = { ...c.theme, preset, default: mode };
-    c.sections = { ...c.sections };
-    for (const key of ['search','sidebar','toc','insights','backlinks','reading_preferences']) {
-      if (typeof sections?.[key] !== 'boolean') throw new StudioError(400, 'Invalid section');
-      c.sections[key] = sections[key];
+  app.get('/api/settings', (_req,res) => res.json(settings()));
+  app.put('/api/settings', (req,res) => {
+    const file = safePath(project,'config/config.yaml'), raw = readText(file);
+    requireVersion(raw,req.body?.version);
+    let changes = req.body?.changes;
+    if (changes===undefined) {
+      // Compatibility with the original local settings dialog.
+      const legacy=req.body??{};
+      changes={};
+      for (const [key,value] of Object.entries({site_name:legacy.site_name,author:legacy.author,description:legacy.description,'theme.preset':legacy.preset,'theme.default':legacy.mode})) if(value!==undefined)changes[key]=value;
+      for (const key of ['search','sidebar','toc','insights','backlinks','reading_preferences']) if(Object.hasOwn(legacy.sections??{},key)) changes['sections.'+key]=legacy.sections[key];
     }
-    writeAtomic(configFile, yaml.dump(c, { lineWidth: 100 }));
+    let next:string;
+    try {next=patchSettings(raw,changes,sourceCheckout);}
+    catch(error) {throw new StudioError(400,error instanceof Error?error.message:'Invalid settings');}
+    if (next!==raw) {
+      const mode=fs.statSync(file).mode & 0o777;
+      // Preserve restrictive permissions where the YAML stores local credentials.
+      writeAtomic(file,next,mode);
+    }
     res.json(settings());
   });
 
