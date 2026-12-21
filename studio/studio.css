@@ -54,3 +54,15 @@ input:not([type=checkbox]),textarea:not(#markdown),select{min-width:0;width:100%
 .color-value{font-size:11px;font-family:monospace;color:var(--muted)}
 .color-override{display:flex;align-items:center;gap:3px;font-size:11px}
 @media(max-width:640px){.settings-heading,.settings-footer{padding:12px}.settings-layout{display:flex;flex-direction:column;overflow:hidden}#settings-nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px;flex-shrink:0}.settings-content{padding:14px;min-height:0}.settings-fields,.palette-previews,.palette-colors{grid-template-columns:1fr}.settings-footer{flex-wrap:wrap}.settings-footer .dialog-actions{margin-left:auto}}
+
+.setting-collections{grid-column:1/-1;min-width:0}
+.collection-content[hidden]{display:none}
+.collection-content{display:grid;gap:12px}
+.collection-list{display:grid;gap:12px}
+.collection-card{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff;min-width:0}
+.collection-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.collection-card-heading .button{font-size:12px;padding:5px 8px}
+.collection-text{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.collection-text summary{cursor:pointer;font-size:13px;font-weight:600}
+.collection-content>#collection-add{justify-self:start}
+@media(max-width:640px){.collection-card .form-grid{grid-template-columns:1fr}}

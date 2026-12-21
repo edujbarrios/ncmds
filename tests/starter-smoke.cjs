@@ -300,6 +300,28 @@ test('installed Studio renders and saves documents locally', async () => {
     const fit=await page.locator('#settings-dialog').evaluate(dialog=>dialog.getBoundingClientRect().width<=window.innerWidth&&dialog.scrollWidth<=dialog.clientWidth+1);
     assert.ok(fit,'settings dialog fits mobile viewport');
     await page.locator('#settings-dialog [data-close="settings-dialog"]').first().click();
+    await page.setViewportSize({width:1440,height:900});
+    await page.locator('#settings-button').click();
+    await page.locator('[data-group="localization"]').click();
+    await page.locator('#collections-enabled').check();
+    const collection=page.locator('.collection-card').first();
+    await collection.locator('[data-collection-field="id"]').fill('v2-es');
+    await collection.locator('[data-collection-field="version"]').fill('2');
+    await collection.locator('[data-collection-field="language"]').fill('es');
+    await collection.locator('[data-collection-field="path"]').fill('guides');
+    await collection.locator('[data-collection-field="label"]').fill('Español v2');
+    await collection.locator('summary').click();
+    await collection.locator('[data-collection-text="sidebar_title"]').fill('Documentación');
+    assert.equal(await page.locator('#collection-default').inputValue(),'v2-es');
+    await page.locator('[data-group="interface"]').click();
+    await page.locator('#setting-ui_text-nav_next').fill('Siguiente');
+    await page.locator('#settings-save').click();
+    await page.locator('#status').filter({hasText:'Settings saved'}).waitFor();
+    const localized=fs.readFileSync(path.join(temp,'config/config.yaml'),'utf8');
+    assert.match(localized,/default_collection: v2-es/);
+    assert.match(localized,/sidebar_title: Documentación/);
+    assert.match(localized,/nav_next: Siguiente/);
+    assert.equal(fs.existsSync(path.join(temp,'docs/guides/02-new.md')),true);
     assert.deepEqual(errors,[]);
   } finally {if(browser) await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(temp,{recursive:true,force:true});}
 });

@@ -242,6 +242,7 @@ export function createStudioApp(projectDirectory: string, token: string) {
     let next:string;
     try {next=patchSettings(raw,changes,sourceCheckout);}
     catch(error) {throw new StudioError(400,error instanceof Error?error.message:'Invalid settings');}
+    if (Buffer.byteLength(next)>MAX_DOC) throw new StudioError(400,'Configuration is too large');
     if (next!==raw) {
       const mode=fs.statSync(file).mode & 0o777;
       // Preserve restrictive permissions where the YAML stores local credentials.
