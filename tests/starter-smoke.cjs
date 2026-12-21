@@ -221,3 +221,40 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('installed Studio renders and saves documents locally', async () => {
+  const os = require('node:os');
+  const project = process.env.NCMDS_STARTER_DIR;
+  const {createStudioApp} = require(path.join(project,'node_modules/ncmds/dist/src/studio.js'));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(),'studio-browser-'));
+  fs.mkdirSync(path.join(temp,'config')); fs.mkdirSync(path.join(temp,'docs'));
+  fs.writeFileSync(path.join(temp,'config/config.yaml'),'site_name: Studio test\nauthor: Team\ndescription: Demo\n');
+  fs.writeFileSync(path.join(temp,'docs/01-index.md'),'# Studio document\n');
+  const server = createStudioApp(temp,'browser-test-token').listen(0,'127.0.0.1');
+  await new Promise((resolve,reject)=>{server.once('listening',resolve);server.once('error',reject);});
+  let browser;
+  try {
+    browser = await chromium.launch({headless:true});
+    const page = await browser.newPage({viewport:{width:1440,height:900}});
+    const errors = [];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.goto('http://127.0.0.1:'+server.address().port+'/#browser-test-token');
+    await page.locator('#current-title').filter({hasText:'01-index.md'}).waitFor();
+    await page.locator('#markdown').fill('# Edited Studio document\n\nA paragraph.');
+    await page.frameLocator('#preview').locator('h1').filter({hasText:'Edited Studio document'}).waitFor();
+    await page.locator('#save-button').click();
+    await page.locator('#status').filter({hasText:'Saved to disk'}).waitFor();
+    assert.match(fs.readFileSync(path.join(temp,'docs/01-index.md'),'utf8'),/Edited Studio document/);
+    await page.locator('#new-button').click();
+    await page.locator('#document-path').fill('guides/02-new.md');
+    await page.locator('#path-submit').click();
+    await page.locator('#current-title').filter({hasText:'guides/02-new.md'}).waitFor();
+    assert.equal(fs.existsSync(path.join(temp,'docs/guides/02-new.md')),true);
+    await page.locator('#settings-button').click();
+    await page.locator('#site-name').fill('Updated site');
+    await page.locator('#settings-form button[type=submit]').click();
+    await page.locator('#status').filter({hasText:'Settings saved'}).waitFor();
+    assert.match(fs.readFileSync(path.join(temp,'config/config.yaml'),'utf8'),/Updated site/);
+    assert.deepEqual(errors,[]);
+  } finally {if(browser) await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(temp,{recursive:true,force:true});}
+});

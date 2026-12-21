@@ -128,3 +128,17 @@ Follow the [deployment guide](06-deployment.md) to publish your own project on V
 | Missing images | Check paths and supported extensions in the [Markdown guide](04-markdown-guide.md). |
 
 [Configuration guide](03-configuration.md) · [Deploy your site](06-deployment.md)
+
+## Edit with NCMDS Studio
+
+Run in your generated project:
+
+```bash
+npx ncmds studio
+```
+
+Open the session URL printed by the CLI. Studio runs on loopback at port 5001 (override with `--port 5002`). The session token grants local write access, so do not share the URL. Stop Studio with Ctrl+C when finished.
+
+Studio supports creating, editing, moving and deleting Markdown files; formatting shortcuts; metadata forms; image uploads to `public/images/`; a sandboxed live Markdown preview; appearance and site section settings; link checks; and static/hybrid builds into `dist/site/`. Use numeric filename prefixes (or the order metadata field) to sort documents. Move or rename links may require updating references; run Check docs afterwards. The preview intentionally disables raw HTML and remote image loading even if your published site enables them.
+
+Your original Markdown and YAML remain the source of truth. Studio does not require a database or send content to an external service. Settings saves preserve other YAML values, but YAML comments and formatting may be rewritten. Commit changes to your repository and publish the export or Node runtime using the deployment guide. Studio does not push to Git or provision hosting automatically.
