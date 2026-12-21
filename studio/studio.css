@@ -66,3 +66,10 @@ input:not([type=checkbox]),textarea:not(#markdown),select{min-width:0;width:100%
 .collection-text summary{cursor:pointer;font-size:13px;font-weight:600}
 .collection-content>#collection-add{justify-self:start}
 @media(max-width:640px){.collection-card .form-grid{grid-template-columns:1fr}}
+
+.setting-optional{display:grid;gap:7px;min-width:0}
+.setting-optional .setting-toggle{min-height:0;border:0;padding:0;font-size:12px}
+.semantic-index-panel{border:1px solid var(--line);border-radius:8px;padding:15px;margin-top:18px}
+.semantic-index-panel h4{margin:0;font-size:15px}
+.semantic-index-panel p{margin:8px 0}
+.semantic-index-output{white-space:pre-wrap;overflow:auto;max-height:180px;background:#182335;color:#e3e9f4;padding:10px;border-radius:6px;overflow-wrap:anywhere;font-size:12px}
