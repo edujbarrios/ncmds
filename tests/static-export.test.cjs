@@ -43,6 +43,13 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     const index = JSON.parse(fs.readFileSync(path.join(out,'search-index.json'),'utf8'));
     assert.equal(index[0].url, '/manual/docs/01-index/');
     assert.equal(index.length, 2);
+    const insights = fs.readFileSync(path.join(out,'insights/index.html'),'utf8');
+    assert.match(insights, /Documentation health/);
+    assert.match(insights, /src="\/manual\/static\/knowledge-graph.js"/);
+    const graphData = JSON.parse(insights.match(/id="knowledge-data">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(graphData.nodes.length,2);
+    assert.deepEqual(graphData.edges,[{source:'01-index',target:'02-getting-started'}]);
+    assert.equal(fs.existsSync(path.join(out,'static/knowledge-graph.js')),true);
     assert.doesNotMatch(JSON.stringify(index), /DRAFT_SECRET|HIDDEN_SECRET/);
     assert.equal(build('--static', '--base-path', '/../bad').status, 1);
     assert.equal(fs.existsSync(path.join(out,'index.html')), true);

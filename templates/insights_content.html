@@ -19,9 +19,56 @@
     </div>
     <div class="insights-card" role="listitem">
         <div class="insights-card-label">{{ config.ui_text.insights_broken }}</div>
-        <div class="insights-card-value">{{ broken_links.length }}</div>
+        <div class="insights-card-value">{{ total_broken }}</div>
     </div>
 </div>
+
+<section class="health-panel" aria-labelledby="health-score-heading">
+    <div class="health-panel-header">
+        <div><h2 id="health-score-heading">Documentation health</h2><p>Checks based on your published Markdown, with actionable improvements.</p></div>
+        <div class="health-score" aria-label="{% if health.score != null %}Health score {{ health.score }} out of 100{% else %}Not measured{% endif %}">{% if health.score != null %}{{ health.score }}<span>/100</span>{% else %}—{% endif %}</div>
+    </div>
+    <div class="health-metrics">
+        {% for metric in health.metrics %}
+        <div class="health-metric">
+            <div class="health-metric-label"><span>{{ metric.label }}</span><strong>{% if metric.score != null %}{{ metric.score }}%{% else %}N/A{% endif %}</strong></div>
+            {% if metric.score != null %}<progress value="{{ metric.score }}" max="100" aria-label="{{ metric.label }}"></progress>{% endif %}
+            <small>{{ metric.passed }} of {{ metric.total }} checks · weight {{ metric.weight }}</small>
+        </div>
+        {% endfor %}
+    </div>
+    <details class="health-actions" {% if health.issues.length %}open{% endif %}>
+        <summary>Recommendations ({{ health.issues.length }})</summary>
+        {% if health.issues.length %}
+        <ul class="insights-list">
+            {% for issue in health.issues %}
+            {% if loop.index <= 50 %}<li><a href="{{ issue.path | doc_url }}">{{ issue.title }}</a> — {{ issue.text }}</li>{% endif %}
+            {% endfor %}
+        </ul>
+        {% if health.issues.length > 50 %}<p>Showing the first 50. Use <code>ncmds check --json</code> for the full report.</p>{% endif %}
+        {% else %}<p>No recommendations from the measured checks.</p>{% endif %}
+    </details>
+    <p class="health-note">Weights are normalized across applicable checks. This is a local Markdown quality indicator, not an external accessibility or SEO audit.</p>
+</section>
+<section class="knowledge-panel" aria-labelledby="knowledge-heading">
+    <h2 id="knowledge-heading">Knowledge graph</h2>
+    <p>Explore internal document links and isolated pages. Select a node to inspect its connections.</p>
+    <div id="knowledge-controls" hidden class="knowledge-controls">
+        <label>Find a document <input id="knowledge-search" type="search" placeholder="Search title, path or tag"></label>
+        <label><input id="knowledge-orphans" type="checkbox"> Orphans only</label>
+        <button id="knowledge-reset" type="button">Reset view</button>
+    </div>
+    <p id="knowledge-status" class="health-note" role="status"></p>
+    <div id="knowledge-canvas" hidden class="knowledge-canvas"></div>
+    <div id="knowledge-detail" class="knowledge-detail" aria-live="polite"></div>
+    <details class="knowledge-doc-list"><summary>All documents ({{ graph_nodes.length }})</summary>
+      <ul class="insights-list">
+      {% for node in graph_nodes %}<li><a data-knowledge-id="{{ node.id }}" href="{{ node.id | doc_url }}">{{ node.title }}</a> <span class="insights-list-meta">{{ node.incoming }} incoming · {{ node.outgoing }} outgoing{% if node.orphan %} · orphan{% endif %}</span></li>{% endfor %}
+      </ul>
+    </details>
+    <script type="application/json" id="knowledge-data">{{ graph_json | safe }}</script>
+    <script src="/static/knowledge-graph.js" defer></script>
+</section>
 
 <h2>{{ config.ui_text.insights_recent }}</h2>
 {% if recently_updated and recently_updated.length %}
