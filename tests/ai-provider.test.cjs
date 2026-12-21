@@ -102,3 +102,28 @@ test('streaming adapters yield only visible text and parse split SSE frames', as
   for await (const delta of requestAiStream(compatible,'first','docs','question')) result.push(delta);
   assert.deepEqual(result, ['Hello']);
 });
+
+test('streaming requires a provider completion event and rejects truncated output', async (t) => {
+  const { requestAiStream } = require('../dist/src/ai-provider.js');
+  const stream = (events) => new Response(events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join(''), { headers: { 'Content-Type': 'text/event-stream' } });
+  const consume = async (config) => {
+    let answer = '';
+    for await (const delta of requestAiStream(config, 'first', 'docs', 'question')) answer += delta;
+    return answer;
+  };
+  const scenarios = [
+    [compatible, { choices: [{ delta: { content: 'Hello' } }] }, { choices: [{ finish_reason: 'stop' }] }],
+    [{ ...compatible, protocol: 'anthropic' }, { type: 'content_block_delta', delta: { type: 'text_delta', text: 'Hello' } }, { type: 'message_stop' }],
+    [{ ...compatible, protocol: 'openai-responses' }, { type: 'response.output_text.delta', delta: 'Hello' }, { type: 'response.completed' }],
+    [{ ...compatible, protocol: 'gemini', api_url: 'https://example.test/models/{model}:generateContent' }, { candidates: [{ content: { parts: [{ text: 'Hello' }] } }] }, { candidates: [{ finishReason: 'STOP' }] }]
+  ];
+  const mocked = t.mock.method(globalThis, 'fetch', async () => stream([]));
+  for (const [config, delta, done] of scenarios) {
+    mocked.mock.mockImplementation(async () => stream([delta]));
+    await assert.rejects(consume(config), /ended before completion/);
+    mocked.mock.mockImplementation(async () => stream([delta, done]));
+    assert.equal(await consume(config), 'Hello');
+  }
+  mocked.mock.mockImplementation(async () => stream([{ choices: [{ delta: { content: 'Partial' }, finish_reason: 'length' }] }]));
+  await assert.rejects(consume(compatible), /did not complete/);
+});

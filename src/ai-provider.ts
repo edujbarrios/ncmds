@@ -162,6 +162,23 @@ export function readAiDelta(config: AIConfig, payload: any): string {
   }
 }
 
+// A clean transport EOF does not prove that the provider completed its answer.
+function streamCompleted(p: Protocol, payload: any): boolean {
+  if (p === 'anthropic') {
+    if (payload?.type === 'message_delta' && payload?.delta?.stop_reason === 'max_tokens') throw new Error('AI response reached its output limit');
+    return payload?.type === 'message_stop';
+  }
+  if (p === 'openai-responses') return payload?.type === 'response.completed';
+  if (p === 'gemini') {
+    const reason = payload?.candidates?.[0]?.finishReason;
+    if (reason && reason !== 'STOP') throw new Error('AI response did not complete successfully');
+    return reason === 'STOP';
+  }
+  const reason = payload?.choices?.[0]?.finish_reason;
+  if (reason && reason !== 'stop') throw new Error('AI response did not complete successfully');
+  return reason === 'stop';
+}
+
 export async function* requestAiStream(config: AIConfig, model: string, context: string, question: string, signal?: AbortSignal): AsyncGenerator<string> {
   const request = buildAiRequest(config, model, context, question);
   const streaming = config.behavior?.streaming !== false;
@@ -184,6 +201,7 @@ export async function* requestAiStream(config: AIConfig, model: string, context:
   const decoder = new TextDecoder();
   let buffer = '';
   let received = false;
+  let completed = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -199,12 +217,15 @@ export async function* requestAiStream(config: AIConfig, model: string, context:
           if (!received) throw new Error('AI stream returned no answer');
           return;
         }
-        const delta = readAiDelta(config, JSON.parse(data));
+        const payload = JSON.parse(data);
+        const delta = readAiDelta(config, payload);
         if (typeof delta === 'string' && delta) { received = true; yield delta; }
+        completed = streamCompleted(p, payload) || completed;
       }
       if (done) break;
       if (buffer.length > 1024 * 1024) throw new Error('AI stream event exceeds limit');
     }
     if (!received) throw new Error('AI stream returned no answer');
+    if (!completed) throw new Error('AI stream ended before completion');
   } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
 }

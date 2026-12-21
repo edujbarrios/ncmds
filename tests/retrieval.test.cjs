@@ -18,3 +18,15 @@ test('whole-site retrieval ranks relevant sections, handles accents and provides
   assert.equal(retrieve(index,'what about that','start','autenticacion tokens').sources[0].url, '/docs/api/auth#autenticación');
   assert.deepEqual(validatedHistory([{role:'system',content:'bad'},{role:'user',content:'good'}]), [{role:'user',content:'good'}]);
 });
+
+test('retrieval rejects generic-only matches and unrelated history, while preserving short queries', () => {
+  const index = buildRetrievalIndex([
+    {path:'database', title:'Database configuration', heading:'Database setup', url:'/docs/database#database-setup', text:'Configure database in production.'},
+    {path:'rockets', title:'Rockets', heading:'Launch', url:'/docs/rockets#launch', text:'Orbital rockets and launch procedures.'}
+  ]);
+  assert.equal(retrieve(index, 'How do I configure interstellar submarines?').sources.length, 0);
+  assert.equal(retrieve(index, 'unrelatedxyz', '', 'database configuration').sources.length, 0);
+  assert.equal(retrieve(index, 'database').sources[0].url, '/docs/database#database-setup');
+  assert.equal(retrieve(index, 'what about that', '', 'database configuration').sources[0].url, '/docs/database#database-setup');
+  assert.ok(retrieve(index, 'summarize this page', 'database').sources.every(source => source.url.startsWith('/docs/database')));
+});

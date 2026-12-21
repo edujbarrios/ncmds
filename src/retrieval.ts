@@ -2,8 +2,9 @@
 export type Section = { path: string; title: string; heading: string; url: string; text: string };
 export type Source = { id: number; title: string; heading: string; url: string; excerpt: string };
 type Indexed = Section & { terms: Map<string, number>; length: number };
-const stop = new Set('a an the and or of to in is it for from with on how what why when where can i my this that please de la el los las un una y o en para por con que qué como cómo es se mi me del al esto esta'.split(' '));
+const stop = new Set('a an the and or of to in is it for from with on how what why when where can i my this that please about please tell me explain de la el los las un una y o en para por con que qué como cómo es se mi me del al esto esta'.split(' '));
 function normalize(value: string) { return value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase(); }
+const generic = new Set('configure configuration setup use using install installation work works example information configurar configuracion usar instalar ejemplo informacion'.split(' '));
 function tokens(value: string) { return (normalize(value).match(/[\p{L}\p{N}_]+/gu) ?? []).filter(term => term.length > 1 && !stop.has(term)); }
 
 export function buildRetrievalIndex(sections: Section[]) {
@@ -31,8 +32,16 @@ export function retrieve(index: RetrievalIndex, question: string, pagePath = '',
   const primary = new Set(tokens(question));
   const history = new Set(tokens(previousQuestion));
   const terms = new Set([...primary, ...history]);
+  const specific = [...primary].filter(term => !generic.has(term));
+  const evidence = specific.length ? specific : [...primary];
+  // Require actual query evidence, not merely a generic verb or a previous topic.
+  const requiredMatches = Math.max(1, Math.ceil(evidence.length / 2));
   const pageIntent = /\b(summari[sz]e|summary|this page|this document|resumen|resume|esta página|este documento)\b/i.test(question);
   const ranked = index.entries.map(entry => {
+    const onPage = Boolean(pagePath) && entry.path === pagePath;
+    const matched = evidence.filter(term => entry.terms.has(term)).length;
+    const historyMatch = evidence.length === 0 && [...history].some(term => entry.terms.has(term));
+    if (pageIntent && pagePath ? !onPage : matched < requiredMatches && !historyMatch) return { entry, score: 0 };
     let score = 0;
     for (const term of terms) {
       const tf = entry.terms.get(term) ?? 0;
