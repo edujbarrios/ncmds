@@ -13,6 +13,7 @@
     <div class="top-actions">
       <button id="settings-button" class="button secondary" type="button">Site settings</button>
       <button id="check-button" class="button secondary" type="button">Check docs</button>
+      <button id="git-button" class="button secondary" type="button">Publish with Git</button>
       <button id="build-button" class="button primary" type="button">Export site</button>
     </div>
   </header>
@@ -45,13 +46,15 @@
       </div>
       <div class="editor-grid">
         <section class="editor-pane">
-          <div class="pane-header"><h2>Markdown</h2><span id="word-count" class="muted small">0 words</span></div>
+          <div class="pane-header"><div class="editor-mode"><button id="markdown-mode" type="button" aria-pressed="true">Markdown</button><button id="visual-mode" type="button" aria-pressed="false">Visual blocks</button></div><span id="word-count" class="muted small">0 words</span></div>
           <label for="markdown" class="sr-only">Markdown source</label>
           <textarea id="markdown" spellcheck="false" disabled placeholder="Choose or create a document to begin."></textarea>
+          <div id="visual-blocks" class="visual-blocks" hidden></div>
           <details id="metadata" class="metadata">
             <summary>Document metadata</summary>
             <div class="form-grid">
               <label>Title<input data-meta="title" placeholder="Navigation title"></label>
+              <label>Description<input data-meta="description" placeholder="Page summary"></label>
               <label>Order<input data-meta="order" type="number" min="0" max="99999"></label>
               <label>Tags<input data-meta="tags" placeholder="api, guide"></label>
               <label>Difficulty<select data-meta="difficulty"><option value="">Default</option><option>beginner</option><option>intermediate</option><option>advanced</option><option>general</option></select></label>
@@ -97,6 +100,14 @@
       </div></fieldset>
       <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary">Save settings</button></div>
     </form>
+  </dialog>
+  <dialog id="git-dialog">
+    <div class="dialog-heading"><h2>Publish with Git</h2><button type="button" class="close" data-close="git-dialog" aria-label="Close">×</button></div>
+    <p id="git-branch" class="muted"></p><p id="git-status" role="status"></p>
+    <div id="git-files" class="git-files"></div>
+    <label>Commit message<input id="git-message" maxlength="300" placeholder="Update documentation"></label>
+    <p class="muted small">Review changed files before committing. Never commit secrets in site settings. Push sends all committed changes on the current branch to the configured origin; branch protection still applies.</p>
+    <div class="dialog-actions"><button type="button" class="button secondary" id="git-refresh">Refresh</button><button type="button" class="button secondary" id="git-commit" disabled>Commit selected</button><button type="button" class="button primary" id="git-push" disabled>Push branch</button></div>
   </dialog>
   <dialog id="build-dialog">
     <form id="build-form">

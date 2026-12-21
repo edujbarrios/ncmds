@@ -253,6 +253,16 @@ test('installed Studio renders and saves documents locally', async () => {
     await page.locator('#save-button').click();
     await page.locator('#status').filter({hasText:'Saved to disk'}).waitFor();
     assert.match(fs.readFileSync(path.join(temp,'docs/01-index.md'),'utf8'),/Edited Studio document/);
+    await page.locator('#visual-mode').click();
+    await page.locator('.visual-card[data-kind="heading"] textarea').fill('Edited visually');
+    await page.frameLocator('#preview').locator('h1').filter({hasText:'Edited visually'}).waitFor();
+    await page.locator('#save-button').click();
+    await page.locator('#status').filter({hasText:'Saved to disk'}).waitFor();
+    assert.match(fs.readFileSync(path.join(temp,'docs/01-index.md'),'utf8'),/^# Edited visually/m);
+    await page.locator('#markdown-mode').click();
+    await page.locator('#git-button').click();
+    await page.locator('#git-branch').filter({hasText:'Initialize Git'}).waitFor();
+    await page.locator('[data-close="git-dialog"]').click();
     await page.locator('#new-button').click();
     await page.locator('#document-path').fill('guides/02-new.md');
     await page.locator('#path-submit').click();

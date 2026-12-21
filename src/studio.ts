@@ -8,13 +8,14 @@ import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import { markdownCallouts } from './callouts';
 import { slugify } from './slug';
+import { studioGit } from './studio-git';
 import { readRedirects, retargetRedirects } from './redirects';
 import { resolveTheme, presets } from './theme';
 
 const engine = path.resolve(__dirname, '../..');
 const MAX_DOC = 2 * 1024 * 1024;
 const MAX_IMAGE = 5 * 1024 * 1024;
-const metadataKeys = ['title', 'tags', 'difficulty', 'owner', 'writer', 'order', 'draft'] as const;
+const metadataKeys = ['title', 'tags', 'difficulty', 'owner', 'writer', 'order', 'draft', 'description'] as const;
 const md = new MarkdownIt({ html: false, linkify: true }).use(markdownCallouts).use(anchor, { slugify });
 const digest = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 class StudioError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -260,6 +261,44 @@ export function createStudioApp(projectDirectory: string, token: string) {
     fs.writeFileSync(target, data, { flag: 'wx' });
     res.status(201).json({ url: '/static/images/' + encodeURIComponent(name) });
   });
+
+  app.post('/api/blocks', (req, res) => {
+    const raw = boundedString(req.body?.raw, MAX_DOC, 'Markdown');
+    const parsed = parseDocument(raw);
+    if (parsed.error) throw new StudioError(400, 'Fix frontmatter in Markdown mode before using visual blocks.');
+    const content = parsed.content, offset = raw.length - content.length;
+    const offsets = [0];
+    for (let i = 0; i < content.length; i++) if (content[i] === '\n') offsets.push(i + 1);
+    const starts = new Map<number, string>();
+    for (const token of md.parse(content, {})) {
+      if (token.level !== 0 || !token.map) continue;
+      const start = offsets[token.map[0]];
+      if (start !== undefined && !starts.has(start)) starts.set(start, token.type.replace(/_open$/, ''));
+    }
+    const ordered = [...starts.keys()].sort((a,b) => a-b);
+    if (content.trim() && !ordered.length) { ordered.push(0); starts.set(0, 'markdown'); }
+    const prefix = raw.slice(0, offset + (ordered[0] ?? content.length));
+    const blocks = ordered.map((start, i) => ({ type: starts.get(start), raw: content.slice(start, ordered[i+1] ?? content.length) }));
+    if (blocks.length > 500) throw new StudioError(400, 'This document has too many visual blocks. Use Markdown mode.');
+    res.json({ prefix, blocks });
+  });
+
+  const publisher = studioGit(project, docs);
+  let gitBusy = false;
+  app.get('/api/git', async (_req, res) => res.json(await publisher.status()));
+  for (const action of ['commit','push'] as const) {
+    app.post('/api/git/' + action, async (req, res) => {
+      if (gitBusy) throw new StudioError(409, 'Git operation already running');
+      gitBusy = true;
+      try {
+        res.json(action === 'commit'
+          ? await publisher.commit(req.body?.branch, req.body?.files, req.body?.message)
+          : await publisher.push(req.body?.branch, req.body?.confirmed));
+      } catch (error) {
+        throw new StudioError(400, error instanceof Error ? error.message : 'Git operation failed');
+      } finally { gitBusy = false; }
+    });
+  }
 
   app.post('/api/preview', (req, res) => {
     const name = relativePath(req.body?.path ?? 'preview.md', '.md');
