@@ -29,13 +29,13 @@ function init(dir, dependency) {
   const title = path.basename(dir).replace(/[-_]+/g, ' ').trim() || 'My Documentation';
   const name = path.basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'my-docs';
   const config = { site_name: title, author: 'Your team', description: 'Documentation for ' + title };
-  write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start', check: 'ncmds check' }, dependencies: { ncmds: dependency }, engines: { node: '>=22' } }, null, 2) + '\n');
+  write(dir, 'package.json', JSON.stringify({ name, version: '0.1.0', private: true, scripts: { dev: 'ncmds dev', build: 'ncmds build', start: 'ncmds start', check: 'ncmds check' }, dependencies: { ncmds: dependency }, engines: { node: '^22.9.0 || 24.x' } }, null, 2) + '\n');
   write(dir, 'config/config.yaml', '# Edit these three values, then add Markdown files in docs/.\n# All other settings are optional. Readers choose their own colors and layout.\n' + yaml.dump(config, { lineWidth: 100 }));
   write(dir, 'docs/01-index.md', '# Welcome\n\nThis is your documentation. Edit this file to get started.\n\n[Next: Getting started](02-getting-started.md)\n');
   write(dir, 'docs/02-getting-started.md', '# Getting started\n\nAdd Markdown files to the docs folder.\n\n## Example\n\n\`\`\`javascript\nconsole.log("Hello, documentation!");\n\`\`\`\n');
   write(dir, 'public/.gitkeep', '');
   write(dir, 'api/index.js', "module.exports = require('ncmds').default;\n");
-  write(dir, 'vercel.json', JSON.stringify({ version: 2, framework: null, buildCommand: 'npm run build', routes: [{ src: '/(.*)', dest: '/api/index.js' }], functions: { 'api/index.js': { maxDuration: 10, includeFiles: '{docs/**,config/**,public/**,ncmds-runtime/**}' } } }, null, 2) + '\n');
+  write(dir, 'vercel.json', JSON.stringify({ version: 2, framework: null, buildCommand: 'npm run build', routes: [{ src: '/(.*)', dest: '/api/index.js' }], functions: { 'api/index.js': { maxDuration: 30, includeFiles: '{docs/**,config/**,public/**,ncmds-runtime/**}' } } }, null, 2) + '\n');
   write(dir, '.gitignore', 'node_modules/\nncmds-runtime/\ndist/\n.vercel/\n.env\n.env.*\n!.env.example\n');
   write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nNCMDS_AI_API_KEY=\n# LLM7_API_KEY=\n');
   write(dir, 'README.md', '# ' + title + '\n\nRun npm install, then npm run dev. Edit docs/ and config/config.yaml. Add assets to public/ (served at /static/). Push this project to GitHub and import it in Vercel with Framework Preset Other. Commit package-lock.json. No fork of NCMDS is needed.\n');

@@ -45,7 +45,7 @@ export function exportStatic(options: { basePath?: string; hybrid?: boolean } = 
     if (inside(relative) || inside(reverse)) throw new Error('Export directory overlaps a source directory');
   }
   const stage = fs.mkdtempSync(path.join(parent, '.ncmds-site-'));
-  const pageUrls = new Set(['/', '/docs', '/insights', ...snapshot.pages.map(page => page.url)]);
+  const pageUrls = new Set(['/', '/docs', '/insights', ...snapshot.pages.map(page => page.url), ...snapshot.aliases.map(alias => alias.url)]);
   const publicUrl = (url: string) => {
     const parts = url.match(/^([^?#]*)(.*)$/);
     if (!parts) return url;
@@ -58,12 +58,42 @@ export function exportStatic(options: { basePath?: string; hybrid?: boolean } = 
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, content);
   };
+  const rewriteUrl = (value: string) => /^\/(?!\/)/.test(value) ? publicUrl(value) : value;
+  // A srcset URL may itself contain commas (for example a data URI).
+  // Identify candidate URLs before reading their optional descriptors.
+  const rewriteSrcset = (value: string) => {
+    let output = '', position = 0;
+    while (position < value.length) {
+      const start = position;
+      while (position < value.length && /[\s,]/.test(value[position])) position++;
+      output += value.slice(start, position);
+      const urlStart = position;
+      while (position < value.length && !/\s/.test(value[position])) position++;
+      const url = value.slice(urlStart, position);
+      const bare = url.replace(/,+$/, '');
+      output += rewriteUrl(bare) + url.slice(bare.length);
+      if (bare.length !== url.length) continue;
+      const descriptorStart = position;
+      let parentheses = 0;
+      while (position < value.length) {
+        const char = value[position++];
+        if (char === '(') parentheses++;
+        else if (char === ')') parentheses = Math.max(0, parentheses - 1);
+        else if (char === ',' && !parentheses) break;
+      }
+      output += value.slice(descriptorStart, position);
+    }
+    return output;
+  };
   const transform = (html: string) => {
-    // All engine URLs are root-relative; rewrite only HTML URL attributes.
-    const rewritten = html.replace(/\b(href|src|action)=(["'])(\/(?!\/)[^"']*)\2/g,
-      (_match, attr: string, quote: string, url: string) => attr + '=' + quote + publicUrl(url) + quote);
+    // Match whole opening tags and real attribute names, not data-href or text.
+    const rewritten = html.replace(/<[a-z][\w:-]*\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi, tag =>
+      tag.replace(/(\s)(href|src|action|poster|srcset)(\s*=\s*)(["'])(.*?)\4/gi,
+        (_match, space: string, attr: string, equals: string, quote: string, value: string) =>
+          space + attr + equals + quote + (attr.toLowerCase() === 'srcset' ? rewriteSrcset(value) : rewriteUrl(value)) + quote));
     return rewritten.replace(/<head>/i, '<head><meta name="ncmds-static-search" content="' + base + '/search-index.json">');
   };
+  const redirect = (url: string) => '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + url + '"><link rel="canonical" href="' + url + '"><a href="' + url + '">Open documentation</a>';
   try {
     copyFiles(snapshot.staticDir, path.join(stage, 'static'), file => !file.endsWith('.ts'));
     copyFiles(path.resolve('public'), path.join(stage, 'static'), () => true);
@@ -72,11 +102,14 @@ export function exportStatic(options: { basePath?: string; hybrid?: boolean } = 
     write('index.html', transform(snapshot.home));
     write('404.html', transform(snapshot.notFound));
     const first = publicUrl(snapshot.firstUrl);
-    write('docs/index.html', '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=' + first + '"><a href="' + first + '">Open documentation</a>');
+    write('docs/index.html', redirect(first));
     for (const page of snapshot.pages) {
       // The unencoded filename is used on disk; browsers request the encoded URL.
       if (page.path.split('/').some(part => !part || part === '.' || part === '..' || part.includes('\\'))) throw new Error('Unsafe document path');
       write('docs/' + page.path + '/index.html', transform(page.html));
+    }
+    for (const alias of snapshot.aliases) {
+      write('docs/' + alias.path + '/index.html', redirect(publicUrl(alias.targetUrl)));
     }
     if (snapshot.insights) write('insights/index.html', transform(snapshot.insights));
     write('search-index.json', JSON.stringify(snapshot.search.map(item => ({ ...item, url: publicUrl(item.url) }))));
