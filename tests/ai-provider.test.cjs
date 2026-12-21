@@ -82,3 +82,23 @@ test('request transport parses native answers and rejects upstream errors', asyn
   mocked.mock.mockImplementation(async () => new Response('', { status: 429 }));
   await assert.rejects(requestAiAnswer(config, 'first', 'docs', 'question'), /provider returned an error/);
 });
+
+test('streaming adapters yield only visible text and parse split SSE frames', async (t) => {
+  const { requestAiStream, readAiDelta } = require('../dist/src/ai-provider.js');
+  assert.equal(readAiDelta({...compatible, protocol:'anthropic'}, {type:'content_block_delta', delta:{type:'text_delta',text:'Hi'}}), 'Hi');
+  assert.equal(readAiDelta({...compatible, protocol:'openai-responses'}, {type:'response.output_text.delta',delta:'Hi'}), 'Hi');
+  assert.equal(readAiDelta({...compatible, protocol:'gemini'}, {candidates:[{content:{parts:[{thought:true,text:'hidden'},{text:'Hi'}]}}]}), 'Hi');
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    assert.equal(JSON.parse(init.body).stream, true);
+    const encoder = new TextEncoder();
+    const body = new ReadableStream({ start(controller) {
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Hel'));
+      controller.enqueue(encoder.encode('lo"}}]}\n\ndata: [DONE]\n\n'));
+      controller.close();
+    } });
+    return new Response(body, {headers:{'Content-Type':'text/event-stream'}});
+  });
+  const result = [];
+  for await (const delta of requestAiStream(compatible,'first','docs','question')) result.push(delta);
+  assert.deepEqual(result, ['Hello']);
+});

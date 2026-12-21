@@ -527,3 +527,9 @@
         left: 10px;
     }
 }
+
+.ai-chat-reader-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding: .5rem .75rem; border-bottom: 1px solid var(--border-color); font-size: .75rem; }
+.ai-chat-reader-tools select, .ai-chat-reader-tools button { background: var(--surface-color); border: 1px solid var(--border-color); color: var(--text-color); border-radius: .4rem; padding: .35rem .5rem; font: inherit; }
+.ai-chat-reader-tools button { cursor: pointer; }
+.ai-chat-sources { display: grid; gap: .4rem; padding: .6rem 0 0; margin: .6rem 0 0; border-top: 1px solid var(--border-color); list-style: none; font-size: .8rem; }
+.ai-chat-sources a { color: var(--link-color); text-decoration: underline; overflow-wrap: anywhere; }

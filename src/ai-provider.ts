@@ -151,3 +151,60 @@ export async function listAiModels(config: AIConfig) {
     return { models: models.length ? models : fallback, success: true };
   } catch { return { models: fallback, success: true, fallback: true }; }
 }
+
+export function readAiDelta(config: AIConfig, payload: any): string {
+  if (payload?.error || payload?.type === 'error' || ['response.failed', 'response.incomplete'].includes(payload?.type)) throw new Error('AI stream failed');
+  switch (protocol(config)) {
+    case 'anthropic': return payload?.type === 'content_block_delta' && payload?.delta?.type === 'text_delta' ? payload.delta.text ?? '' : '';
+    case 'openai-responses': return payload?.type === 'response.output_text.delta' ? payload.delta ?? '' : '';
+    case 'gemini': return (payload?.candidates?.[0]?.content?.parts ?? []).filter((part: any) => !part.thought && typeof part.text === 'string').map((part: any) => part.text).join('');
+    default: return payload?.choices?.[0]?.delta?.content ?? '';
+  }
+}
+
+export async function* requestAiStream(config: AIConfig, model: string, context: string, question: string, signal?: AbortSignal): AsyncGenerator<string> {
+  const request = buildAiRequest(config, model, context, question);
+  const streaming = config.behavior?.streaming !== false;
+  const p = protocol(config);
+  if (streaming && p === 'gemini') {
+    request.url.pathname = request.url.pathname.replace(/:generateContent$/, ':streamGenerateContent');
+    request.url.searchParams.set('alt', 'sse');
+  } else if (streaming) request.body.stream = true;
+  const timeout = Number(config.behavior?.request_timeout_ms ?? 8000);
+  const timer = AbortSignal.timeout(Number.isFinite(timeout) ? Math.min(120000, Math.max(1000, timeout)) : 8000);
+  const response = await fetch(request.url, { method: 'POST', headers: request.headers, body: JSON.stringify(request.body),
+    signal: signal ? AbortSignal.any([signal, timer]) : timer, redirect: 'error' });
+  if (!response.ok) throw new Error('AI provider returned an error');
+  if (!streaming || !response.headers.get('content-type')?.includes('text/event-stream')) {
+    yield readAiAnswer(config, await response.json());
+    return;
+  }
+  if (!response.body) throw new Error('AI stream has no body');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let received = false;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? '';
+      if (done && buffer) lines.push(buffer);
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (!data) continue;
+        if (data === '[DONE]') {
+          if (!received) throw new Error('AI stream returned no answer');
+          return;
+        }
+        const delta = readAiDelta(config, JSON.parse(data));
+        if (typeof delta === 'string' && delta) { received = true; yield delta; }
+      }
+      if (done) break;
+      if (buffer.length > 1024 * 1024) throw new Error('AI stream event exceeds limit');
+    }
+    if (!received) throw new Error('AI stream returned no answer');
+  } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
+}

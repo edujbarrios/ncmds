@@ -115,6 +115,34 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
       body: JSON.stringify({ question: 'test', page_content: 'test', model: 'not-allowed' })
     });
     assert.equal(denied.status, 400);
+    fs.writeFileSync(path.join(docs, '10-auth.md'), '# API\n## Authentication\nUse TOKEN123 for authentication.');
+    const nativeFetch = globalThis.fetch;
+    let providerCalls = 0;
+    globalThis.fetch = async (url, init) => {
+      if (String(url).startsWith('https://example.invalid/')) {
+        providerCalls++;
+        const body = JSON.parse(init.body);
+        assert.match(JSON.stringify(body), /TOKEN123/);
+        assert.doesNotMatch(JSON.stringify(body), /CLIENT_INJECTED_TEXT/);
+        return Response.json({choices:[{message:{content:'Use the token [1]'}}]});
+      }
+      return nativeFetch(url, init);
+    };
+    try {
+      const response = await fetch(base + '/api/ai-chat', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ question:'Authentication token', page_path:'01-index', page_content:'CLIENT_INJECTED_TEXT', model:'test-model' }) });
+      assert.equal(response.status, 200);
+      const answer = await response.json();
+      assert.equal(answer.sources[0].url, '/docs/10-auth#authentication');
+      assert.equal(answer.answer, 'Use the token [1]');
+      const missing = await fetch(base + '/api/ai-chat', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ question:'unrelatedxyz', model:'test-model', stream:true }) });
+      const events = (await missing.text()).trim().split('\n').map(JSON.parse);
+      assert.deepEqual(events[0].sources, []);
+      assert.equal(events.at(-1).type, 'done');
+      assert.equal(providerCalls, 1);
+    } finally { globalThis.fetch = nativeFetch; }
+
   } finally {
     if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     process.chdir(originalCwd);
