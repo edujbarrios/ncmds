@@ -56,6 +56,9 @@ interface StaticSearchRow {
     let mobileSearchClose: HTMLElement | null = null;
     let searchBackdrop: HTMLElement | null = null;
     let searchStatus: HTMLElement | null = null;
+    let semanticActions: HTMLElement | null = null;
+    let semanticButton: HTMLButtonElement | null = null;
+    let semanticStatus: HTMLElement | null = null;
     function announce(message: string) { if (searchStatus) searchStatus.textContent = message; }
     
     /**
@@ -70,6 +73,18 @@ interface StaticSearchRow {
         mobileSearchClose = document.getElementById('searchMobileClose');
         searchBackdrop = document.getElementById('searchBackdrop');
         searchStatus = document.getElementById('searchStatus');
+        if (!document.querySelector('meta[name="ncmds-static-search"]')) {
+            semanticActions = document.getElementById('searchSemanticActions');
+            semanticButton = document.getElementById('searchSemantic') as HTMLButtonElement | null;
+            semanticStatus = document.getElementById('searchSemanticStatus');
+            semanticButton?.addEventListener('click', () => {
+                const value = searchInput?.value.trim() ?? '';
+                if (parseSearchInput(value).query.length < MIN_QUERY_LENGTH) return;
+                cancelPendingSearch();
+                showLoading();
+                void performSearch(value, requestGeneration, true);
+            });
+        }
         
         if (!searchInput || !searchResults) {
             console.warn('Search elements not found');
@@ -346,7 +361,7 @@ interface StaticSearchRow {
         return { results: results.slice(0, 10), filters: parsed.filters };
     }
 
-    async function performSearch(rawInput: string, generation: number) {
+    async function performSearch(rawInput: string, generation: number, semantic = false) {
         if (generation !== requestGeneration) return;
         const controller = new AbortController();
         pendingRequest = controller;
@@ -356,6 +371,8 @@ interface StaticSearchRow {
             limit: '10'
         });
 
+        if (semantic) params.set('semantic', 'true');
+        if (semanticButton) semanticButton.disabled = true;
         const collection = document.querySelector('.markdown-body')?.getAttribute('data-collection');
         if (collection) params.set('collection', collection);
         if (parsed.filters.tag) {
@@ -386,12 +403,19 @@ interface StaticSearchRow {
             currentResultIndex = -1;
             
             displayResults(currentResults, parsed.query, data.filters || parsed.filters);
+            if (semanticActions) semanticActions.hidden = parsed.query.length < MIN_QUERY_LENGTH;
+            if (semanticStatus) semanticStatus.textContent = semantic
+                ? (data.semantic ? 'Keyword and meaning matches.' : 'Meaning search unavailable; showing keyword matches.')
+                : 'Sends your query to the configured AI provider.';
         } catch (error) {
             if (generation !== requestGeneration || controller.signal.aborted) return;
             console.error('Search error:', error);
             showError('Search failed. Please try again.');
         } finally {
-            if (pendingRequest === controller) pendingRequest = null;
+            if (pendingRequest === controller) {
+                pendingRequest = null;
+                if (semanticButton) semanticButton.disabled = false;
+            }
         }
     }
     
@@ -675,6 +699,7 @@ interface StaticSearchRow {
     function showLoading() {
         if (!searchResultsContent) return;
         announce('Searching');
+        if (semanticActions) semanticActions.hidden = true;
         
         searchResultsContent.innerHTML = `
             <div class="search-loading">

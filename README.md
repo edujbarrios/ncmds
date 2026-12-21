@@ -130,3 +130,7 @@ Created by [Eduardo J. Barrios](https://github.com/edujbarrios) · [MIT License]
 ## Visual editor (Studio)
 
 Inside a generated project, run `npx ncmds studio` and open the local session URL printed in your terminal. Edit Markdown with live previews, create and move pages, manage metadata and appearance, upload images, check links and export static or hybrid documentation without manually editing configuration files. Studio runs only on localhost and never adds write endpoints to published documentation.
+
+### Intelligent discovery
+
+Optional OpenAI-compatible embeddings enable meaning-based search and hybrid AI citations. Configure `ai_chat.embeddings`, set `NCMDS_EMBEDDINGS_API_KEY`, then run `npx ncmds index` in a generated project and commit the derived index. Keyword search remains available without AI. Enable `ai_chat.gap_analytics` for anonymous, process-local retrieval-miss counts in Insights. See [configuration](docs/03-configuration.md) for privacy, limits and deployment details.

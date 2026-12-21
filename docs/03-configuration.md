@@ -307,3 +307,23 @@ documentation:
 ```
 
 The version/language selector links to the matching relative page in each collection, or its first published page if no counterpart exists. The sidebar, previous/next navigation, search and AI retrieval are scoped to the current collection. The global Insights view still covers every published page. Collection roots and the configured default documentation entry point work in static builds. Page language and alternate-language links reflect the selected collection. Supply translated Markdown and optional localized UI strings yourself; NCMDS does not automatically translate content or create frozen version copies.
+
+### Optional semantic search and coverage signals
+
+Enable embeddings independently from the chat provider:
+
+```yaml
+ai_chat:
+  embeddings:
+    enabled: true
+    api_url: https://api.openai.com/v1/embeddings
+    model: text-embedding-3-small
+    min_similarity: 0.65
+  gap_analytics: true
+```
+
+Set `NCMDS_EMBEDDINGS_API_KEY` in your shell and deployment environment (or use `auth: none` for a trusted keyless local provider). Run `npx ncmds index` in your documentation project to generate `config/semantic-index.json` and commit that file for deployment. In a source checkout, build first and run `node bin/ncmds.cjs index`. Rebuild the index when public documentation or the embedding model changes. Existing pages with unchanged passages still work if the index is partially stale; changed or removed passages are ignored. The index contains derived vectors and content fingerprints, not API keys. Only public passages are sent to the configured OpenAI-compatible embedding endpoint. Indexing is an explicit, potentially billable operation (up to 2,000 passages and 32 MB).
+
+The live search dropdown offers **Search by meaning (AI)**, an explicit action that sends the query to your embedding provider. Normal typing uses local keyword search. AI chat also uses hybrid lexical + semantic retrieval when a usable index exists. Provider errors, missing indexes, and model changes fall back to keyword retrieval. Version/language scoping and metadata filters remain active. Static exports use keyword search only; no provider credentials are exposed to the browser. Tune the similarity threshold for your chosen model.
+
+When `gap_analytics: true`, live Insights and `/api/insights` show anonymous counts of chat requests for which retrieval found no sources, grouped by the current public page where available. No question text, IP addresses, or user identities are retained. The counts are public, opt-in and process-local; they reset on restart and are not aggregated across Vercel instances. They are review signals rather than proof of missing content. Static exports do not include these counts.

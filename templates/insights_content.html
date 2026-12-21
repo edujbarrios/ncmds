@@ -50,6 +50,18 @@
     </details>
     <p class="health-note">Weights are normalized across applicable checks. This is a local Markdown quality indicator, not an external accessibility or SEO audit.</p>
 </section>
+{% if gap_report %}
+<section class="health-panel" aria-labelledby="gap-heading">
+    <h2 id="gap-heading">Documentation gaps</h2>
+    <p>{{ gap_report.no_source_requests }} AI questions without relevant sources · {{ gap_report.affected_pages }} page contexts</p>
+    {% if gap_report.contexts.length %}
+    <ul class="insights-list">
+        {% for row in gap_report.contexts %}<li class="insights-list-item"><a href="{{ row.path | doc_url }}">{{ row.title }}</a><span class="insights-list-meta">{{ row.count }} without sources</span></li>{% endfor %}
+    </ul>
+    {% else %}<p>No page-context retrieval misses recorded in this process yet.</p>{% endif %}
+    <p class="health-note">Signals for reviewing coverage, not proof of missing content. Anonymous, process-local counts reset on restart and do not aggregate across instances.</p>
+</section>
+{% endif %}
 <section class="knowledge-panel" aria-labelledby="knowledge-heading">
     <h2 id="knowledge-heading">Knowledge graph</h2>
     <p>Explore internal document links and isolated pages. Select a node to inspect its connections.</p>
