@@ -297,6 +297,40 @@ interface SearchResult {
     /**
      * Perform search API call
      */
+    // Static exports have the same search UI but do not require an Express API.
+    let staticIndex = null;
+    async function searchStatic(indexUrl, parsed) {
+        if (!staticIndex) {
+            staticIndex = fetch(indexUrl).then(response => {
+                if (!response.ok) throw new Error('Search index unavailable');
+                return response.json();
+            }).catch(error => { staticIndex = null; throw error; });
+        }
+        const rows = await staticIndex;
+        const query = parsed.query.toLowerCase();
+        const results = [];
+        for (const row of rows) {
+            const tags = row.tags.map(tag => tag.toLowerCase());
+            const filters = parsed.filters;
+            if (filters.tag && !tags.includes(filters.tag.toLowerCase())) continue;
+            if (['difficulty', 'owner', 'writer'].some(key => filters[key] && row[key].toLowerCase() !== filters[key].toLowerCase())) continue;
+            const titleMatch = !!query && row.title.toLowerCase().includes(query);
+            const tagMatch = !!query && tags.some(tag => tag.includes(query));
+            const metaMatch = !!query && ['difficulty', 'owner', 'writer'].some(key => row[key].toLowerCase().includes(query));
+            const position = query ? row.text.toLowerCase().indexOf(query) : -1;
+            const contentMatch = position >= 0;
+            if (query && !(titleMatch || tagMatch || metaMatch || contentMatch)) continue;
+            const { text, ...result } = row;
+            const start = Math.max(0, position - 80);
+            const end = Math.min(text.length, position + query.length + 80);
+            results.push({ ...result, title_match: titleMatch,
+                context: contentMatch ? (start ? '...' : '') + text.slice(start, end).trim() + (end < text.length ? '...' : '') : '',
+                score: (titleMatch ? 100 : 0) + (tagMatch ? 50 : 0) + (metaMatch ? 25 : 0) + (contentMatch ? 10 : 0) });
+        }
+        results.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+        return { results: results.slice(0, 10), filters: parsed.filters };
+    }
+
     async function performSearch(rawInput: string, generation: number) {
         if (generation !== requestGeneration) return;
         const controller = new AbortController();
@@ -321,13 +355,15 @@ interface SearchResult {
         }
 
         try {
-            const response = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
-            
-            if (!response.ok) {
-                throw new Error('Search request failed');
+            const indexUrl = document.querySelector('meta[name="ncmds-static-search"]')?.getAttribute('content');
+            let data;
+            if (indexUrl) {
+                data = await searchStatic(indexUrl, parsed);
+            } else {
+                const response = await fetch('/api/search?' + params.toString(), { signal: controller.signal });
+                if (!response.ok) throw new Error('Search request failed');
+                data = await response.json();
             }
-            
-            const data = await response.json();
             if (generation !== requestGeneration || controller.signal.aborted) return;
             currentResults = Array.isArray(data.results) ? data.results : [];
             currentResultIndex = -1;
