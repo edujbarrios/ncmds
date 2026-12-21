@@ -259,7 +259,7 @@
   // Schema-driven controls are shared across settings categories. Keep edits in
   // memory until Save; the API only receives fields whose values actually changed.
   const settingIds = {site_name:'site-name',author:'author',description:'description','theme.preset':'preset','theme.default':'mode'};
-  let settingDraft = {}, settingGroup = 'general', savingSettings = false;
+  let settingDraft = {}, settingGroup = 'general', savingSettings = false, indexingSettings = false;
   function settingsChanges() {
     return Object.fromEntries(Object.entries(settingDraft).filter(([key,value])=>JSON.stringify(value)!==JSON.stringify(settings.values[key])));
   }
@@ -271,8 +271,8 @@
     settingDraft[key]=value;
     const count=Object.keys(settingsChanges()).length;
     settingStatus(count?count+' unsaved '+(count===1?'change':'changes'):'No unsaved changes');
-    $('settings-save').disabled=savingSettings||!count;
-    updatePalettePreview();
+    $('settings-save').disabled=savingSettings||indexingSettings||!count;
+    updatePalettePreview();updateIndexControls();
   }
   function previewPalette(mode) {
     const base=settings.themePalettes[settingDraft['theme.preset']]?.[mode]||settings.themePalettes.navy[mode];
@@ -297,19 +297,20 @@
   function fieldId(key) {return settingIds[key]||'setting-'+key.replaceAll('.','-');}
   function makeField(field) {
     if(field.type==='collections')return makeCollections(field);
+    if(field.type==='optional-number')return makeOptionalNumber(field);
     const wrapper=document.createElement('label');
     wrapper.className='setting-field'+(field.type==='boolean'?' setting-toggle':'');
     const id=fieldId(field.key), name=document.createElement('span');
     name.textContent=field.label;
-    const input=field.type==='textarea'?document.createElement('textarea'):field.type==='select'?document.createElement('select'):document.createElement('input');
+    const input=['textarea','list'].includes(field.type)?document.createElement('textarea'):['select','credential'].includes(field.type)?document.createElement('select'):document.createElement('input');
     input.id=id;
     input.dataset.setting=field.key;
-    if(field.type==='select'){
+    if(field.type==='select'||field.type==='credential'){
       input.replaceChildren(...field.options.map(option=>new Option(option.label,option.value)));
       // An advanced or environment-driven current value can be preserved without
       // coercing it to the first option when the user edits another field.
       if(!field.options.some(option=>option.value===settingDraft[field.key]))input.append(new Option('Current configuration',settingDraft[field.key]));
-    } else if(field.type==='textarea'){input.rows=3;input.maxLength=field.maxLength;}
+    } else if(field.type==='textarea'||field.type==='list'){input.rows=3;input.maxLength=field.maxLength;if(field.type==='list')input.placeholder='model-one\nmodel-two';}
     else if(field.type==='boolean')input.type='checkbox';
     else if(field.type==='number'){input.type='number';input.min=field.min;input.max=field.max;input.step=field.step;}
     else {input.type='text';if(field.maxLength)input.maxLength=field.maxLength;}
@@ -321,6 +322,15 @@
       const value=field.type==='boolean'?input.checked:field.type==='number'?(input.value===''?null:Number(input.value)):input.value;
       updateSetting(field.key,value);
     });
+    if(field.type==='credential'){
+      const current=settings.credentialStatuses[field.key];const hint=document.createElement('small');hint.className='muted';
+      hint.textContent='YAML: '+current.yaml+'. Environment variable: '+(current.environmentPresent?'present in this Studio process.':'not present in this Studio process.');
+      wrapper.append(hint);
+    }
+    if(field.type==='endpoint'&&settings.hiddenEndpoints?.includes(field.key)){
+      input.placeholder='Existing endpoint hidden; enter a replacement';
+      const hint=document.createElement('small');hint.className='muted';hint.textContent='An advanced or credential-bearing URL is preserved until you enter a replacement.';wrapper.append(hint);
+    }
     if(field.hint){const hint=document.createElement('small');hint.className='muted';hint.textContent=field.hint;wrapper.append(hint);}
     if(field.type==='asset'){
       input.placeholder='/static/images/logo.png';
@@ -343,6 +353,46 @@
       box.append(upload,file);return box;
     }
     return wrapper;
+  }
+  function makeOptionalNumber(field){
+    const wrapper=document.createElement('div');wrapper.className='setting-optional';
+    const label=document.createElement('label');label.textContent=field.label;
+    const input=document.createElement('input');input.type='number';input.id=fieldId(field.key);input.dataset.setting=field.key;
+    input.min=field.min;input.max=field.max;input.step=field.step;
+    input.value=settingDraft[field.key]??field.fallback;
+    const omit=document.createElement('label');omit.className='setting-toggle';
+    const check=document.createElement('input');check.type='checkbox';check.id=input.id+'-omit';check.checked=settingDraft[field.key]===null;
+    input.disabled=check.checked;omit.append(check,document.createTextNode('Omit parameter'));
+    input.addEventListener('input',()=>updateSetting(field.key,input.value===''?null:Number(input.value)));
+    check.addEventListener('change',()=>{input.disabled=check.checked;updateSetting(field.key,check.checked?null:Number(input.value||field.fallback));});
+    label.append(input);wrapper.append(label,omit);
+    if(field.hint){const hint=document.createElement('small');hint.className='muted';hint.textContent=field.hint;wrapper.append(hint);}
+    return wrapper;
+  }
+  function updateIndexControls(){
+    const button=$('semantic-index-button');
+    if(button)button.disabled=indexingSettings||savingSettings||!settingDraft['ai_chat.embeddings.enabled']||Object.keys(settingsChanges()).length>0;
+  }
+  function makeSemanticIndexPanel(){
+    const panel=document.createElement('section');panel.className='semantic-index-panel';
+    const heading=document.createElement('h4');heading.textContent='Semantic index';
+    const description=document.createElement('p');description.className='muted small';description.textContent='Save settings first. Generate the index from published documentation and regenerate it after content or model changes. This sends public passages to the configured provider and may incur charges.';
+    const current=document.createElement('p');current.className='small';current.id='semantic-index-status';
+    current.setAttribute('role','status');current.textContent=settings.semanticIndexPresent?'An index file exists. It may need regeneration after changes.':'No index file exists yet.';
+    const button=document.createElement('button');button.type='button';button.id='semantic-index-button';button.className='button secondary';button.textContent='Generate semantic index';
+    const output=document.createElement('pre');output.className='semantic-index-output';output.hidden=true;
+    button.addEventListener('click',async()=>{
+      if(dirty){settingStatus('Save the current document before generating an index.',true);return;}
+      if(button.disabled||!window.confirm('Send public documentation passages to your configured embedding provider to generate an index? Provider charges may apply.'))return;
+      indexingSettings=true;updateIndexControls();$('settings-save').disabled=true;$('settings-content').inert=true;$('settings-nav').inert=true;
+      current.textContent='Generating index…';settingStatus('Index generation in progress.');output.hidden=true;
+      try{
+        const result=await api('build','POST',{mode:'index',confirmed:true});
+        settings.semanticIndexPresent=true;current.textContent='Index generated. Commit config/semantic-index.json to deploy it.';output.textContent=result.output;output.hidden=false;settingStatus('Semantic index generated.');
+      }catch(error){current.textContent='Index generation failed. Review provider configuration and credentials.';output.textContent=error.message;output.hidden=false;settingStatus('Index generation failed.',true);}
+      finally{indexingSettings=false;$('settings-content').inert=false;$('settings-nav').inert=false;updateIndexControls();$('settings-save').disabled=!Object.keys(settingsChanges()).length;}
+    });
+    panel.append(heading,description,current,button,output);return panel;
   }
   function makeCollections(field){
     const container=document.createElement('div');container.className='setting-collections';
@@ -455,6 +505,7 @@
     const fields=document.createElement('div');fields.className='settings-fields';
     for(const field of group.fields.filter(field=>field.type!=='color'))fields.append(makeField(field));
     content.append(fields);
+    if(group.id==='semantic')content.append(makeSemanticIndexPanel());
     if(group.id==='appearance'){
       const previews=document.createElement('div');previews.className='palette-previews';previews.append(makePreview('dark'),makePreview('light'));content.append(previews);
       for(const mode of ['dark','light']){
@@ -468,7 +519,7 @@
     if(group.id==='branding'||group.id==='homepage'){
       const hint=document.createElement('p');hint.className='muted small';hint.textContent='Uploaded files are saved immediately in public/images. Save settings to use them on the website.';content.append(hint);
     }
-    updatePalettePreview();
+    updatePalettePreview();updateIndexControls();
   }
   function renderSettings() {
     settingDraft={...settings.values};settingGroup='general';
@@ -485,7 +536,7 @@
   });
   $('settings-form').addEventListener('submit',async event=>{
     event.preventDefault();
-    if(savingSettings||!settings)return;
+    if(savingSettings||indexingSettings||!settings)return;
     const changes=settingsChanges();if(!Object.keys(changes).length)return;
     savingSettings=true;$('settings-save').disabled=true;$('settings-content').inert=true;$('settings-nav').inert=true;settingStatus('Saving…');
     try {
@@ -515,7 +566,7 @@
     finally { $('run-build').disabled = false; }
   });
   function canCloseSettings(){
-    if(savingSettings)return false;
+    if(savingSettings||indexingSettings)return false;
     return !settings||!Object.keys(settingsChanges()).length||window.confirm('Discard unsaved site settings?');
   }
   $('settings-dialog').addEventListener('cancel',event=>{if(!canCloseSettings())event.preventDefault();});

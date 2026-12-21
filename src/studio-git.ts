@@ -24,7 +24,7 @@ export function studioGit(project: string, docs: string) {
   const allowed = (file: string) => {
     if (!file || file.includes('\\') || file.split('/').some(part => !part || part.startsWith('.'))) return false;
     return (file.startsWith(relativeDocs + '/') && /\.md$/i.test(file)) ||
-      file.startsWith('public/') || file === 'config/config.yaml' || file === 'config/redirects.json';
+      file.startsWith('public/') || file === 'config/config.yaml' || file === 'config/redirects.json' || file === 'config/semantic-index.json';
   };
   async function status() {
     try {

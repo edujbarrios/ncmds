@@ -225,7 +225,9 @@ export function createStudioApp(projectDirectory: string, token: string) {
   function settings() {
     const file = safePath(project,'config/config.yaml');
     const raw = readText(file);
-    return { version:digest(raw), ...settingsModel(configMapping(raw),sourceCheckout) };
+    let semanticIndexPresent=false;
+    try {const index=safePath(project,'config/semantic-index.json');semanticIndexPresent=fs.lstatSync(index).isFile();}catch {/* An unavailable index should not block other settings. */}
+    return { version:digest(raw), ...settingsModel(configMapping(raw),sourceCheckout), semanticIndexPresent };
   }
   app.get('/api/settings', (_req,res) => res.json(settings()));
   app.put('/api/settings', (req,res) => {
@@ -333,17 +335,18 @@ export function createStudioApp(projectDirectory: string, token: string) {
   let building = false;
   app.post('/api/build', async (req, res) => {
     if (building) { res.status(409).json({ error: 'A build is already running' }); return; }
-    const mode = req.body?.mode === 'check' ? 'check' : req.body?.mode === 'hybrid' ? 'hybrid' : req.body?.mode === 'static' ? 'static' : '';
+    const mode = req.body?.mode === 'index' ? 'index' : req.body?.mode === 'check' ? 'check' : req.body?.mode === 'hybrid' ? 'hybrid' : req.body?.mode === 'static' ? 'static' : '';
     if (!mode) throw new StudioError(400, 'Unknown build mode');
+    if(mode==='index'&&req.body?.confirmed!==true)throw new StudioError(400,'Confirm semantic indexing before making provider requests');
     building = true;
     try {
-      const args = mode === 'check' ? ['check'] : ['build', '--' + mode];
+      const args = mode === 'check' || mode === 'index' ? [mode] : ['build', '--' + mode];
       const result = await new Promise<{status:number; output:string}>((resolve, reject) => {
         const child = spawn(process.execPath, [path.join(engine,'bin/ncmds.cjs'), ...args], { cwd: project, windowsHide: true });
         let output = '';
         const append = (data: Buffer) => { output = (output + data.toString()).slice(-20000); };
         child.stdout.on('data', append); child.stderr.on('data', append);
-        const timer = setTimeout(() => child.kill(), 120000);
+        const timer = setTimeout(() => child.kill(), mode==='index'?16*60*1000:120000);
         child.once('error', error => { clearTimeout(timer); reject(error); });
         child.once('close', code => { clearTimeout(timer); resolve({ status: code ?? 1, output }); });
       });
