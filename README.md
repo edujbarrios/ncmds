@@ -2,7 +2,7 @@
 
 <img src="static/images/ncmds-wordmark.svg" alt="NCMDS" width="300"/>
 
-**Build a documentation website with Markdown. No coding required.**
+**The intelligent, visual, no-code documentation platform.**
 
 [Live demo](https://ncmds.vercel.app/) · [Documentation](https://ncmds.vercel.app/docs) · [MIT License](LICENSE)
 
@@ -10,11 +10,11 @@
 
 </div>
 
-NCMDS (No Code Markdown Documentation Sites) is an open-source documentation engine. Write Markdown, customize with YAML, and deploy to Vercel or any Node.js host. No fork or API key required.
+NCMDS (No Code Markdown Documentation Sites) is an open-source documentation platform. Create and maintain documentation visually with Studio or directly in Markdown, publish static or dynamic sites, explore your knowledge with search and Insights, and optionally ask AI grounded in your own documentation. No fork or API key required. Git and Markdown remain the source of truth.
 
 ## Quick start
 
-Requires [Node.js 22.9+](https://nodejs.org/) and [Git](https://git-scm.com/downloads).
+Requires [Node.js 22.9+ (22.x) or 24.x](https://nodejs.org/) and [Git](https://git-scm.com/downloads).
 
 ```bash
 npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
@@ -48,7 +48,7 @@ my-docs/
 └── vercel.json
 ```
 
-Add Markdown files and folders inside `docs/`. Numeric prefixes set page order; navigation and tables of contents are generated automatically.
+Add Markdown files and folders inside `docs/`. Explicit frontmatter `order` sets page order, with numeric filenames as a fallback; navigation and tables of contents are generated automatically.
 
 For example, `docs/03-installation.md`:
 
@@ -83,6 +83,8 @@ theme:
 ```
 
 Everything else has sensible defaults. Readers can also personalize the appearance using **Customize** in the header. See the [configuration guide](docs/03-configuration.md) for more options.
+
+Use `draft: true` in document frontmatter to keep unfinished Markdown out of published pages, search and AI retrieval. Hidden files and directories are also excluded. Assets in public directories remain public.
 
 Add assets to `public/` (served at `/static/`). Refresh after editing Markdown; restart the server after changing YAML.
 

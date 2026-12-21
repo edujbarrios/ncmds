@@ -10,7 +10,7 @@ NCMDS is a Node.js documentation engine, not just this example website. Each use
 
 ## 1. Create your project
 
-Install Node.js 22.9+ and Git, then run:
+Install Node.js 22.9+ (22.x) or 24.x and Git, then run:
 
 ```bash
 npx --yes npm@11.6.2 exec --yes --package=git+https://github.com/edujbarrios/ncmds.git#main -- ncmds init my-docs
@@ -102,4 +102,4 @@ npm run build -- --static --base-path /my-docs
 
 The build rewrites internal links and asset URLs for this mount point. Set `site_url: https://example.com` in YAML to generate a sitemap and robots.txt. Only publish content intended to be public: the search index contains document text. The builder does not export YAML configuration or API keys.
 
-For hybrid deployments, use `--hybrid` instead of `--static`. Static search remains local; the AI widget is retained when enabled. Configure the hosting platform to proxy same-origin `/api/ai-chat/*` to a running NCMDS instance (with the same documentation and server-side credentials). The hybrid command does not provision this backend automatically. Existing `npm run build` still prepares the Node runtime without exporting HTML.
+For hybrid deployments, use `--hybrid` instead of `--static`. Static search remains local; the AI widget is retained when enabled. Configure the hosting platform to proxy same-origin `/api/ai-chat` and `/api/ai-chat/*` to a running NCMDS instance (with the same documentation and server-side credentials). The hybrid command does not provision this backend automatically. Existing `npm run build` still prepares the Node runtime without exporting HTML.

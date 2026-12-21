@@ -10,7 +10,7 @@ This guide creates a new, independent NCMDS documentation website on your comput
 
 ## 1. Install the prerequisites
 
-Install [Node.js 22.9+](https://nodejs.org/) (npm is included) and [Git](https://git-scm.com/downloads). Check that they are available:
+Install [Node.js 22.9+ (22.x) or 24.x](https://nodejs.org/) (npm is included) and [Git](https://git-scm.com/downloads). Check that they are available:
 
 ```bash
 node --version

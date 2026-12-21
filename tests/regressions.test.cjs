@@ -22,6 +22,9 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
   fs.writeFileSync(path.join(docs, 'assets/pixel.png'), Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mMAAQAABQABDQottAAAAABJRU5ErkJggg==', 'base64'));
   fs.writeFileSync(path.join(docs, '01-index.md'), '# Start\n[Later](02-guide.md#setup)\n[Duplicate](02-guide.md#setup-1)\n[Missing](missing.md)\n[Self](#start)\n![Pixel](assets/pixel.png)\n\n<script>window.unsafe = true</script>\n\n\x60\x60\x60javascript\nconst answer = 42;\n\x60\x60\x60\n');
   fs.writeFileSync(path.join(docs, '02-guide.md'), '---\ntitle: Guide\n---\n# Guide\n## Setup\n## Setup\n');
+  fs.writeFileSync(path.join(docs,'03-draft.md'), '---\ndraft: true\n---\n# Draft\nprivate draft phrase');
+  fs.mkdirSync(path.join(docs,'.hidden'));
+  fs.writeFileSync(path.join(docs,'.hidden/private.md'),'# Hidden\nprivate hidden phrase');
   fs.mkdirSync(path.join(tmp, 'docs-other'));
   fs.writeFileSync(path.join(tmp, 'docs-other/secret.md'), '# Secret');
   fs.symlinkSync(path.join(tmp, 'docs-other/secret.md'), path.join(docs, 'secret.md'));
@@ -46,6 +49,10 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
     assert.equal(graph.broken_links.length, 1);
     assert.equal(graph.broken_links[0].href, 'missing.md');
     assert.equal((await get('/docs/secret')).status, 404);
+    assert.equal((await get('/docs/03-draft')).status, 404);
+    assert.equal((await get('/docs/.hidden/private')).status, 404);
+    assert.equal((await get('/docs/guide/')).status, 200);
+    assert.equal((await (await get('/api/search?q=private')).json()).results.length, 0);
     assert.equal((await get('/docs/..%2Fdocs-other%2Fsecret')).status, 404);
     const report = require(path.join(root, 'dist/src/app.js')).checkDocumentation();
     assert.equal(report.errors.length, 1);
@@ -83,6 +90,11 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
     fs.writeFileSync(path.join(docs, '04-new.md'), '# New\n');
     assert.equal((await get('/docs/04-new')).status, 200);
     fs.unlinkSync(path.join(docs, '04-new.md'));
+    fs.writeFileSync(path.join(docs,'99-first.md'),'---\norder: 0\n---\n# First\n![Missing image](does-not-exist.png)');
+    const first = await fetch(base + '/docs',{redirect:'manual'});
+    assert.equal(first.headers.get('location'),'/docs/99-first');
+    assert.ok(require(path.join(root, 'dist/src/app.js')).checkDocumentation().errors.some(e => /Local image is missing/.test(e.message)));
+    fs.unlinkSync(path.join(docs, '99-first.md'));
     fs.renameSync(path.join(docs, '02-guide.md'), path.join(docs, '03-renamed.md'));
     graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 2);

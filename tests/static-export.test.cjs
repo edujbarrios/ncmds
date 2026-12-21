@@ -14,8 +14,11 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     assert.equal(run('init', path.join(temp, 'project')).status, 0);
     const cwd = path.join(temp, 'project');
     const build = (...args) => spawnSync(process.execPath, [cli, 'build', ...args], { cwd, encoding: 'utf8' });
-    fs.appendFileSync(path.join(cwd, 'config/config.yaml'), '\nai_chat:\n  enabled: true\n  api_key: SECRET_TEST_KEY\nsite_url: https://example.com\n');
-    fs.writeFileSync(path.join(cwd, 'docs/01-index.md'), '# Welcome\n[Setup](02-getting-started.md#example)\n![Image](picture.png)');
+    fs.appendFileSync(path.join(cwd, 'config/config.yaml'), '\nai_chat:\n  enabled: true\n  api_key: SECRET_TEST_KEY\nsite_url: https://example.com\nmarkdown:\n  allow_html: true\n');
+    fs.writeFileSync(path.join(cwd, 'docs/01-index.md'), '# Welcome\n[Setup](02-getting-started.md#example)\n![Image](picture.png)\n\n<img src="/static/pixel.png" srcset="/static/pixel.png 1x, /static/pixel2.png 2x, data:image/png;base64,/9 3x" data-href="/keep">');
+    fs.writeFileSync(path.join(cwd, 'docs/03-draft.md'), '---\ndraft: true\n---\n# Hidden draft\nDRAFT_SECRET');
+    fs.mkdirSync(path.join(cwd, 'docs/.hidden'));
+    fs.writeFileSync(path.join(cwd, 'docs/.hidden/private.md'), '# HIDDEN_SECRET');
     fs.writeFileSync(path.join(cwd, 'docs/picture.png'), 'pixel');
     fs.writeFileSync(path.join(cwd, 'docs/private.txt'), 'not public');
     const result = build('--static', '--base-path', '/manual');
@@ -24,6 +27,11 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     const html = fs.readFileSync(path.join(out, 'docs/01-index/index.html'), 'utf8');
     assert.match(html, /href="\/manual\/docs\/02-getting-started\/#example"/);
     assert.match(html, /src="\/manual\/docs-assets\/picture.png"/);
+    assert.ok(html.includes('srcset="/manual/static/pixel.png 1x, /manual/static/pixel2.png 2x, data:image/png;base64,/9 3x"'));
+    assert.ok(html.includes('data-href="/keep"'));
+    assert.match(fs.readFileSync(path.join(out,'docs/getting-started/index.html'),'utf8'), /url=\/manual\/docs\/02-getting-started\//);
+    assert.equal(fs.existsSync(path.join(out,'docs/03-draft')), false);
+    assert.equal(fs.existsSync(path.join(out,'docs/.hidden')), false);
     assert.match(html, /ncmds-static-search" content="\/manual\/search-index.json"/);
     assert.doesNotMatch(html, /SECRET_TEST_KEY|id="ai-chat-toggle"/);
     assert.equal(fs.existsSync(path.join(out,'docs-assets/private.txt')), false);
@@ -33,6 +41,7 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     const index = JSON.parse(fs.readFileSync(path.join(out,'search-index.json'),'utf8'));
     assert.equal(index[0].url, '/manual/docs/01-index/');
     assert.equal(index.length, 2);
+    assert.doesNotMatch(JSON.stringify(index), /DRAFT_SECRET|HIDDEN_SECRET/);
     assert.equal(build('--static', '--base-path', '/../bad').status, 1);
     assert.equal(fs.existsSync(path.join(out,'index.html')), true);
     const hybrid = build('--hybrid');
