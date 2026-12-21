@@ -62,6 +62,12 @@
             <!-- Search Results Dropdown -->
             <div id="searchStatus" class="sr-only" role="status" aria-live="polite"></div>
             <div class="search-results" id="searchResults" style="display: none;">
+                {% if config.ai_chat.embeddings.enabled %}
+                <div class="search-semantic-actions" id="searchSemanticActions" hidden>
+                    <button type="button" id="searchSemantic">Search by meaning (AI)</button>
+                    <small id="searchSemanticStatus" role="status">Sends your query to the configured AI provider.</small>
+                </div>
+                {% endif %}
                 <div class="search-results-content">
                     <div id="searchOptions" role="listbox" aria-label="Search results"></div>
                 </div>

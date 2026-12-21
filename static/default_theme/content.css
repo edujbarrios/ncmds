@@ -641,3 +641,8 @@
 
 .collection-switcher{margin:0 0 1rem;padding:.65rem .85rem;border:1px solid var(--border-color);border-radius:8px;background:var(--surface-color);color:var(--text-color);font-size:.875rem}
 .collection-switcher summary{cursor:pointer;font-weight:650}.collection-switcher ul{list-style:none;padding:.25rem 0 0;margin:0}.collection-switcher li{padding:.35rem 0}.collection-switcher a[aria-current=true]{font-weight:750}
+
+.search-semantic-actions:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; padding:0.7rem; border-bottom:1px solid var(--border-color, currentColor); }
+.search-semantic-actions button { padding:0.4rem 0.65rem; cursor:pointer; font:inherit; border:1px solid currentColor; border-radius:0.4rem; color:inherit; background:transparent; }
+.search-semantic-actions button:disabled { opacity:0.5; cursor:wait; }
+.search-semantic-actions small { flex:1; min-width:9rem; }

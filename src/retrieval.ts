@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Dependency-free, language-tolerant BM25 retrieval for public documentation.
 export type Section = { path: string; title: string; heading: string; url: string; text: string };
 export type Source = { id: number; title: string; heading: string; url: string; excerpt: string };
@@ -28,7 +29,11 @@ export function buildRetrievalIndex(sections: Section[]) {
 }
 export type RetrievalIndex = ReturnType<typeof buildRetrievalIndex>;
 
-export function retrieve(index: RetrievalIndex, question: string, pagePath = '', previousQuestion = '', maxChars = 8000, maxSources = 5) {
+export function passageKey(entry: Section) {
+  return createHash('sha256').update(JSON.stringify([entry.path,entry.url,entry.title,entry.heading,entry.text])).digest('hex');
+}
+
+export function retrieve(index: RetrievalIndex, question: string, pagePath = '', previousQuestion = '', maxChars = 8000, maxSources = 5, semantic?: Map<string,number>) {
   const primary = new Set(tokens(question));
   const history = new Set(tokens(previousQuestion));
   const terms = new Set([...primary, ...history]);
@@ -41,8 +46,9 @@ export function retrieve(index: RetrievalIndex, question: string, pagePath = '',
     const onPage = Boolean(pagePath) && entry.path === pagePath;
     const matched = evidence.filter(term => entry.terms.has(term)).length;
     const historyMatch = evidence.length === 0 && [...history].some(term => entry.terms.has(term));
-    if (pageIntent && pagePath ? !onPage : matched < requiredMatches && !historyMatch) return { entry, score: 0 };
-    let score = 0;
+    const similarity = semantic?.get(passageKey(entry)) ?? 0;
+    if (pageIntent && pagePath ? !onPage : matched < requiredMatches && !historyMatch && similarity === 0) return { entry, score: 0 };
+    let score = similarity * 3;
     for (const term of terms) {
       const tf = entry.terms.get(term) ?? 0;
       if (!tf) continue;

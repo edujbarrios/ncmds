@@ -37,7 +37,7 @@ function init(dir, dependency) {
   write(dir, 'api/index.js', "module.exports = require('ncmds').default;\n");
   write(dir, 'vercel.json', JSON.stringify({ version: 2, framework: null, buildCommand: 'npm run build', routes: [{ src: '/(.*)', dest: '/api/index.js' }], functions: { 'api/index.js': { maxDuration: 30, includeFiles: '{docs/**,config/**,public/**,ncmds-runtime/**}' } } }, null, 2) + '\n');
   write(dir, '.gitignore', 'node_modules/\nncmds-runtime/\ndist/\n.vercel/\n.env\n.env.*\n!.env.example\n');
-  write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nNCMDS_AI_API_KEY=\n# LLM7_API_KEY=\n');
+  write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nNCMDS_AI_API_KEY=\n# NCMDS_EMBEDDINGS_API_KEY=\n# LLM7_API_KEY=\n');
   write(dir, 'README.md', '# ' + title + '\n\nRun npm install, then npm run dev. Edit docs/ and config/config.yaml. Add assets to public/ (served at /static/). Push this project to GitHub and import it in Vercel with Framework Preset Other. Commit package-lock.json. No fork of NCMDS is needed.\n');
   console.log('Created ' + dir + '\n  cd ' + JSON.stringify(dir) + '\n  npm install\n  npm run dev\nOpen http://localhost:5000');
 }
@@ -52,6 +52,13 @@ try {
     if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
     prepare(process.cwd());
     require(path.join(root, 'dist/src/studio.js')).startStudio(Number(options[1] || 5001));
+  } else if (command === 'index') {
+    if (arg || rest.length) throw Error('Usage: ncmds index');
+    if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
+    prepare(process.cwd());
+    require(path.join(root, 'dist/src/app.js')).buildSemanticIndex().then(report => {
+      console.log('Semantic index generated: ' + report.passages + ' public passages, ' + report.dimensions + ' dimensions. Commit config/semantic-index.json to deploy it.');
+    }).catch(error => { console.error(error.message); process.exitCode = 1; });
   } else if (command === 'check') {
     if (arg && arg !== '--json' || rest.length) throw Error('Usage: ncmds check [--json]');
     if (!fs.existsSync(path.join(process.cwd(), 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
@@ -90,7 +97,7 @@ try {
       process.exitCode = result.status ?? 1;
     } else console.log('NCMDS runtime prepared for deployment.');
   } else if (command === '--version' || command === '-v') console.log(require('../package.json').version);
-  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build [--static|--hybrid [--base-path /project]] | check [--json] | studio [--port <port>] | --version');
+  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build [--static|--hybrid [--base-path /project]] | check [--json] | index | studio [--port <port>] | --version');
   else throw Error('Unknown command: ' + command + '. Run ncmds --help.');
 } catch (error) {
   console.error(error.message);
