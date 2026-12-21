@@ -9,6 +9,8 @@ import markdownItAnchor from 'markdown-it-anchor';
 import hljs from 'highlight.js';
 import { resolveTheme, presets, paletteLabels } from './theme';
 import { markdownCallouts } from './callouts';
+import { slugify } from './slug';
+import { readRedirects } from './redirects';
 import { siteDefaults } from './config-defaults';
 import { buildRetrievalIndex, retrieve, validatedHistory, type Section, type RetrievalIndex } from './retrieval';
 import { resolveAiCredentials, aiConfigured, allowedAiModels, listAiModels, requestAiStream } from './ai-provider';
@@ -43,15 +45,8 @@ type DocumentData = {
 };
 
 const ROOT_DIR = process.cwd();
-
-const slugify = (value: string): string =>
-  value
-    .toLowerCase()
-    .trim()
-    .normalize('NFC')
-    .replace(/[^\p{L}\p{N}\p{M}_\s-]/gu, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-') || 'section';
+const redirectsFile = path.join(ROOT_DIR, 'config', 'redirects.json');
+let redirects = readRedirects(redirectsFile);
 
 function parseFrontMatter(raw: string): { data: Record<string, any>; content: string; error?: string } {
   // Only plain YAML frontmatter is supported. Never dispatch to executable engines.
@@ -356,6 +351,8 @@ function resolveDocumentPath(docPath: string): string | null {
 function canonicalizeDocPath(docPath: string): string {
   docPath = docPath.replace(/\/$/, '');
   if (docPath && navigation.some((item) => item.path === docPath)) return docPath;
+  const redirected = redirects.get(docPath);
+  if (redirected && navigation.some(item => item.path === redirected)) return redirected;
   if (!docPath || docPath === 'index') {
     return navigation.find((item) => item.path === '01-index')?.path
       ?? navigation.find((item) => item.path === 'index')?.path
@@ -372,7 +369,7 @@ function canonicalizeDocPath(docPath: string): string {
 
 // Expose exactly the aliases accepted by the live router to static exports.
 function documentAliases() {
-  const candidates = new Set(['index']);
+  const candidates = new Set(['index', ...redirects.keys()]);
   for (const item of navigation) {
     const folder = path.posix.dirname(item.path);
     const stem = path.posix.basename(item.path).replace(/^\d+-/, '');
@@ -491,6 +488,8 @@ function getDocsFingerprint(): string {
       return [[path.relative(docsDir, file), stat.size, stat.mtimeMs, stat.ctimeMs]];
     } catch { return []; }
   });
+  // Include redirect changes in the same graph invalidation as document edits.
+  try { const stat = fs.statSync(redirectsFile); entries.push(['config/redirects.json', stat.size, stat.mtimeMs, stat.ctimeMs]); } catch { /* optional file */ }
   return JSON.stringify(entries);
 }
 
@@ -596,6 +595,7 @@ function getDocsGraph(): DocsGraph {
   if (docsGraphCache && docsGraphCache.fingerprint === fingerprint) return docsGraphCache;
 
   // Rebuild navigation to reflect any doc add/remove/rename while developing locally.
+  redirects = readRedirects(redirectsFile);
   navigation = buildNavigation();
 
   const docPathSet = new Set(navigation.map((item) => item.path));
@@ -856,7 +856,15 @@ function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | n
 }
 
 app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
-  const page = renderDocumentPage(String(req.params[0] ?? ''));
+  const graph = getDocsGraph();
+  const requested = String(req.params[0] ?? '').replace(/\/$/, '');
+  const canonical = canonicalizeDocPath(requested);
+  if (redirects.has(requested) && canonical !== requested) {
+    const query = req.originalUrl.match(/\?.*$/)?.[0] ?? '';
+    res.redirect(308, docUrl(canonical) + query);
+    return;
+  }
+  const page = renderDocumentPage(requested, graph);
   res.status(page === null ? 404 : 200).send(page ?? renderNotFound());
 });
 

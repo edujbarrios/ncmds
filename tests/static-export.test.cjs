@@ -21,6 +21,7 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     fs.writeFileSync(path.join(cwd, 'docs/.hidden/private.md'), '# HIDDEN_SECRET');
     fs.writeFileSync(path.join(cwd, 'docs/picture.png'), 'pixel');
     fs.writeFileSync(path.join(cwd, 'docs/private.txt'), 'not public');
+    fs.writeFileSync(path.join(cwd,'config/redirects.json'),JSON.stringify({'old/setup':'02-getting-started'}));
     const result = build('--static', '--base-path', '/manual');
     assert.equal(result.status, 0, result.stderr);
     const out = path.join(cwd, 'dist/site');
@@ -30,6 +31,7 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     assert.ok(html.includes('srcset="/manual/static/pixel.png 1x, /manual/static/pixel2.png 2x, data:image/png;base64,/9 3x"'));
     assert.ok(html.includes('data-href="/keep"'));
     assert.match(fs.readFileSync(path.join(out,'docs/getting-started/index.html'),'utf8'), /url=\/manual\/docs\/02-getting-started\//);
+    assert.match(fs.readFileSync(path.join(out,'docs/old/setup/index.html'),'utf8'), /url=\/manual\/docs\/02-getting-started\//);
     assert.equal(fs.existsSync(path.join(out,'docs/03-draft')), false);
     assert.equal(fs.existsSync(path.join(out,'docs/.hidden')), false);
     assert.match(html, /ncmds-static-search" content="\/manual\/search-index.json"/);
