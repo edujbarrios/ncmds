@@ -36,7 +36,7 @@ function init(dir, dependency) {
   write(dir, 'public/.gitkeep', '');
   write(dir, 'api/index.js', "module.exports = require('ncmds').default;\n");
   write(dir, 'vercel.json', JSON.stringify({ version: 2, framework: null, buildCommand: 'npm run build', routes: [{ src: '/(.*)', dest: '/api/index.js' }], functions: { 'api/index.js': { maxDuration: 10, includeFiles: '{docs/**,config/**,public/**,ncmds-runtime/**}' } } }, null, 2) + '\n');
-  write(dir, '.gitignore', 'node_modules/\nncmds-runtime/\n.vercel/\n.env\n.env.*\n!.env.example\n');
+  write(dir, '.gitignore', 'node_modules/\nncmds-runtime/\ndist/\n.vercel/\n.env\n.env.*\n!.env.example\n');
   write(dir, '.env.example', '# Optional: enable AI in config/config.yaml first.\nNCMDS_AI_API_KEY=\n# LLM7_API_KEY=\n');
   write(dir, 'README.md', '# ' + title + '\n\nRun npm install, then npm run dev. Edit docs/ and config/config.yaml. Add assets to public/ (served at /static/). Push this project to GitHub and import it in Vercel with Framework Preset Other. Commit package-lock.json. No fork of NCMDS is needed.\n');
   console.log('Created ' + dir + '\n  cd ' + JSON.stringify(dir) + '\n  npm install\n  npm run dev\nOpen http://localhost:5000');
@@ -57,6 +57,13 @@ try {
       console.log(report.errors.length + ' errors; ' + report.orphan_docs.length + ' orphan pages.');
     }
     process.exitCode = report.errors.length ? 1 : 0;
+  } else if (command === 'build' && (arg === '--static' || arg === '--hybrid')) {
+    const cwd = process.cwd();
+    if (rest.length && (rest.length !== 2 || rest[0] !== '--base-path')) throw Error('Usage: ncmds build --static|--hybrid [--base-path /project]');
+    if (!fs.existsSync(path.join(cwd, 'config/config.yaml'))) throw Error('Run this inside an NCMDS project');
+    prepare(cwd);
+    const output = require(path.join(root, 'dist/src/static-export.js')).exportStatic({ basePath: rest[1], hybrid: arg === '--hybrid' });
+    console.log('Static site generated in ' + output);
   } else if (command === 'build' || command === 'dev' || command === 'start') {
     const cwd = process.cwd();
     const options = [arg, ...rest].filter(value => value !== undefined);
@@ -77,7 +84,7 @@ try {
       process.exitCode = result.status ?? 1;
     } else console.log('NCMDS runtime prepared for deployment.');
   } else if (command === '--version' || command === '-v') console.log(require('../package.json').version);
-  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build | check [--json] | --version');
+  else if (!command || command === '--help' || command === '-h') console.log('NCMDS: init <directory> [--package-source <source>] | dev/start [--port <port>] [--host <host>] | build [--static|--hybrid [--base-path /project]] | check [--json] | --version');
   else throw Error('Unknown command: ' + command + '. Run ncmds --help.');
 } catch (error) {
   console.error(error.message);

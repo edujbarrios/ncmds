@@ -349,12 +349,12 @@ function resolveDocumentPath(docPath: string): string | null {
 }
 
 function canonicalizeDocPath(docPath: string): string {
+  if (docPath && navigation.some((item) => item.path === docPath)) return docPath;
   if (!docPath || docPath === 'index') {
     return navigation.find((item) => item.path === '01-index')?.path
       ?? navigation.find((item) => item.path === 'index')?.path
       ?? navigation[0]?.path ?? 'index';
   }
-  if (navigation.some((item) => item.path === docPath)) return docPath;
   // Preserve numeric-prefix aliases only when they identify a unique document.
   const aliases = navigation.filter((item) => {
     const folder = path.posix.dirname(item.path);
@@ -550,7 +550,9 @@ function resolveHrefToDocTarget(
   }
 
   let target = '';
-  if (pathPart.startsWith('/docs/')) {
+  if (pathPart === '/docs/') {
+    target = canonicalizeDocPath('');
+  } else if (pathPart.startsWith('/docs/')) {
     target = normalizeDocPath(pathPart.slice('/docs/'.length));
   } else if (pathPart.startsWith('docs/')) {
     target = normalizeDocPath(pathPart.slice('docs/'.length));
@@ -710,12 +712,15 @@ app.get(/^\/docs-assets\/(.+)$/, (req: Request, res: Response) => {
   res.sendFile(image.file);
 });
 
-app.get('/', (_req: Request, res: Response) => {
-  res.status(200).send(renderTemplate('home.html', { title: config.site_name, config }));
-});
+function renderHome(): string {
+  return renderTemplate('home.html', { title: config.site_name, config });
+}
+function renderNotFound(): string {
+  return renderTemplate('404.html', { title: config.ui_text.error_404_title + ' - ' + config.site_name, config, navigation });
+}
+app.get('/', (_req: Request, res: Response) => res.status(200).send(renderHome()));
 
-app.get('/insights', (_req: Request, res: Response) => {
-  if (!config.sections.insights) { res.status(404).send(renderTemplate('404.html', { title: config.ui_text.error_404_title + ' - ' + config.site_name, config })); return; }
+function renderInsights(): string {
   const graph = getDocsGraph();
 
   const pages = navigation.map((item) => {
@@ -753,15 +758,11 @@ app.get('/insights', (_req: Request, res: Response) => {
     config
   });
 
-  res.status(200).send(
-    renderTemplate('layout.html', {
-      content,
-      title: `${config.ui_text.insights_title} - ${config.site_name}`,
-      toc: '',
-      navigation,
-      config
-    })
-  );
+  return renderTemplate('layout.html', { content, title: config.ui_text.insights_title + ' - ' + config.site_name, toc: '', navigation, config });
+}
+app.get('/insights', (_req: Request, res: Response) => {
+  if (!config.sections.insights) { res.status(404).send(renderNotFound()); return; }
+  res.status(200).send(renderInsights());
 });
 
 app.get('/api/insights', (_req: Request, res: Response) => {
@@ -790,17 +791,9 @@ app.get('/docs', (_req: Request, res: Response) => {
   }
 });
 
-app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
-  const graph = getDocsGraph();
-  const docPath = String(req.params[0] ?? '');
+function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | null {
   const doc = getDocument(docPath);
-  if (!doc) {
-    res.status(404).send(
-      renderTemplate('404.html', { title: `${config.ui_text.error_404_title} - ${config.site_name}`, config, navigation })
-    );
-    return;
-  }
-
+  if (!doc) return null;
   const metadataTitle = Array.isArray(doc.metadata.title) ? doc.metadata.title[0] : '';
   const title = metadataTitle ? `${metadataTitle} - ${config.site_name}` : config.site_name;
   const canonicalPath = canonicalizeDocPath(docPath);
@@ -812,8 +805,7 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
     .filter(Boolean) as NavItem[];
   docBacklinks.sort((a, b) => a.title.localeCompare(b.title));
 
-  res.status(200).send(
-    renderTemplate('layout.html', {
+  return renderTemplate('layout.html', {
       content: doc.html,
       title,
       toc: doc.toc,
@@ -831,9 +823,34 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
       doc_backlinks: docBacklinks,
       active_doc_path: canonicalPath,
       config
-    })
-  );
+    });
+}
+
+app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
+  const page = renderDocumentPage(String(req.params[0] ?? ''));
+  res.status(page === null ? 404 : 200).send(page ?? renderNotFound());
 });
+
+// Static builds reuse the same rendering and content graph as live requests.
+export function staticSnapshot(hybrid = false) {
+  const graph = getDocsGraph();
+  const originalAi = config.ai_chat;
+  if (!hybrid) config.ai_chat = { ...originalAi, enabled: false };
+  try {
+    const pages = navigation.map(item => ({
+      path: item.path, url: docUrl(item.path),
+      html: renderDocumentPage(item.path, graph) ?? renderNotFound()
+    }));
+    const search = config.sections.search ? navigation.map(item => ({
+      title: item.title, path: item.path, url: docUrl(item.path), tags: item.tags,
+      difficulty: item.difficulty, owner: item.owner, writer: item.writer,
+      text: graph.search_text.get(item.path)?.text ?? ''
+    })) : [];
+    return { home: renderHome(), notFound: renderNotFound(), pages, search,
+      insights: config.sections.insights ? renderInsights() : null,
+      firstUrl: pages[0]?.url ?? '/', docsDir, staticDir };
+  } finally { config.ai_chat = originalAi; }
+}
 
 app.get('/api/search', (req: Request, res: Response) => {
   if (!config.sections.search) { res.sendStatus(404); return; }

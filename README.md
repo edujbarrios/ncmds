@@ -95,7 +95,7 @@ npm run build
 
 Push your generated project to GitHub (including `package-lock.json`), then import it in [Vercel](https://vercel.com/new). Select **Other** as the framework preset and keep the generated configuration.
 
-NCMDS requires a Node.js runtime. See the [deployment guide](docs/06-deployment.md) for other hosts.
+The default deployment runs Node.js. For static hosting, run `npm run build -- --static` in your generated project and publish `dist/site/`. Use `--base-path /my-docs` for subpath hosting, or `--hybrid` with a separate same-origin AI backend. See the [deployment guide](docs/06-deployment.md).
 
 ## Features
 
