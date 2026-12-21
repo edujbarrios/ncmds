@@ -11,6 +11,10 @@
         <!-- Main Content -->
         <main class="main-content{% if not config.sections.sidebar %} sidebar-hidden{% endif %}{% if not config.sections.toc or not toc %} toc-hidden{% endif %}" id="main-content" tabindex="-1">
             <div class="content-wrapper">
+                {% if collection_links and collection_links.length %}<details class="collection-switcher">
+                    <summary>{{ collection_label }} · Version / language</summary>
+                    <ul>{% for item in collection_links %}<li><a href="{{ item.target | doc_url }}" hreflang="{{ item.language }}"{% if item.active %} aria-current="true"{% endif %}>{{ item.label }}{% if not item.exact %} · overview{% endif %}</a></li>{% endfor %}</ul>
+                </details>{% endif %}
                 {% if active_title and config.sections.breadcrumbs %}
                 <nav class="doc-breadcrumbs" aria-label="Breadcrumb">
                     <ol><li><a href="/docs">{{ config.ui_text.docs_label }}</a></li>{% for folder in breadcrumbs %}<li>{{ folder }}</li>{% endfor %}<li aria-current="page">{{ active_title }}</li></ol>
@@ -74,7 +78,7 @@
                 </div>
                 {% endif %}
 
-                <article class="markdown-body" data-doc-path="{{ active_doc_path }}" data-heading-links="{{ config.sections.heading_links }}" data-code-tools="{{ config.sections.code_tools }}" data-image-viewer="{{ config.sections.image_viewer }}">
+                <article class="markdown-body" data-doc-path="{{ active_doc_path }}" data-collection="{{ collection_id }}" data-heading-links="{{ config.sections.heading_links }}" data-code-tools="{{ config.sections.code_tools }}" data-image-viewer="{{ config.sections.image_viewer }}">
                     {{ content|safe }}
                 </article>
 
