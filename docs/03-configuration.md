@@ -233,9 +233,9 @@ The runtime supports arbitrary environment placeholders, for example `${ANTHROPI
 
 Only trusted administrators can configure the endpoint, headers and model allowlist. API credentials stay server-side; redirects are not followed. One provider is configured per site; other API protocols require an adapter or an OpenAI-compatible gateway.
 
-AI receives the question and text of the current page from the browser. It is not a whole-site retrieval engine, does not send chat history, and returns a completed response rather than streaming tokens. Do not enable it for confidential content without reviewing the provider and data policy.
+The assistant retrieves relevant passages from the entire documentation on the server using a cached, dependency-free keyword index (BM25). It returns source links with page and heading anchors, and does not trust client-supplied page content. The widget sends up to six recent conversation messages for follow-up questions and streams answer tokens when the provider supports streaming. Readers can select a difficulty level or summarize the current page. Do not enable it for confidential content without reviewing the provider and data policy.
 
-The current server limits AI requests to 20 per minute per rate-limit key, questions to 4,000 characters and upstream requests to 8 seconds. Rate limiting is in memory, not a distributed quota; production users may need additional abuse and cost controls.
+The server limits AI requests to 20 per minute per rate-limit key and questions to 4,000 characters. Upstream requests default to 8 seconds; set `behavior.request_timeout_ms` to a value compatible with your hosting platform (up to 120 seconds). Set `behavior.streaming: false` for providers without streaming support. Rate limiting is in memory, not a distributed quota; production users may need additional abuse and cost controls.
 
 ## Further reading
 

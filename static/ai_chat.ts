@@ -18,6 +18,7 @@
     let isProcessing = false;
     let isFullscreen = false;
     let modelsLoaded = false;
+    const history: { role: 'user' | 'assistant'; content: string }[] = [];
     
     // DOM elements
     const widget = document.getElementById('ai-chat-widget');
@@ -59,6 +60,18 @@
         _fullscreenButton.addEventListener('click', toggleFullscreen);
         _sendButton.addEventListener('click', sendMessage);
         _inputField.addEventListener('keypress', handleKeyPress);
+        document.getElementById('ai-chat-summary')?.addEventListener('click', () => {
+            if (isProcessing) return;
+            _inputField.value = 'Summarize this page';
+            sendMessage();
+        });
+        document.getElementById('ai-chat-reset')?.addEventListener('click', () => {
+            if (isProcessing) return;
+            history.length = 0;
+            _messagesContainer.replaceChildren();
+            addMessage('Ask me a question about the documentation.', 'ai');
+            _inputField.focus();
+        });
         
         // Keyboard shortcuts
         document.addEventListener('keydown', handleKeyboardShortcuts);
@@ -122,7 +135,7 @@
                     </svg>
                 </div>
                 <div class="ai-chat-message-content">
-                    <p>Hi! I can help you understand this page. Ask me anything about the content.</p>
+                    <p>Hi! Ask me about any page in this documentation.</p>
                 </div>
             `;
             _messagesContainer.appendChild(welcomeMsg);
@@ -263,90 +276,108 @@
     /**
      * Send a message to the AI
      */
+    function appendSources(message: HTMLElement, sources: { id: number; title: string; heading: string; url: string }[]) {
+        if (!Array.isArray(sources) || !sources.length) return;
+        const container = message.querySelector('.ai-chat-message-content');
+        if (!container) return;
+        const links = document.createElement('ol');
+        links.className = 'ai-chat-sources';
+        links.setAttribute('aria-label', 'Documentation sources');
+        const indexUrl = document.querySelector('meta[name="ncmds-static-search"]')?.getAttribute('content');
+        const prefix = indexUrl ? indexUrl.replace(/\/search-index\.json$/, '') : '';
+        for (const source of sources) {
+            if (!source.url?.startsWith('/docs/')) continue;
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            const [pathname, hash] = source.url.split('#', 2);
+            a.href = indexUrl ? prefix + pathname + '/' + (hash ? '#' + hash : '') : source.url;
+            a.textContent = '[' + source.id + '] ' + source.title + (source.heading !== source.title ? ' — ' + source.heading : '');
+            li.append(a);
+            links.append(li);
+        }
+        container.append(links);
+    }
+
     async function sendMessage() {
         const question = _inputField.value.trim();
-        
-        if (!question || isProcessing) {
-            return;
-        }
-        
-        // Get page content
-        const pageContent = getPageContent();
-        
-        // Add user message to chat
+        if (!question || isProcessing) return;
+        const currentPath = document.querySelector('.markdown-body')?.getAttribute('data-doc-path') || '';
+        const level = (document.getElementById('ai-chat-level') as HTMLSelectElement | null)?.value || 'general';
         addMessage(question, 'user');
-        
-        // Clear input
         _inputField.value = '';
-        
-        // Show loading state
         isProcessing = true;
         _sendButton.disabled = true;
         const loadingMessage = addLoadingMessage();
-        
+        let reply: HTMLElement | null = null;
+        let answer = '';
+        let sources = [];
         try {
-            // Get selected model
-            const selectedModel = _modelSelect.value;
-            
-            // Send request to backend
             const response = await fetch(config.apiEndpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    question: question,
-                    page_content: pageContent,
-                    model: selectedModel
-                })
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question, page_path: currentPath, model: _modelSelect.value,
+                    history: history.slice(-6), level, stream: true })
             });
-            
-            // Check for HTTP errors first
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || `HTTP Error: ${response.status}`);
+                throw new Error(errorData.error || 'AI request failed');
             }
-            
-            const data = await response.json();
-            
-            // Remove loading message
             removeMessage(loadingMessage);
-            
-            if (data.success) {
-                // Add AI response
-                addMessage(data.answer, 'ai');
+            if (response.headers.get('content-type')?.includes('application/x-ndjson') && response.body) {
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+                let complete = false;
+                try {
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        buffer += decoder.decode(value, { stream: !done });
+                        const lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+                        if (done && buffer) lines.push(buffer);
+                        for (const line of lines) {
+                            if (!line.trim()) continue;
+                            const event = JSON.parse(line);
+                            if (event.type === 'sources') sources = event.sources;
+                            if (event.type === 'error') throw new Error(event.error || 'AI request failed');
+                            if (event.type === 'done') complete = true;
+                            if (event.type === 'delta') {
+                                answer += event.text;
+                                if (!reply) reply = addMessage('', 'ai');
+                                const body = reply.querySelector('.ai-chat-message-content');
+                                if (body) body.textContent = answer;
+                                scrollToBottom();
+                            }
+                        }
+                        if (done) break;
+                    }
+                    if (!complete) throw new Error('AI response was interrupted');
+                } finally { await reader.cancel().catch(() => undefined); reader.releaseLock(); }
             } else {
-                // Show error
-                addErrorMessage(data.error || 'Failed to get response from AI');
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error || 'AI request failed');
+                answer = data.answer;
+                sources = data.sources || [];
             }
+            if (!reply) reply = addMessage(answer, 'ai');
+            else {
+                const body = reply.querySelector('.ai-chat-message-content');
+                if (body) body.innerHTML = '<p>' + formatText(answer) + '</p>';
+            }
+            appendSources(reply, sources);
+            history.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
+            if (history.length > 6) history.splice(0, history.length - 6);
+            scrollToBottom();
         } catch (error) {
-            // Remove loading message
             removeMessage(loadingMessage);
-            
-            // Show error
-            const errorMessage = error instanceof Error ? error.message : 'Network error. Please try again.';
-            addErrorMessage(errorMessage);
-            console.error('AI chat error:', error);
+            if (reply) removeMessage(reply);
+            addErrorMessage(error instanceof Error ? error.message : 'Network error. Please try again.');
         } finally {
             isProcessing = false;
             _sendButton.disabled = false;
             _inputField.focus();
         }
     }
-    
-    /**
-     * Get the current page content for context
-     */
-    function getPageContent() {
-        // Get content from the main article
-        const article = document.querySelector('.markdown-body');
-        if (article) {
-            return article.textContent.trim();
-        }
-        
-        return '';
-    }
-    
+
     /**
      * Add a message to the chat
      */

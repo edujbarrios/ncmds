@@ -54,6 +54,18 @@
             </select>
         </div>
         
+        <div class="ai-chat-reader-tools">
+            <label for="ai-chat-level">Explain for</label>
+            <select id="ai-chat-level" aria-label="Reader level">
+                <option value="general">Everyone</option>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+            </select>
+            <button type="button" id="ai-chat-summary">Summarize page</button>
+            <button type="button" id="ai-chat-reset">New chat</button>
+        </div>
+
         <!-- Chat messages -->
         <div id="ai-chat-messages" class="ai-chat-messages" role="log" aria-live="polite">
             <div class="ai-chat-message ai-message">
@@ -88,7 +100,7 @@
                 </button>
             </div>
             <div class="ai-chat-notice">
-                AI responses may contain errors. Verify important information.
+                Relevant documentation passages and recent conversation are sent to the configured AI provider. Verify answers using the source links.
             </div>
             <div class="ai-chat-provider-info">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

@@ -74,7 +74,7 @@
                 </div>
                 {% endif %}
 
-                <article class="markdown-body" data-heading-links="{{ config.sections.heading_links }}" data-code-tools="{{ config.sections.code_tools }}" data-image-viewer="{{ config.sections.image_viewer }}">
+                <article class="markdown-body" data-doc-path="{{ active_doc_path }}" data-heading-links="{{ config.sections.heading_links }}" data-code-tools="{{ config.sections.code_tools }}" data-image-viewer="{{ config.sections.image_viewer }}">
                     {{ content|safe }}
                 </article>
 

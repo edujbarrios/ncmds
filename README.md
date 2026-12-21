@@ -101,7 +101,7 @@ The default deployment runs Node.js. For static hosting, run `npm run build -- -
 
 - Automatic navigation, table of contents, full-text search and link validation.
 - Responsive themes, reader-controlled appearance (19 palettes, layouts and typography), and syntax highlighting.
-- Backlinks, reading insights, optional multi-provider AI chat and browser text-to-speech.
+- Backlinks, reading insights, optional whole-site AI assistant with citations, conversation history and streaming and browser text-to-speech.
 
 ## Documentation
 
