@@ -23,6 +23,17 @@ interface SearchResult {
     path?: string;
 }
 
+interface StaticSearchRow {
+    url: string;
+    title: string;
+    path: string;
+    tags: string[];
+    difficulty: string;
+    owner: string;
+    writer: string;
+    text: string;
+}
+
 (function() {
     'use strict';
     
@@ -298,8 +309,8 @@ interface SearchResult {
      * Perform search API call
      */
     // Static exports have the same search UI but do not require an Express API.
-    let staticIndex = null;
-    async function searchStatic(indexUrl, parsed) {
+    let staticIndex: Promise<StaticSearchRow[]> | null = null;
+    async function searchStatic(indexUrl: string, parsed: { query: string; filters: SearchFilters }) {
         if (!staticIndex) {
             staticIndex = fetch(indexUrl).then(response => {
                 if (!response.ok) throw new Error('Search index unavailable');
@@ -308,15 +319,16 @@ interface SearchResult {
         }
         const rows = await staticIndex;
         const query = parsed.query.toLowerCase();
-        const results = [];
+        const results: (SearchResult & { score: number })[] = [];
+        const metadataKeys = ['difficulty', 'owner', 'writer'] as const;
         for (const row of rows) {
             const tags = row.tags.map(tag => tag.toLowerCase());
             const filters = parsed.filters;
             if (filters.tag && !tags.includes(filters.tag.toLowerCase())) continue;
-            if (['difficulty', 'owner', 'writer'].some(key => filters[key] && row[key].toLowerCase() !== filters[key].toLowerCase())) continue;
+            if (metadataKeys.some(key => filters[key] && row[key].toLowerCase() !== filters[key].toLowerCase())) continue;
             const titleMatch = !!query && row.title.toLowerCase().includes(query);
             const tagMatch = !!query && tags.some(tag => tag.includes(query));
-            const metaMatch = !!query && ['difficulty', 'owner', 'writer'].some(key => row[key].toLowerCase().includes(query));
+            const metaMatch = !!query && metadataKeys.some(key => row[key].toLowerCase().includes(query));
             const position = query ? row.text.toLowerCase().indexOf(query) : -1;
             const contentMatch = position >= 0;
             if (query && !(titleMatch || tagMatch || metaMatch || contentMatch)) continue;

@@ -18,6 +18,7 @@
     let isProcessing = false;
     let isFullscreen = false;
     let modelsLoaded = false;
+    type AiSource = { id: number; title: string; heading: string; url: string };
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
     
     // DOM elements
@@ -276,7 +277,7 @@
     /**
      * Send a message to the AI
      */
-    function appendSources(message: HTMLElement, sources: { id: number; title: string; heading: string; url: string }[]) {
+    function appendSources(message: HTMLElement, sources: AiSource[]) {
         if (!Array.isArray(sources) || !sources.length) return;
         const container = message.querySelector('.ai-chat-message-content');
         if (!container) return;
@@ -310,7 +311,7 @@
         const loadingMessage = addLoadingMessage();
         let reply: HTMLElement | null = null;
         let answer = '';
-        let sources = [];
+        let sources: AiSource[] = [];
         try {
             const response = await fetch(config.apiEndpoint, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
