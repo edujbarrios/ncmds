@@ -99,6 +99,13 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
     graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 2);
     assert.equal(graph.broken_links.length, 3);
+    fs.writeFileSync(path.join(tmp,'config/redirects.json'),JSON.stringify({'02-guide':'03-renamed','guide':'03-renamed'}));
+    graph = await (await get('/api/insights')).json();
+    assert.equal(graph.broken_links.length,1);
+    const redirect = await fetch(base+'/docs/02-guide?ref=old',{redirect:'manual'});
+    assert.equal(redirect.status,308);
+    assert.equal(redirect.headers.get('location'),'/docs/03-renamed?ref=old');
+    assert.equal((await get('/docs/guide')).status,200);
     fs.unlinkSync(path.join(docs, '03-renamed.md'));
     graph = await (await get('/api/insights')).json();
     assert.equal(graph.pages, 1);

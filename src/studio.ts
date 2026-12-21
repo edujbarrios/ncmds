@@ -7,18 +7,20 @@ import yaml from 'js-yaml';
 import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import { markdownCallouts } from './callouts';
+import { slugify } from './slug';
+import { readRedirects, retargetRedirects } from './redirects';
 import { resolveTheme, presets } from './theme';
 
 const engine = path.resolve(__dirname, '../..');
 const MAX_DOC = 2 * 1024 * 1024;
 const MAX_IMAGE = 5 * 1024 * 1024;
-const metadataKeys = ['title', 'tags', 'difficulty', 'owner', 'writer', 'order'] as const;
-const md = new MarkdownIt({ html: false, linkify: true }).use(markdownCallouts).use(anchor);
+const metadataKeys = ['title', 'tags', 'difficulty', 'owner', 'writer', 'order', 'draft'] as const;
+const md = new MarkdownIt({ html: false, linkify: true }).use(markdownCallouts).use(anchor, { slugify });
 const digest = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 class StudioError extends Error { constructor(public status: number, message: string) { super(message); } }
 
 function relativePath(value: unknown, extension?: string): string {
-  if (typeof value !== 'string' || value.length > 500 || !value || value.includes('\\') || value.includes('\0') || /[:*?"<>|]/.test(value) ||
+  if (typeof value !== 'string' || value.length > 500 || !value || value.includes('\\') || /[\u0000-\u001f]/.test(value) || /[:*?"<>|]/.test(value) ||
     value.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.'))) throw new StudioError(400, 'Invalid project-relative path');
   if (extension && !value.endsWith(extension)) throw new StudioError(400, 'Markdown files must end in ' + extension);
   return value;
@@ -143,7 +145,10 @@ export function createStudioApp(projectDirectory: string, token: string) {
       for (const key of metadataKeys) {
         if (!Object.hasOwn(req.body.metadata, key)) continue;
         const value = req.body.metadata[key];
-        if (value === '' || value === null) delete metadata[key];
+        if (key === 'draft') {
+          if (typeof value !== 'boolean') throw new StudioError(400, 'Invalid draft setting');
+          if (value) metadata.draft = true; else delete metadata.draft;
+        } else if (value === '' || value === null) delete metadata[key];
         else if (key === 'order') {
           if (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 99999) throw new StudioError(400, 'Invalid order');
           metadata[key] = Number(value);
@@ -160,11 +165,51 @@ export function createStudioApp(projectDirectory: string, token: string) {
     const from = relativePath(req.body?.path, '.md');
     const to = relativePath(req.body?.destination, '.md');
     const source = fileFor(from);
-    requireVersion(readText(source), req.body?.version);
+    const raw = readText(source);
+    requireVersion(raw, req.body?.version);
+    const parsed = parseDocument(raw);
+    // Relative outgoing references need a source-aware migration. Refuse an unsafe
+    // cross-directory move rather than silently publishing broken links or images.
+    if (path.posix.dirname(from) !== path.posix.dirname(to)) {
+      const relativeHref = (href: string) => Boolean(href) && !/^(?:[\/#?]|[a-z][a-z0-9+.-]*:)/i.test(href);
+      const tokens = md.parse(parsed.content, {});
+      const hasRelative = tokens.some(token => (token.children ?? []).some(child => {
+        const href = child.type === 'image' ? child.attrGet('src') : child.type === 'link_open' ? child.attrGet('href') : null;
+        return href !== null && relativeHref(href);
+      }));
+      if (parsed.error || hasRelative || /<[^>]+(?:href|src)\s*=/i.test(parsed.content)) {
+        throw new StudioError(409, 'Moving across folders could break relative links or images. Convert them to site-root links before moving.');
+      }
+    }
     const dest = fileFor(to, true);
     if (fs.existsSync(dest)) throw new StudioError(409, 'Destination already exists');
+    const redirectsFile = safePath(project, 'config/redirects.json');
+    const originalRedirects = fs.existsSync(redirectsFile) ? readText(redirectsFile) : null;
+    const fromRoute = from.slice(0, -3), toRoute = to.slice(0, -3);
+    const numericAlias = (route: string) => {
+      const dir = path.posix.dirname(route), stem = path.posix.basename(route).replace(/^\d+-/, '');
+      return dir === '.' ? stem : dir + '/' + stem;
+    };
+    const previousAlias = numericAlias(fromRoute);
+    const docRoutes = entries(docs).map(name => name.slice(0, -3));
+    const previousAliases = previousAlias !== fromRoute && !docRoutes.includes(previousAlias) &&
+      docRoutes.filter(route => numericAlias(route) === previousAlias).length === 1 ? [previousAlias] : [];
+    const nextRedirects = retargetRedirects(readRedirects(redirectsFile), fromRoute, toRoute, previousAliases);
     fs.linkSync(source, dest); // no-overwrite move, even if a file appears concurrently
-    try { fs.unlinkSync(source); } catch (error) { fs.unlinkSync(dest); throw error; }
+    let changedRedirects = false;
+    try {
+      writeAtomic(redirectsFile, JSON.stringify(Object.fromEntries(nextRedirects), null, 2) + '\n');
+      changedRedirects = true;
+      fs.unlinkSync(source);
+    } catch (error) {
+      // Restore the original document and redirect map if moving fails.
+      if (changedRedirects) {
+        if (originalRedirects === null) fs.unlinkSync(redirectsFile);
+        else writeAtomic(redirectsFile, originalRedirects);
+      }
+      fs.unlinkSync(dest);
+      throw error;
+    }
     res.json(docResponse(to));
   });
   app.delete('/api/document', (req, res) => {

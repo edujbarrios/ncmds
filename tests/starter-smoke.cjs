@@ -250,6 +250,11 @@ test('installed Studio renders and saves documents locally', async () => {
     await page.locator('#path-submit').click();
     await page.locator('#current-title').filter({hasText:'guides/02-new.md'}).waitFor();
     assert.equal(fs.existsSync(path.join(temp,'docs/guides/02-new.md')),true);
+    await page.locator('#metadata summary').click();
+    await page.locator('[data-meta="draft"]').check();
+    await page.locator('#save-button').click();
+    await page.locator('#status').filter({hasText:'Saved to disk'}).waitFor();
+    assert.match(fs.readFileSync(path.join(temp,'docs/guides/02-new.md'),'utf8'),/draft: true/);
     await page.locator('#settings-button').click();
     await page.locator('#site-name').fill('Updated site');
     await page.locator('#settings-form button[type=submit]').click();

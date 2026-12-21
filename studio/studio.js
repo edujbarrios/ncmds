@@ -58,7 +58,8 @@
       if (input.tagName === 'SELECT' && value && ![...input.options].some(option => option.value === String(value))) {
         const option = new Option(String(value), String(value)); input.add(option);
       }
-      input.value = Array.isArray(value) ? value.join(', ') : value ?? '';
+      if (input.type === 'checkbox') input.checked = value === true;
+      else input.value = Array.isArray(value) ? value.join(', ') : value ?? '';
     }
     updateControls(); renderList(); schedulePreview();
     show(doc?.metadataError ? 'Invalid frontmatter: edit the YAML source and save to enable metadata controls.' : doc ? 'Editing ' + doc.path : 'Create or select a document.', !!doc?.metadataError);
@@ -109,7 +110,7 @@
   }
   $('filter').addEventListener('input', renderList);
   editor.addEventListener('input', markDirty);
-  metadataInputs.forEach(input => input.addEventListener('input', () => { metaChanges[input.dataset.meta] = input.value; markDirty(); }));
+  metadataInputs.forEach(input => input.addEventListener('input', () => { metaChanges[input.dataset.meta] = input.type === 'checkbox' ? input.checked : input.value; markDirty(); }));
   $('save-button').addEventListener('click', save);
   $('new-button').addEventListener('click', () => openPath('new'));
   $('move-button').addEventListener('click', () => openPath('move'));
