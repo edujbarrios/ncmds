@@ -32,6 +32,7 @@ interface StaticSearchRow {
     owner: string;
     writer: string;
     text: string;
+    collection?: string;
 }
 
 (function() {
@@ -321,7 +322,9 @@ interface StaticSearchRow {
         const query = parsed.query.toLowerCase();
         const results: (SearchResult & { score: number })[] = [];
         const metadataKeys = ['difficulty', 'owner', 'writer'] as const;
+        const collection = document.querySelector(".markdown-body")?.getAttribute("data-collection");
         for (const row of rows) {
+            if (collection && row.collection !== collection) continue;
             const tags = row.tags.map(tag => tag.toLowerCase());
             const filters = parsed.filters;
             if (filters.tag && !tags.includes(filters.tag.toLowerCase())) continue;
@@ -353,6 +356,8 @@ interface StaticSearchRow {
             limit: '10'
         });
 
+        const collection = document.querySelector('.markdown-body')?.getAttribute('data-collection');
+        if (collection) params.set('collection', collection);
         if (parsed.filters.tag) {
             params.set('tag', parsed.filters.tag);
         }

@@ -12,6 +12,7 @@ import { markdownCallouts } from './callouts';
 import { slugify } from './slug';
 import { readRedirects } from './redirects';
 import { siteDefaults } from './config-defaults';
+import { parseCollections, collectionFor, collectionLinks } from './collections';
 import { documentationHealth, type PageHealthInput } from './health';
 import { buildRetrievalIndex, retrieve, validatedHistory, type Section, type RetrievalIndex } from './retrieval';
 import { resolveAiCredentials, aiConfigured, allowedAiModels, listAiModels, requestAiStream } from './ai-provider';
@@ -127,6 +128,7 @@ function loadConfig(): Config {
 }
 
 export const config = loadConfig();
+const collections = parseCollections(config.documentation);
 config.theme = resolveTheme(config.theme);
 config.ai_chat = resolveAiCredentials(config.ai_chat ?? {});
 const md = new MarkdownIt({
@@ -350,12 +352,20 @@ function resolveDocumentPath(docPath: string): string | null {
   return item ? safeDocumentFile(path.join(docsDir, item.file)) : null;
 }
 
+function docCollection(docPath: string) { return collectionFor(collections.items, docPath); }
+function firstDocument() {
+  const configured = collections.items.find(item=>item.id===collections.defaultId);
+  return (configured && navigation.find(item=>docCollection(item.path)?.id===configured.id)) || navigation[0];
+}
 function canonicalizeDocPath(docPath: string): string {
   docPath = docPath.replace(/\/$/, '');
   if (docPath && navigation.some((item) => item.path === docPath)) return docPath;
   const redirected = redirects.get(docPath);
   if (redirected && navigation.some(item => item.path === redirected)) return redirected;
+  const collectionRoot = collections.items.find(item=>item.path===docPath);
+  if (collectionRoot) return navigation.find(item=>docCollection(item.path)?.id===collectionRoot.id)?.path ?? docPath;
   if (!docPath || docPath === 'index') {
+    if (collections.items.length) return firstDocument()?.path ?? 'index';
     return navigation.find((item) => item.path === '01-index')?.path
       ?? navigation.find((item) => item.path === 'index')?.path
       ?? navigation[0]?.path ?? 'index';
@@ -371,7 +381,7 @@ function canonicalizeDocPath(docPath: string): string {
 
 // Expose exactly the aliases accepted by the live router to static exports.
 function documentAliases() {
-  const candidates = new Set(['index', ...redirects.keys()]);
+  const candidates = new Set(['index', ...redirects.keys(), ...collections.items.map(item=>item.path)]);
   for (const item of navigation) {
     const folder = path.posix.dirname(item.path);
     const stem = path.posix.basename(item.path).replace(/^\d+-/, '');
@@ -697,10 +707,11 @@ function getDocsGraph(): DocsGraph {
     }
   }
 
+  const entryPaths = new Set([firstDocument()?.path, ...collections.items.map(collection=>navigation.find(item=>docCollection(item.path)?.id===collection.id)?.path)]);
   const orphan_docs = navigation
     .map((item) => item.path)
     .filter((docPath) => !incoming.has(docPath))
-    .filter((docPath) => docPath !== navigation[0]?.path);
+    .filter(docPath => !entryPaths.has(docPath));
 
   for (const orphan of orphan_docs) { const page = healthPages.get(orphan); if (page) page.orphan = true; }
   docsGraphCache = {
@@ -730,12 +741,14 @@ export function checkDocumentation() {
 }
 
 function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: NavItem | null } {
-  for (let i = 0; i < navigation.length; i += 1) {
-    const navPath = navigation[i].path;
+  const collection = docCollection(docPath);
+  const scoped = collection ? navigation.filter(item=>docCollection(item.path)?.id===collection.id) : navigation;
+  for (let i = 0; i < scoped.length; i += 1) {
+    const navPath = scoped[i].path;
     if (navPath === docPath) {
       return {
-        prevDoc: i > 0 ? navigation[i - 1] : null,
-        nextDoc: i < navigation.length - 1 ? navigation[i + 1] : null
+        prevDoc: i > 0 ? scoped[i - 1] : null,
+        nextDoc: i < scoped.length - 1 ? scoped[i + 1] : null
       };
     }
   }
@@ -844,7 +857,7 @@ app.get('/api/insights', (_req: Request, res: Response) => {
 
 app.get('/docs', (_req: Request, res: Response) => {
   getDocsGraph();
-  const first = navigation[0];
+  const first = firstDocument();
   if (first) {
     res.redirect(docUrl(first.path));
   } else {
@@ -858,6 +871,10 @@ function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | n
   const metadataTitle = Array.isArray(doc.metadata.title) ? doc.metadata.title[0] : '';
   const title = metadataTitle ? `${metadataTitle} - ${config.site_name}` : config.site_name;
   const canonicalPath = canonicalizeDocPath(docPath);
+  const collection = docCollection(canonicalPath);
+  const scopeNavigation = collection ? navigation.filter(item=>docCollection(item.path)?.id===collection.id) : navigation;
+  const switches = collectionLinks(collections.items,navigation.map(item=>item.path),canonicalPath);
+  const pageConfig = collection ? {...config, html:{...config.html,language:collection.language}, ui_text:{...config.ui_text,...collection.ui_text}} : config;
   const { prevDoc, nextDoc } = pickPreviousNext(canonicalPath);
 
   const backlinkPaths = Array.from(graph.incoming.get(doc.path) ?? []);
@@ -871,7 +888,11 @@ function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | n
       page_description: doc.metadata.description,
       title,
       toc: doc.toc,
-      navigation,
+      navigation: scopeNavigation,
+      collection_id: collection?.id ?? '',
+      collection_label: collection?.label ?? 'All documentation',
+      collection_links: switches,
+      alternate_links: collection ? switches.filter(item=>item.exact && item.version===collection.version) : [],
       prev_doc: prevDoc,
       next_doc: nextDoc,
       doc_last_updated: doc.last_updated_display,
@@ -884,7 +905,7 @@ function renderDocumentPage(docPath: string, graph = getDocsGraph()): string | n
       doc_reading_time_minutes: doc.reading_time_minutes,
       doc_backlinks: docBacklinks,
       active_doc_path: canonicalPath,
-      config
+      config: pageConfig
     });
 }
 
@@ -914,11 +935,12 @@ export function staticSnapshot(hybrid = false) {
     const search = config.sections.search ? navigation.map(item => ({
       title: item.title, path: item.path, url: docUrl(item.path), tags: item.tags,
       difficulty: item.difficulty, owner: item.owner, writer: item.writer,
+      collection: docCollection(item.path)?.id ?? '',
       text: graph.search_text.get(item.path)?.text ?? ''
     })) : [];
     return { home: renderHome(), notFound: renderNotFound(), pages, search, aliases: documentAliases(),
       insights: config.sections.insights ? renderInsights() : null,
-      firstUrl: pages[0]?.url ?? '/', docsDir, staticDir };
+      firstUrl: firstDocument() ? docUrl(firstDocument()!.path) : '/', docsDir, staticDir };
   } finally { config.ai_chat = originalAi; }
 }
 
@@ -926,6 +948,8 @@ app.get('/api/search', (req: Request, res: Response) => {
   if (!config.sections.search) { res.sendStatus(404); return; }
   const graph = getDocsGraph();
 
+  const collectionFilter = String(req.query.collection ?? '');
+  if (collectionFilter && !collections.items.some(item=>item.id===collectionFilter)) { res.status(400).json({error:'Unknown documentation collection'}); return; }
   const query = String(req.query.q ?? '').trim();
   const tagFilter = String(req.query.tag ?? '').trim().toLowerCase();
   const difficultyFilter = String(req.query.difficulty ?? '').trim().toLowerCase();
@@ -962,6 +986,7 @@ app.get('/api/search', (req: Request, res: Response) => {
   const queryLower = query.toLowerCase();
 
   for (const navItem of navigation) {
+    if (collectionFilter && docCollection(navItem.path)?.id!==collectionFilter) continue;
     const indexed = graph.search_text.get(navItem.path);
     if (!indexed) continue;
     const doc = navItem;
@@ -1053,12 +1078,15 @@ app.get('/api/ai-chat/models', aiRateLimiter, async (_req: Request, res: Respons
   res.json(await listAiModels(config.ai_chat));
 });
 
-let ragCache: { fingerprint: string; index: RetrievalIndex } | undefined;
-function documentationIndex() {
+let ragCache: { fingerprint: string; indexes: Map<string, RetrievalIndex> } | undefined;
+function documentationIndex(collectionId = '') {
   const graph = getDocsGraph();
-  if (ragCache?.fingerprint === graph.fingerprint) return ragCache.index;
+  if (ragCache?.fingerprint !== graph.fingerprint) ragCache = {fingerprint:graph.fingerprint,indexes:new Map()};
+  const cached = ragCache.indexes.get(collectionId);
+  if (cached) return cached;
   const sections: Section[] = [];
   for (const item of navigation) {
+    if (collectionId && docCollection(item.path)?.id!==collectionId) continue;
     const content = graph.search_text.get(item.path)?.text ?? '';
     const lines = content.split(/\r?\n/);
     const headings = md.parse(content, {}).flatMap((token, i, tokens) => token.type === 'heading_open' && token.map
@@ -1072,7 +1100,7 @@ function documentationIndex() {
     }
   }
   const index = buildRetrievalIndex(sections);
-  ragCache = { fingerprint: graph.fingerprint, index };
+  ragCache.indexes.set(collectionId,index);
   return index;
 }
 
@@ -1110,8 +1138,9 @@ app.post('/api/ai-chat', aiRateLimiter, async (req: Request, res: Response) => {
     return;
   }
 
-  const index = documentationIndex();
+  getDocsGraph();
   const currentPath = typeof page_path === 'string' && navigation.some(item => item.path === page_path) ? page_path : '';
+  const index = documentationIndex(docCollection(currentPath)?.id ?? '');
   const conversation = validatedHistory(history);
   const previous = conversation.filter(message => message.role === 'user').at(-1)?.content ?? '';
   const contextLimit = Number(config.ai_chat.behavior?.context_max_length ?? 8000);

@@ -276,3 +276,34 @@ ui_text:
 ```
 
 Existing `hero`, `logo`, `footer.links`, `theme`, `ui_text`, `text_to_speech` and `ai_chat` settings remain valid. Set `hero.enabled: false` for a simple landing page. Search and insights flags also disable their public endpoints. These flags control presentation, not access to Markdown documents. Reader settings are local and do not write YAML. Built-in section structure and order remain fixed.
+
+## Versioned and multilingual documentation
+
+Collections are optional. Keep the existing Markdown workflow, grouping documents in separate folders by version and language. For example, put matching files in `docs/v1/en/`, `docs/v2/en/` and `docs/v2/es/`:
+
+```yaml
+documentation:
+  default_collection: v2-es
+  collections:
+    - id: v1-en
+      version: "1.0"
+      language: en
+      path: v1/en
+      label: v1 · English
+    - id: v2-en
+      version: "2.0"
+      language: en
+      path: v2/en
+      label: v2 · English
+    - id: v2-es
+      version: "2.0"
+      language: es
+      path: v2/es
+      label: v2 · Español
+      ui_text:
+        sidebar_title: Documentación
+        search_placeholder: Buscar documentación
+        docs_label: Documentación
+```
+
+The version/language selector links to the matching relative page in each collection, or its first published page if no counterpart exists. The sidebar, previous/next navigation, search and AI retrieval are scoped to the current collection. The global Insights view still covers every published page. Collection roots and the configured default documentation entry point work in static builds. Page language and alternate-language links reflect the selected collection. Supply translated Markdown and optional localized UI strings yourself; NCMDS does not automatically translate content or create frozen version copies.
