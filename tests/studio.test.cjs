@@ -33,6 +33,11 @@ test('Studio safely edits Markdown and YAML, uploads images and detects conflict
     assert.match(savedDoc.raw,/custom: preserve/);
     assert.deepEqual(savedDoc.metadata.tags,['api','tutorial']);
     assert.equal(savedDoc.metadata.draft,true);
+    const blockSource = '---\ntitle: Test\n---\n\n# Heading\n\nText with **formatting**.\n\n```js\nconst x = 1;\n```\n';
+    const blocks = await (await call('blocks','POST',{raw:blockSource})).json();
+    assert.equal(blocks.prefix + blocks.blocks.map(block=>block.raw).join(''),blockSource);
+    assert.deepEqual(blocks.blocks.map(block=>block.type),['heading','paragraph','fence']);
+    assert.equal((await call('git')).status,200);
     const preview = await (await call('preview','POST',{path:doc.path,raw:savedDoc.raw})).json();
     assert.match(preview.html, /<h1[^>]*>Guide<\/h1>/);
     assert.doesNotMatch(preview.html, /<script>/);

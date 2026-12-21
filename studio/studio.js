@@ -10,6 +10,8 @@
   } catch {}
   if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   let docs = [], current = null, dirty = false, metaChanges = {}, settings = null;
+  let visualMode = false, visualGeneration = 0, visualPrefix = '', visualBlocks = [];
+  let gitState = null, gitRunning = false;
   let previewTimer, generation = 0, pathMode = 'new', buildMode = 'static', busy = false;
   function show(message, error = false) { status.textContent = message; status.classList.toggle('error', error); }
   async function api(endpoint, method = 'GET', body) {
@@ -30,6 +32,9 @@
     $('new-button').disabled = busy;
     $('save-state').textContent = current ? dirty ? 'Unsaved changes' : 'Saved to disk' : '';
     document.querySelectorAll('.toolbar button').forEach(button => button.disabled = !current || busy);
+    $('visual-mode').disabled = !current || busy;
+    $('markdown-mode').disabled = busy;
+    $('visual-blocks').querySelectorAll('button,textarea').forEach(el => el.disabled = !current || busy);
     metadataInputs.forEach(input => input.disabled = !current || busy || !!current.metadataError);
     $('word-count').textContent = (editor.value.trim().match(/\S+/g) || []).length + ' words';
   }
@@ -62,6 +67,7 @@
       else input.value = Array.isArray(value) ? value.join(', ') : value ?? '';
     }
     updateControls(); renderList(); schedulePreview();
+    if (visualMode) refreshVisual();
     show(doc?.metadataError ? 'Invalid frontmatter: edit the YAML source and save to enable metadata controls.' : doc ? 'Editing ' + doc.path : 'Create or select a document.', !!doc?.metadataError);
   }
   async function openDoc(name) {
@@ -97,9 +103,104 @@
   }
   function insert(text) {
     if (!current || busy) return;
+    if (visualMode) { editor.value += (editor.value.endsWith('\n\n') ? '' : '\n\n') + text + '\n'; markDirty(); refreshVisual(); return; }
     const start = editor.selectionStart, end = editor.selectionEnd;
     editor.setRangeText(text, start, end, 'end'); editor.focus(); markDirty();
   }
+  function setMode(visual) {
+    visualMode = visual;
+    $('visual-mode').setAttribute('aria-pressed',String(visual));
+    $('markdown-mode').setAttribute('aria-pressed',String(!visual));
+    editor.hidden = visual; $('visual-blocks').hidden = !visual;
+    if (visual) refreshVisual();
+    else { visualGeneration++; editor.focus(); }
+  }
+  async function refreshVisual() {
+    const id = ++visualGeneration;
+    const container = $('visual-blocks'); container.replaceChildren();
+    if (!current) return;
+    try {
+      const raw = editor.value;
+      const data = await api('blocks','POST',{raw});
+      if (id !== visualGeneration || !visualMode || raw !== editor.value) return;
+      visualPrefix = data.prefix; visualBlocks = data.blocks;
+      // Do not enter visual mode unless its components reproduce the source exactly.
+      if (visualPrefix + visualBlocks.map(block=>block.raw).join('') !== raw) throw new Error('Use Markdown mode for this document.');
+      renderVisual();
+    } catch (error) { if(id===visualGeneration) { setMode(false); show(error.message,true); } }
+  }
+  function syncVisual() {
+    editor.value = visualPrefix + visualBlocks.map(block=>block.raw).join('');
+    markDirty();
+  }
+  function renderVisual() {
+    const container = $('visual-blocks'); container.replaceChildren();
+    const names = {heading:'Heading',paragraph:'Text',bullet_list:'Bullet list',ordered_list:'Numbered list',fence:'Code',blockquote:'Quote',table:'Table',markdown:'Markdown'};
+    const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;};
+    visualBlocks.forEach((block,index)=>{
+      const card=document.createElement('section'); card.className='visual-card';card.dataset.kind=block.type;
+      const head=document.createElement('div');head.className='visual-card-head';
+      const label=document.createElement('strong');label.textContent=names[block.type]||'Markdown block';head.append(label);
+      const actions=document.createElement('div');
+      function move(delta) {
+        const to=index+delta;if(to<0||to>=visualBlocks.length)return;
+        [visualBlocks[index],visualBlocks[to]]=[visualBlocks[to],visualBlocks[index]];
+        // An explicitly moved block needs a blank separator at its new position.
+        visualBlocks.forEach((b,i)=>{if(i<visualBlocks.length-1&&!/\n[ \t]*\n$/.test(b.raw))b.raw=b.raw.replace(/\n?$/,'\n\n');});
+        syncVisual();renderVisual();
+      }
+      actions.append(makeButton('↑',()=>move(-1)),makeButton('↓',()=>move(1)),makeButton('Remove',()=>{if(window.confirm('Remove this block?')){visualBlocks.splice(index,1);syncVisual();renderVisual();}}));head.append(actions);card.append(head);
+      const area=document.createElement('textarea');area.setAttribute('aria-label',(names[block.type]||'Markdown')+' block '+(index+1));
+      const heading = block.type==='heading' ? block.raw.match(/^( {0,3}#{1,6}[ \t]+)([^\r\n]*)([\s\S]*)$/) : null;
+      if(heading){area.value=heading[2];area.rows=1;area.addEventListener('input',()=>{block.raw=heading[1]+area.value.replace(/[\r\n]+/g,' ')+heading[3];syncVisual();});}
+      else {area.value=block.raw;area.rows=Math.max(2,Math.min(10,block.raw.split('\n').length));area.addEventListener('input',()=>{block.raw=area.value;syncVisual();});}
+      card.append(area);container.append(card);
+    });
+    const add=document.createElement('div');add.className='visual-add';
+    for (const [label,type,raw] of [['+ Heading','heading','## New heading\n\n'],['+ Text','paragraph','New paragraph\n\n'],['+ List','bullet_list','- Item\n\n'],['+ Code','fence','```\ncode\n```\n\n']]) {
+      add.append(makeButton(label,()=>{const last=visualBlocks.at(-1);if(!last&&visualPrefix&&!visualPrefix.endsWith('\n'))visualPrefix+='\n\n';if(last&&!/\n[ \t]*\n$/.test(last.raw))last.raw=last.raw.replace(/\n?$/,'\n\n');visualBlocks.push({type,raw});syncVisual();renderVisual();}));
+    }
+    container.append(add);updateControls();
+  }
+  $('visual-mode').addEventListener('click',()=>setMode(true));
+  $('markdown-mode').addEventListener('click',()=>setMode(false));
+  function displayGit(state) {
+    gitState=state;
+    $('git-branch').textContent=state.available?'Current branch: '+state.branch:state.reason;
+    $('git-files').replaceChildren();
+    if(state.available)for(const change of state.changes){
+      const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=change.path;
+      label.append(input,document.createTextNode(change.status+' '+change.path));$('git-files').append(label);
+    }
+    $('git-commit').disabled=gitRunning||!state.available||!state.changes.length;
+    $('git-push').disabled=gitRunning||!state.available||!state.origin;
+    if(state.available&&!state.changes.length&&!gitRunning)$('git-status').textContent='No uncommitted managed files.';
+  }
+  async function refreshGit() {
+    try {displayGit(await api('git'));}catch(error){$('git-status').textContent=error.message;}
+  }
+  $('git-button').addEventListener('click',async()=>{
+    if(dirty||busy){show('Save the current document before Git publishing.',true);return;}
+    $('git-status').textContent='';$('git-dialog').showModal();await refreshGit();
+  });
+  $('git-refresh').addEventListener('click',refreshGit);
+  async function gitAction(action,body) {
+    if(gitRunning)return;gitRunning=true;$('git-commit').disabled=true;$('git-push').disabled=true;
+    $('git-status').textContent=action==='commit'?'Committing selected files…':'Pushing current branch…';
+    try{const state=await api('git/'+action,'POST',body);$('git-status').textContent=action==='commit'?'Commit created.':'Branch pushed.';displayGit(state);}
+    catch(error){$('git-status').textContent=error.message;}
+    finally{gitRunning=false;if(gitState){$('git-commit').disabled=!gitState.available||!gitState.changes.length;$('git-push').disabled=!gitState.available||!gitState.origin;}}
+  }
+  $('git-commit').addEventListener('click',()=>{
+    if(!gitState?.available)return;
+    const files=[...$('git-files').querySelectorAll('input:checked')].map(input=>input.value);
+    const message=$('git-message').value.trim();
+    if(!files.length||!message){$('git-status').textContent='Select files and enter a commit message.';return;}
+    if(window.confirm('Commit '+files.length+' selected file(s) on '+gitState.branch+'?'))gitAction('commit',{files,message,branch:gitState.branch});
+  });
+  $('git-push').addEventListener('click',()=>{
+    if(gitState?.available&&window.confirm('Push all committed changes on '+gitState.branch+' to origin?'))gitAction('push',{branch:gitState.branch,confirmed:true});
+  });
   function openPath(mode) {
     if (busy || (mode === 'new' && !guard())) return;
     if (mode === 'move' && dirty) { show('Save your changes before moving the document.',true); return; }
