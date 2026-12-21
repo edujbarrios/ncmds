@@ -123,7 +123,7 @@ function validEndpoint(value:string,key:string){
     if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.hash)return false;
     if(key==='ai_chat.embeddings.api_url')return !url.search;
     // Allow commonly needed API version parameters, never credentials in URLs.
-    return [...url.searchParams.keys()].every(name=>['api-version','version','alt'].includes(name));
+    return [...url.searchParams].every(([name,value])=>name==='alt'?['sse','json','media'].includes(value):['api-version','version'].includes(name)&&/^(?:v?\d+(?:[.-]\d+)*(?:-preview|-beta|-alpha)?|v1beta\d*|v1alpha\d*)$/.test(value));
   }catch{return false;}
 }
 function valueFor(config:Mapping, defaults:Mapping, field:Field):Value {

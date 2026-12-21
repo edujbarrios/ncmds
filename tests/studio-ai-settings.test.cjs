@@ -47,7 +47,7 @@ test('unsafe endpoints, direct credential writes and incomplete semantic setting
   const raw='site_name: Test\n';
   for(const changes of [
     {'ai_chat.api_key':'secret'},{'ai_chat.credential':'literal-secret'},{'ai_chat.embeddings.api_key':'secret'},
-    {'ai_chat.api_url':'https://user:pass@example.invalid/chat'},{'ai_chat.api_url':'https://example.invalid/chat?key=secret'},
+    {'ai_chat.api_url':'https://user:pass@example.invalid/chat'},{'ai_chat.api_url':'https://example.invalid/chat?key=secret'},{'ai_chat.api_url':'https://example.invalid/chat?api-version=secret'},
     {'ai_chat.api_url':'file:///etc/passwd'},{'ai_chat.embeddings.api_url':'https://example.invalid/v1/embeddings?api-version=1'},
     {'ai_chat.embeddings.enabled':true},{'ai_chat.embeddings.min_similarity':0.1},{'ai_chat.enabled':true,'ai_chat.protocol':'gemini','ai_chat.api_url':'https://example.invalid/no-model'}
   ])assert.throws(()=>patchSettings(raw,changes,false));
