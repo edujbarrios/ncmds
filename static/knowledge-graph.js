@@ -52,9 +52,8 @@
     const width = 900, height = 540;
     const plot = svg('svg', { viewBox: '0 0 '+width+' '+height, role: 'group', 'aria-label': 'Interactive document network' });
     const pos = new Map();
-    const rows = Math.max(1, Math.ceil(shown.length / 8));
     shown.forEach((node, i) => {
-      if (focused && i === 0) { pos.set(node.id, [width/2,height/2]); return; }
+      if (shown.length === 1 || focused && i === 0) { pos.set(node.id, [width/2,height/2]); return; }
       const index = focused ? i-1 : i, total = shown.length - (focused ? 1 : 0);
       const ring = focused ? Math.floor(index / 16) : Math.floor(index / 12);
       const ringSize = focused ? 16 : 12;

@@ -37,7 +37,7 @@ test('packaged starter serves an independent site and interactive UI offline', a
     await page.locator('#health-score-heading').waitFor();
     await page.locator('#knowledge-canvas svg').waitFor();
     await page.locator('#knowledge-search').fill('API guide');
-    await page.locator('#knowledge-canvas .knowledge-node').click();
+    await page.locator('#knowledge-canvas .knowledge-node circle').click();
     await page.locator('#knowledge-detail a').filter({hasText:'Open document'}).waitFor();
     assert.equal(await page.locator('#knowledge-detail a').filter({hasText:'Open document'}).getAttribute('href'),origin+'/docs/guides/advanced/01-api');
     await page.locator('#knowledge-reset').click();

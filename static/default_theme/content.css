@@ -631,10 +631,10 @@
 .knowledge-canvas{border:1px solid var(--border-color);border-radius:12px;background:var(--background-color);overflow:auto;min-height:180px}
 .knowledge-canvas svg{display:block;width:100%;min-width:500px;max-height:540px}
 .knowledge-edge{stroke:var(--text-secondary);stroke-width:1.1;opacity:.40}
-.knowledge-node{cursor:pointer;outline:none}
+.knowledge-node{cursor:pointer;outline:none;pointer-events:bounding-box}
 .knowledge-node circle{fill:var(--surface-color);stroke:var(--accent-color);stroke-width:2}
 .knowledge-node.orphan circle{stroke:#d97706;stroke-dasharray:3 2}
 .knowledge-node.selected circle,.knowledge-node:focus-visible circle{stroke-width:4;fill:var(--accent-color)}
-.knowledge-node text{font-size:12px;fill:var(--text-color);pointer-events:none;paint-order:stroke;stroke:var(--background-color);stroke-width:3px}
+.knowledge-node text{font-size:12px;fill:var(--text-color);pointer-events:auto;paint-order:stroke;stroke:var(--background-color);stroke-width:3px}
 .knowledge-detail{padding:1rem 0;overflow-wrap:anywhere}
 @media(max-width:600px){.health-panel,.knowledge-panel{padding:.8rem}.health-panel-header{flex-direction:column}.knowledge-controls{align-items:flex-start;flex-direction:column}}
