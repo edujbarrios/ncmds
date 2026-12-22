@@ -417,6 +417,24 @@ test('installed Studio renders and saves documents locally', async () => {
     assert.equal(await page.locator('#setting-logo-image_path').inputValue(),'/static/images/diagram%20%281%29.png');
     await page.locator('#settings-save').click();
     await page.locator('#settings-dialog').waitFor({state:'hidden'});
+    fs.writeFileSync(path.join(temp,'docs/01-index.md'),'# Studio document\n\n[Read guide](missing-guide.md)\n');
+    fs.writeFileSync(path.join(temp,'docs/published-guide.md'),'# Guide\n\n## Start here\n');
+    await page.locator('#check-button').click();
+    await page.locator('#audit-results').getByText('missing-guide.md',{exact:true}).waitFor();
+    await page.locator('.audit-row').filter({hasText:'missing-guide.md'}).getByRole('button',{name:'Repair',exact:true}).click();
+    await page.locator('#audit-target').selectOption('published-guide.md');
+    await page.locator('#audit-anchor').selectOption('start-here');
+    await page.locator('#audit-apply').click();
+    await page.locator('#audit-dialog').waitFor({state:'hidden'});
+    assert.match(await page.locator('#markdown').inputValue(),/\(\/docs\/published-guide#start-here\)/);
+    assert.match(fs.readFileSync(path.join(temp,'docs/01-index.md'),'utf8'),/missing-guide.md/);
+    await page.locator('#save-button').click();
+    await page.locator('#status').filter({hasText:'Saved to disk'}).waitFor();
+    await page.locator('#check-button').click();
+    await page.locator('#audit-status').filter({hasText:'Check complete'}).waitFor();
+    await page.locator('#audit-filter').selectOption('links');
+    await page.locator('#audit-results').getByText('No issues in this category.').waitFor();
+    await page.locator('#audit-dialog [data-close]').first().click();
     assert.deepEqual(errors,[]);
   } finally {if(browser) await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(temp,{recursive:true,force:true});}
 });

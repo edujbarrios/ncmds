@@ -289,11 +289,11 @@
     const data=await api('images');mediaImages=data.images;mediaTruncated=data.truncated;
     await selectMedia(mediaImages.find(item=>item.url===selectedUrl&&(!mediaSharedOnly||item.scope==='public'))||null);
   }
-  async function openMedia(callback,sharedOnly=false){
+  async function openMedia(callback,sharedOnly=false,pickOnly=false){
     if(mediaLoading||mediaDialog.open)return;
     mediaCallback=callback;mediaSharedOnly=sharedOnly;mediaLoading=true;mediaImages=[];mediaSelected=null;mediaTruncated=false;
-    $('media-search').value='';$('media-alt-label').hidden=!callback||sharedOnly;$('media-alt-hint').hidden=!callback||sharedOnly;
-    $('media-use').hidden=!callback;$('media-use').textContent=sharedOnly?'Use image':'Insert image';
+    $('media-search').value='';$('media-alt-label').hidden=!callback||sharedOnly||pickOnly;$('media-alt-hint').hidden=!callback||sharedOnly||pickOnly;
+    $('media-use').hidden=!callback;$('media-use').textContent=sharedOnly||pickOnly?'Use image':'Insert image';
     mediaStatus('Loading images…');selectMedia(null);mediaControls();mediaDialog.showModal();
     try{await refreshMedia();mediaStatus('');}catch(error){mediaStatus(error.message,true);}
     finally{mediaLoading=false;mediaControls();}
@@ -735,6 +735,102 @@
     }catch(error){resetCopy();copyStatus(error.message,true);}
     finally{copying=false;copyControls();}
   });
+  const auditDialog=$('audit-dialog');
+  let auditReport=null,auditBusy=false,auditIssue=null,auditImage=null;
+  function auditStatus(message,error=false){$('audit-status').textContent=message;$('audit-status').classList.toggle('error',error);}
+  function auditControls(){
+    $('audit-refresh').disabled=auditBusy;$('audit-filter').disabled=auditBusy;
+    $('audit-target').disabled=auditBusy;$('audit-anchor').disabled=auditBusy;
+    $('audit-choose-image').disabled=auditBusy;$('audit-cancel-repair').disabled=auditBusy;
+    $('audit-apply').disabled=auditBusy||!auditIssue||(auditIssue.kind==='link'?!$('audit-target').value:!auditImage);
+    auditDialog.querySelectorAll('[data-close]').forEach(button=>button.disabled=auditBusy);
+  }
+  function hideRepair(){auditIssue=null;auditImage=null;$('audit-repair').hidden=true;auditControls();}
+  function makeAuditButton(text,action){
+    const button=document.createElement('button');button.type='button';button.className='button secondary';button.textContent=text;button.addEventListener('click',()=>{if(!auditBusy)action();});return button;
+  }
+  async function openAuditDocument(file,href){
+    if(dirty||busy){auditStatus('Save the current document before opening another page.',true);return;}
+    auditBusy=true;auditControls();
+    try{
+      await openDoc(file);auditDialog.close();
+      if(href&&!visualMode){
+        const index=editor.value.indexOf(href);
+        if(index!==-1){editor.focus();editor.setSelectionRange(index,index+href.length);}
+      }
+    }catch(error){auditStatus(error.message,true);}
+    finally{auditBusy=false;auditControls();}
+  }
+  function updateAuditHeadings(){
+    const doc=auditReport?.documents.find(item=>item.file===$('audit-target').value);
+    $('audit-anchor').replaceChildren(new Option('Top of page',''),...(doc?.anchors||[]).map(heading=>new Option(heading,heading)));
+    auditControls();
+  }
+  function startRepair(issue){
+    auditIssue=issue;auditImage=null;$('audit-repair').hidden=false;
+    $('audit-old').textContent=issue.file+' · '+issue.href;
+    $('audit-doc-target').hidden=issue.kind!=='link';$('audit-image-target').hidden=issue.kind!=='image';
+    $('audit-image-selection').textContent='No image selected';
+    $('audit-target').replaceChildren(new Option('Select a published document',''),...auditReport.documents.map(doc=>new Option(doc.title+' — '+doc.file,doc.file)));
+    updateAuditHeadings();auditStatus('');auditControls();$('audit-repair').scrollIntoView({block:'nearest'});
+  }
+  function renderAudit(){
+    if(!auditReport)return;
+    const summary=$('audit-summary');summary.replaceChildren();
+    for(const [label,value] of [['Health score',auditReport.health?.score??'—'],['Published pages',auditReport.pages],['Errors',auditReport.errors.length],['Orphan pages',auditReport.orphan_docs.length]]){
+      const stat=document.createElement('div');stat.className='audit-stat';const number=document.createElement('strong');number.textContent=value;const name=document.createElement('span');name.className='muted small';name.textContent=label;stat.append(number,name);summary.append(stat);
+    }
+    summary.hidden=false;$('audit-content').hidden=false;
+    const mode=$('audit-filter').value,list=$('audit-results');list.replaceChildren();
+    const files=new Map(auditReport.documents.map(doc=>[doc.path,doc.file]));
+    const items=mode==='links'?auditReport.broken_links:mode==='metadata'?auditReport.diagnostics:(auditReport.health?.issues||[]).filter(issue=>issue.severity!=='error').map(issue=>({...issue,file:files.get(issue.path),reason:issue.text}));
+    // Display a bounded number at once; a fresh check narrows the list as repairs are saved.
+    for(const issue of items.slice(0,200)){
+      const row=document.createElement('div');row.className='audit-row';
+      const text=document.createElement('div'),name=document.createElement('strong');name.textContent=issue.file||issue.path;
+      const reason=document.createElement('p');reason.className='muted small';reason.textContent=issue.reason||issue.message;
+      text.append(name,reason);
+      if(issue.href){const href=document.createElement('p');href.className='small';href.textContent=issue.href;text.append(href);}
+      const actions=document.createElement('div');actions.className='dialog-actions';
+      if(issue.file&&docs.includes(issue.file))actions.append(makeAuditButton('Open page',()=>openAuditDocument(issue.file,issue.href)));
+      if(mode==='links')actions.append(makeAuditButton('Repair',()=>startRepair(issue)));
+      row.append(text,actions);list.append(row);
+    }
+    if(!items.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No issues in this category.';list.append(empty);}
+    if(items.length>200){const limit=document.createElement('p');limit.className='muted small';limit.textContent='Showing 200 of '+items.length+' issues. Repair and rerun the check to see remaining issues.';list.append(limit);}
+  }
+  async function runAudit(){
+    if(auditBusy)return;
+    if(dirty||busy){auditStatus('Save the current document before checking.',true);return;}
+    auditBusy=true;hideRepair();auditControls();auditStatus('Checking published documentation…');
+    try{
+      await refreshList();
+      auditReport=await api('check','POST');
+      const preferred=auditReport.broken_links.length?'links':auditReport.diagnostics.length?'metadata':'quality';
+      $('audit-filter').value=preferred;renderAudit();auditStatus('Check complete. External URLs are not requested.');
+    }catch(error){auditReport=null;$('audit-summary').hidden=true;$('audit-content').hidden=true;auditStatus(error.message,true);}
+    finally{auditBusy=false;auditControls();}
+  }
+  $('audit-refresh').addEventListener('click',runAudit);
+  $('audit-filter').addEventListener('change',()=>{hideRepair();renderAudit();});
+  $('audit-target').addEventListener('change',updateAuditHeadings);
+  $('audit-cancel-repair').addEventListener('click',hideRepair);
+  $('audit-choose-image').addEventListener('click',()=>openMedia(item=>{auditImage=item;$('audit-image-selection').textContent=item.url;auditControls();},false,true));
+  $('audit-apply').addEventListener('click',async()=>{
+    if(auditBusy||!auditIssue||dirty||busy)return;
+    auditBusy=true;auditControls();auditStatus('Preparing correction…');
+    try{
+      const issue=auditIssue;
+      const doc=await api('document?path='+encodeURIComponent(issue.file));
+      const target=issue.kind==='link'?{path:$('audit-target').value,anchor:$('audit-anchor').value}:auditImage;
+      const correction=await api('link-repair','POST',{path:doc.path,version:doc.version,kind:issue.kind,href:issue.href,target});
+      auditDialog.close();setDocument(doc);editor.value=correction.raw;markDirty();if(visualMode)refreshVisual();
+      else{const index=editor.value.indexOf(correction.destination);if(index!==-1){editor.focus();editor.setSelectionRange(index,index+correction.destination.length);}}
+      show('Correction staged. Review the document and save to keep it.');
+    }catch(error){auditStatus(error.message,true);}
+    finally{auditBusy=false;auditControls();}
+  });
+  auditDialog.addEventListener('cancel',event=>{if(auditBusy)event.preventDefault();});
   function openBuild(mode) {
     if (dirty || busy) { show('Save your changes before checking or exporting.',true); return; }
     buildMode = mode;
@@ -743,7 +839,7 @@
     $('build-output').hidden = true; $('build-output').textContent = '';
     $('build-dialog').showModal();
   }
-  $('check-button').addEventListener('click', () => openBuild('check'));
+  $('check-button').addEventListener('click', () => {if(dirty||busy){show('Save the current document before checking.',true);return;}auditDialog.showModal();runAudit();});
   $('build-button').addEventListener('click', () => openBuild('static'));
   $('build-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -764,9 +860,10 @@
     if(button.dataset.close==='settings-dialog'&&!canCloseSettings())return;
     if(button.dataset.close==='collection-copy-dialog'&&copying)return;
     if(button.dataset.close==='media-dialog'&&mediaLoading)return;
+    if(button.dataset.close==='audit-dialog'&&auditBusy)return;
     $(button.dataset.close).close();
   }));
-  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if(mediaDialog.open)return; if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });
+  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if(mediaDialog.open||auditDialog.open)return; if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });
   window.addEventListener('beforeunload', event => { if (dirty || ($('settings-dialog').open && settings && Object.keys(settingsChanges()).length)) { event.preventDefault(); event.returnValue = ''; } });
   async function initialize() {
     if (!token) throw new Error('Open the session URL printed by ncmds studio.');
