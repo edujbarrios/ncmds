@@ -297,6 +297,7 @@
   function fieldId(key) {return settingIds[key]||'setting-'+key.replaceAll('.','-');}
   function makeField(field) {
     if(field.type==='collections')return makeCollections(field);
+    if(field.type==='rows')return makeRows(field);
     if(field.type==='optional-number')return makeOptionalNumber(field);
     const wrapper=document.createElement('label');
     wrapper.className='setting-field'+(field.type==='boolean'?' setting-toggle':'');
@@ -393,6 +394,69 @@
       finally{indexingSettings=false;$('settings-content').inert=false;$('settings-nav').inert=false;updateIndexControls();$('settings-save').disabled=!Object.keys(settingsChanges()).length;}
     });
     panel.append(heading,description,current,button,output);return panel;
+  }
+  function makeRows(field){
+    const wrapper=document.createElement('section');wrapper.className='structured-list';wrapper.dataset.listKey=field.key;
+    const heading=document.createElement('h4');heading.textContent=field.label;wrapper.append(heading);
+    const schema=settings.listSchemas[field.key];
+    const hint=document.createElement('p');hint.className='muted small';hint.textContent='Add, edit and reorder entries. Existing document files are not changed.';wrapper.append(hint);
+    const destinations=document.createElement('datalist');destinations.id='destinations-'+fieldId(field.key);
+    destinations.replaceChildren(...['/','/docs','/insights',...docs.map(path=>'/docs/'+path.slice(0,-3).split('/').map(encodeURIComponent).join('/'))].map(url=>new Option(url,url)));wrapper.append(destinations);
+    function newRow(s){return {originalIndex:null,values:Object.fromEntries(s.fields.map(c=>[c.key,c.initial??(c.type==='boolean'?false:'')])),...(s.children?{children:[]}:{})};}
+    function editor(s,read,write){
+      const container=document.createElement('div');container.className='structured-entries';
+      const entries=document.createElement('div');entries.className='structured-rows';
+      const add=document.createElement('button');add.type='button';add.className='button secondary';add.textContent='+ Add '+s.itemLabel.toLowerCase();add.dataset.rowAdd=s.itemLabel;
+      function render(){
+        entries.replaceChildren();
+        const rows=read();
+        for(const [index,row] of rows.entries()){
+          const card=document.createElement('section');card.className='structured-row';card.dataset.rowIndex=String(index);
+          const bar=document.createElement('div');bar.className='structured-row-heading';
+          const title=document.createElement('strong');title.textContent=s.itemLabel+' '+(index+1);bar.append(title);
+          const controls=document.createElement('div');controls.className='structured-row-controls';
+          for(const [text,delta] of [['Move up',-1],['Move down',1]]){
+            const button=document.createElement('button');button.type='button';button.className='button secondary';button.textContent=delta<0?'↑':'↓';button.setAttribute('aria-label',text+' '+s.itemLabel.toLowerCase()+' '+(index+1));button.disabled=index+delta<0||index+delta>=rows.length;
+            button.addEventListener('click',()=>{const next=read().slice();[next[index],next[index+delta]]=[next[index+delta],next[index]];write(next);render();});controls.append(button);
+          }
+          const remove=document.createElement('button');remove.type='button';remove.className='button danger';remove.textContent='Remove';
+          remove.setAttribute('aria-label','Remove '+s.itemLabel.toLowerCase()+' '+(index+1));
+          remove.addEventListener('click',()=>{write(read().filter((_,i)=>i!==index));render();});controls.append(remove);bar.append(controls);card.append(bar);
+          const grid=document.createElement('div');grid.className='form-grid';
+          for(const cell of s.fields){
+            const label=document.createElement('label');label.textContent=cell.label;
+            const input=cell.type==='select'?document.createElement('select'):cell.type==='textarea'?document.createElement('textarea'):document.createElement('input');
+            input.dataset.rowField=cell.key;
+            if(cell.type==='select'){
+              for(const option of cell.options)input.append(new Option(option||'None',option));
+              if(!cell.options.includes(row.values[cell.key]))input.append(new Option('Current configuration',row.values[cell.key]));
+            }else if(cell.type==='boolean'){input.type='checkbox';input.checked=row.values[cell.key]===true;}
+            else if(cell.type==='textarea'){input.rows=2;input.maxLength=cell.max;}
+            else{input.type='text';input.maxLength=cell.max;if(cell.type==='url')input.setAttribute('list',destinations.id);}
+            if(cell.type!=='boolean')input.value=row.values[cell.key]??'';
+            input.addEventListener('input',()=>{
+              const next=read().slice(),old=next[index];
+              next[index]={...old,values:{...old.values,[cell.key]:cell.type==='boolean'?input.checked:input.value}};write(next);
+            });
+            label.append(input);grid.append(label);
+          }
+          card.append(grid);
+          if(s.children){
+            const child=document.createElement('div');child.className='structured-nested';
+            child.append(editor(s.children.schema,()=>read()[index].children||[],next=>{
+              const rows=read().slice();rows[index]={...rows[index],children:next};write(rows);
+            }));card.append(child);
+          }
+          entries.append(card);
+        }
+        if(!rows.length){const empty=document.createElement('p');empty.className='muted small';empty.textContent='No '+s.label.toLowerCase()+' configured.';entries.append(empty);}
+        add.disabled=rows.length>=50;
+      }
+      add.addEventListener('click',()=>{write([...read(),newRow(s)]);render();});
+      container.append(entries,add);render();return container;
+    }
+    wrapper.append(editor(schema,()=>settingDraft[field.key],value=>updateSetting(field.key,value)));
+    return wrapper;
   }
   function makeCollections(field){
     const container=document.createElement('div');container.className='setting-collections';

@@ -73,3 +73,14 @@ input:not([type=checkbox]),textarea:not(#markdown),select{min-width:0;width:100%
 .semantic-index-panel h4{margin:0;font-size:15px}
 .semantic-index-panel p{margin:8px 0}
 .semantic-index-output{white-space:pre-wrap;overflow:auto;max-height:180px;background:#182335;color:#e3e9f4;padding:10px;border-radius:6px;overflow-wrap:anywhere;font-size:12px}
+
+.structured-list{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px;min-width:0}
+.structured-list h4{margin:0 0 5px;font-size:15px}
+.structured-rows{display:grid;gap:10px;margin-bottom:10px}
+.structured-row{min-width:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.structured-row-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.structured-row-controls{display:flex;gap:6px;flex-wrap:wrap}
+.structured-row-controls .button{padding:5px 8px;font-size:12px}
+.structured-nested{margin-top:12px;padding-left:10px;border-left:2px solid var(--line)}
+.structured-nested .structured-row{background:#f9fafc}
+@media(max-width:640px){.structured-row .form-grid{grid-template-columns:1fr}}

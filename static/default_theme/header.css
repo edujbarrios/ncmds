@@ -214,3 +214,12 @@
     border-color: color-mix(in srgb, var(--primary-color) 46%, transparent);
     box-shadow: 0 8px 16px color-mix(in srgb, var(--primary-color) 12%, transparent);
 }
+
+/* Optional custom navigation. The disclosure fits the compact toolbar and uses
+   native keyboard interaction without adding a separate JavaScript menu. */
+.custom-nav{position:relative;flex-shrink:0;font-size:.85rem;color:var(--text-color)}
+.custom-nav summary{cursor:pointer;padding:.4rem .55rem;border:1px solid var(--border-color);border-radius:7px;list-style-position:inside;max-width:9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.custom-nav-list{position:absolute;right:0;top:calc(100% + .4rem);z-index:1100;list-style:none;padding:.35rem;margin:0;width:min(15rem,85vw);max-height:min(65vh,28rem);overflow:auto;background:var(--surface-color);border:1px solid var(--border-color);border-radius:8px;box-shadow:0 8px 25px #0003}
+.custom-nav-list a{display:block;color:var(--text-color);text-decoration:none;padding:.55rem .65rem;border-radius:4px;overflow-wrap:anywhere}
+.custom-nav-list a:hover,.custom-nav-list a:focus-visible{background:var(--background-color);color:var(--primary-color)}
+@media(max-width:640px){.custom-nav summary{max-width:5rem;font-size:.75rem;padding:.35rem}.custom-nav-list{position:fixed;right:.7rem;top:57px}}

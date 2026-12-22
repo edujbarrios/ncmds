@@ -350,6 +350,25 @@ test('installed Studio renders and saves documents locally', async () => {
     assert.equal(await page.locator('#semantic-index-button').isDisabled(),false);
     assert.match(await page.locator('#semantic-index-status').textContent(),/No index file/);
     await page.locator('#settings-dialog [data-close="settings-dialog"]').first().click();
+    await page.locator('#settings-button').click();
+    await page.locator('[data-group="homepage"]').click();
+    const actions=page.locator('[data-list-key="hero.buttons"]');
+    await actions.locator('[data-row-add="Button"]').click();
+    const added=actions.locator('.structured-row').last();
+    await added.locator('[data-row-field="text"]').fill('Read more');
+    await added.locator('[data-row-field="url"]').fill('/docs/guides/02-new');
+    await added.getByRole('button',{name:'Move up button 2'}).click();
+    assert.equal(await actions.locator('.structured-row').first().locator('[data-row-field="text"]').inputValue(),'Read more');
+    await page.locator('[data-group="navigation"]').click();
+    const links=page.locator('[data-list-key="header.links"]');
+    await links.locator('[data-row-add="Link"]').click();
+    await links.locator('[data-row-field="text"]').fill('Guide');
+    await links.locator('[data-row-field="url"]').fill('/docs');
+    await page.locator('#settings-save').click();
+    await page.locator('#settings-dialog').waitFor({state:'hidden'});
+    const navigated=fs.readFileSync(path.join(temp,'config/config.yaml'),'utf8');
+    assert.match(navigated,/text: Read more/);
+    assert.match(navigated,/text: Guide/);
     assert.deepEqual(errors,[]);
   } finally {if(browser) await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(temp,{recursive:true,force:true});}
 });

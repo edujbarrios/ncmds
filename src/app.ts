@@ -12,6 +12,7 @@ import { markdownCallouts } from './callouts';
 import { slugify } from './slug';
 import { readRedirects } from './redirects';
 import { siteDefaults } from './config-defaults';
+import { validSiteLink } from './site-links';
 import { parseCollections, collectionFor, collectionLinks } from './collections';
 import { documentationHealth, type PageHealthInput } from './health';
 import { buildRetrievalIndex, retrieve, validatedHistory, passageKey, type Section, type RetrievalIndex } from './retrieval';
@@ -162,6 +163,7 @@ function docUrl(value: string): string {
   return '/docs/' + value.split('/').map(encodeURIComponent).join('/');
 }
 env.addFilter('doc_url', docUrl);
+env.addFilter('safe_site_link', (value:unknown)=>typeof value==='string'&&validSiteLink(value));
 
 function firstHeading(markdownText: string, fallback: string): string {
   const tokens = md.parse(markdownText, {});
