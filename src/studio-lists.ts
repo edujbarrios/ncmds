@@ -78,9 +78,9 @@ function planRows(input:unknown,oldRows:unknown,schema:Schema):Plan[]{
     return {index,row:next,children};
   });
 }
-function replace(mapping:Mapping,parts:string[],value:unknown):Mapping{
-  const [key,...rest]=parts;const next={...mapping};
-  if(rest.length){const branch=mapping[key];if(branch!==undefined&&!mapping(branch))return fail();next[key]=replace(branch??{},rest,value);}
+function replace(root:Mapping,parts:string[],value:unknown):Mapping{
+  const [key,...rest]=parts;const next={...root};
+  if(rest.length){const branch=root[key];if(branch!==undefined&&!mapping(branch))return fail();next[key]=replace(branch??{},rest,value);}
   else next[key]=value;
   return next;
 }
