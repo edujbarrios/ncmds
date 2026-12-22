@@ -99,6 +99,14 @@ test('NCMDS document graph, routes, cache and AI policy', async () => {
     const first = await fetch(base + '/docs',{redirect:'manual'});
     assert.equal(first.headers.get('location'),'/docs/99-first');
     assert.ok(require(path.join(root, 'dist/src/app.js')).checkDocumentation().errors.some(e => /Local image is missing/.test(e.message)));
+    // Adding or removing an asset must refresh the health report even when no Markdown changes.
+    const missingImage=path.join(docs,'does-not-exist.png');
+    fs.copyFileSync(path.join(docs,'assets/pixel.png'),missingImage);
+    graph=await (await get('/api/insights')).json();
+    assert.ok(!graph.broken_links.some(link=>link.href==='does-not-exist.png'));
+    fs.unlinkSync(missingImage);
+    graph=await (await get('/api/insights')).json();
+    assert.ok(graph.broken_links.some(link=>link.href==='does-not-exist.png'));
     fs.unlinkSync(path.join(docs, '99-first.md'));
     fs.renameSync(path.join(docs, '02-guide.md'), path.join(docs, '03-renamed.md'));
     graph = await (await get('/api/insights')).json();

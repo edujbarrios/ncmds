@@ -286,6 +286,7 @@ type DocsGraph = {
   incoming: Map<string, Set<string>>;
   broken_links: BrokenLink[];
   headingSlugsByDoc: Map<string, Set<string>>;
+  localImages: {source:string;href:string;present:boolean}[];
   orphan_docs: string[];
   page_word_count: Map<string, number>;
   page_reading_time_minutes: Map<string, number>;
@@ -611,9 +612,10 @@ function resolveHrefToDocTarget(
   return { targetDocPath: canonicalizeDocPath(target), anchor };
 }
 
-function getDocsGraph(): DocsGraph {
+function getDocsGraph(checkImages = false): DocsGraph {
   const fingerprint = getDocsFingerprint();
-  if (docsGraphCache && docsGraphCache.fingerprint === fingerprint) return docsGraphCache;
+  if (docsGraphCache && docsGraphCache.fingerprint === fingerprint &&
+      (!checkImages || docsGraphCache.localImages.every(image => Boolean(resolveLocalImage(image.source,image.href))===image.present))) return docsGraphCache;
 
   // Rebuild navigation to reflect any doc add/remove/rename while developing locally.
   redirects = readRedirects(redirectsFile);
@@ -627,6 +629,7 @@ function getDocsGraph(): DocsGraph {
   const page_reading_time_minutes = new Map<string, number>();
 
   const headingSlugsByDoc = new Map<string, Set<string>>();
+  const localImages = new Map<string,{source:string;href:string;present:boolean}>();
   const fileByDocPath = new Map<string, string>();
   const contentByDoc = new Map<string, string>();
   const search_text: DocsGraph['search_text'] = new Map();
@@ -663,10 +666,15 @@ function getDocsGraph(): DocsGraph {
         health.images++;
         if (!token.content.trim()) health.missingAlt++;
         const src = token.attrGet('src');
-        if (src && !isExternalHref(src)) health.references++;
-        if (src && !isExternalHref(src) && !resolveLocalImage(source, src)) {
-          health.broken++;
-          broken_links.push({ kind:'image', source, href: src, reason: 'Local image is missing or unsupported' });
+        if (src && !isExternalHref(src)) {
+          health.references++;
+          const key=source+'\0'+src;
+          let image=localImages.get(key);
+          if(!image){image={source,href:src,present:Boolean(resolveLocalImage(source,src))};localImages.set(key,image);}
+          if(!image.present){
+            health.broken++;
+            broken_links.push({ kind:'image', source, href: src, reason: 'Local image is missing or unsupported' });
+          }
         }
         continue;
       }
@@ -731,6 +739,7 @@ function getDocsGraph(): DocsGraph {
     incoming,
     broken_links,
     headingSlugsByDoc,
+    localImages:[...localImages.values()],
     orphan_docs,
     page_word_count,
     page_reading_time_minutes
@@ -740,7 +749,7 @@ function getDocsGraph(): DocsGraph {
 }
 
 export function checkDocumentation() {
-  const graph = getDocsGraph();
+  const graph = getDocsGraph(true);
   const errors = [...graph.diagnostics, ...graph.broken_links.map(link => ({
     file: navigation.find(item => item.path === link.source)?.file ?? link.source,
     message: link.reason + ' (' + link.href + ')'
@@ -802,7 +811,7 @@ function safeJson(value: unknown): string {
 }
 
 function renderInsights(live = true): string {
-  const graph = getDocsGraph();
+  const graph = getDocsGraph(true);
 
   const pages = navigation.map((item) => {
     const filePath = path.join(docsDir, item.file);
@@ -854,7 +863,7 @@ app.get('/insights', (_req: Request, res: Response) => {
 
 app.get('/api/insights', (_req: Request, res: Response) => {
   if (!config.sections.insights) { res.sendStatus(404); return; }
-  const graph = getDocsGraph();
+  const graph = getDocsGraph(true);
 
   const incomingCounts = Object.fromEntries(
     navigation.map((item) => [item.path, graph.incoming.get(item.path)?.size ?? 0])
@@ -940,7 +949,7 @@ app.get(/^\/docs\/(.+)$/, (req: Request, res: Response) => {
 
 // Static builds reuse the same rendering and content graph as live requests.
 export function staticSnapshot(hybrid = false) {
-  const graph = getDocsGraph();
+  const graph = getDocsGraph(true);
   const originalAi = config.ai_chat;
   if (!hybrid) config.ai_chat = { ...originalAi, enabled: false };
   try {
