@@ -32,6 +32,7 @@
     $('delete-button').disabled = !current || busy;
     $('new-button').disabled = busy;
     $('collection-copy-button').disabled = busy;
+    $('media-button').disabled = busy;
     $('save-state').textContent = current ? dirty ? 'Unsaved changes' : 'Saved to disk' : '';
     document.querySelectorAll('.toolbar button').forEach(button => button.disabled = !current || busy);
     $('visual-mode').disabled = !current || busy;
@@ -106,7 +107,10 @@
   function insert(text) {
     if (!current || busy) return;
     if (visualMode) { editor.value += (editor.value.endsWith('\n\n') ? '' : '\n\n') + text + '\n'; markDirty(); refreshVisual(); return; }
-    const start = editor.selectionStart, end = editor.selectionEnd;
+    const frontmatter=editor.value.match(/^\uFEFF?---[ \t]*\r?\n[\s\S]*?^---[ \t]*(?:\r?\n|$)/m);
+    const bodyStart=frontmatter?.index===0?frontmatter[0].length:0;
+    const start=Math.max(bodyStart,editor.selectionStart),end=Math.max(bodyStart,editor.selectionEnd);
+    if(bodyStart&&start===bodyStart&&!editor.value.slice(0,bodyStart).endsWith('\n'))text='\n'+text;
     editor.setRangeText(text, start, end, 'end'); editor.focus(); markDirty();
   }
   function setMode(visual) {
@@ -242,21 +246,87 @@
     finally { busy = false; updateControls(); }
   });
   document.querySelectorAll('[data-insert]').forEach(button => button.addEventListener('click', () => insert(button.dataset.insert)));
-  $('image-button').addEventListener('click', () => { if (current) $('image-file').click(); });
-  $('image-file').addEventListener('change', async event => {
-    const file = event.target.files?.[0];
-    if (!file || !current) return;
-    const target = current.path;
-    try {
-      if (file.size > 5 * 1024 * 1024) throw new Error('Image exceeds 5 MB');
-      const data = await new Promise((resolve,reject) => {
-        const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1]); reader.onerror = reject; reader.readAsDataURL(file);
-      });
-      const result = await api('image','POST',{name:file.name,data});
-      if (current?.path === target) insert('![' + file.name.replace(/[\[\]\\]/g,'') + '](' + result.url + ')');
-      show('Image uploaded to public/images.');
-    } catch (error) { show(error.message,true); }
-    finally { event.target.value = ''; }
+  const mediaDialog=$('media-dialog');
+  let mediaImages=[],mediaSelected=null,mediaCallback=null,mediaSharedOnly=false,mediaLoading=false,mediaGeneration=0,mediaTruncated=false;
+  function mediaStatus(message,error=false){$('media-status').textContent=message;$('media-status').classList.toggle('error',error);}
+  function mediaControls(){
+    $('media-upload').disabled=mediaLoading;
+    $('media-use').disabled=mediaLoading||!mediaSelected||!mediaCallback;
+    mediaDialog.querySelectorAll('[data-close]').forEach(button=>button.disabled=mediaLoading);
+  }
+  function renderMediaList(){
+    const filter=$('media-search').value.toLowerCase();
+    const images=mediaImages.filter(item=>(!mediaSharedOnly||item.scope==='public')&&item.path.toLowerCase().includes(filter));
+    $('media-count').textContent=images.length+' image'+(images.length===1?'':'s')+(mediaTruncated?' · library limit reached':'');
+    const list=$('media-list');list.replaceChildren();
+    for(const item of images){
+      const button=document.createElement('button');button.type='button';button.className='media-item';
+      button.dataset.url=item.url;button.setAttribute('aria-pressed',String(mediaSelected?.url===item.url));
+      const title=document.createElement('strong');title.textContent=item.path;
+      const scope=document.createElement('span');scope.className='muted small';scope.textContent=item.scope==='public'?'Shared image':'Document image';
+      button.append(title,scope);button.addEventListener('click',()=>{if(!mediaLoading)selectMedia(item,true);});list.append(button);
+    }
+    if(!images.length){const empty=document.createElement('p');empty.className='muted small';empty.textContent='No matching images.';list.append(empty);}
+  }
+  async function selectMedia(item,focus=false){
+    mediaSelected=item;const id=++mediaGeneration;renderMediaList();mediaControls();
+    if(focus)[...$('media-list').querySelectorAll('button')].find(button=>button.dataset.url===item?.url)?.focus();
+    const image=$('media-preview'),note=$('media-preview-note');
+    image.hidden=true;image.removeAttribute('src');note.hidden=false;note.textContent=item?'Loading preview…':'Select an image to preview it.';
+    $('media-name').textContent=item?.path||'';$('media-size').textContent=item?Math.ceil(item.bytes/1024)+' KB':'';
+    $('media-url').value=item?.url||'';$('media-alt').value='';
+    if(!item)return;
+    try{
+      const data=await api('images/preview?scope='+encodeURIComponent(item.scope)+'&path='+encodeURIComponent(item.path));
+      if(id!==mediaGeneration||!mediaDialog.open)return;
+      image.src=data.data;image.hidden=false;note.hidden=true;
+    }catch(error){if(id===mediaGeneration)note.textContent=error.message;}
+  }
+  $('media-preview').addEventListener('error',()=>{
+    $('media-preview').hidden=true;$('media-preview-note').hidden=false;$('media-preview-note').textContent='The browser could not decode this image.';
+  });
+  async function refreshMedia(selectedUrl){
+    const data=await api('images');mediaImages=data.images;mediaTruncated=data.truncated;
+    await selectMedia(mediaImages.find(item=>item.url===selectedUrl&&(!mediaSharedOnly||item.scope==='public'))||null);
+  }
+  async function openMedia(callback,sharedOnly=false){
+    if(mediaLoading||mediaDialog.open)return;
+    mediaCallback=callback;mediaSharedOnly=sharedOnly;mediaLoading=true;mediaImages=[];mediaSelected=null;mediaTruncated=false;
+    $('media-search').value='';$('media-alt-label').hidden=!callback||sharedOnly;$('media-alt-hint').hidden=!callback||sharedOnly;
+    $('media-use').hidden=!callback;$('media-use').textContent=sharedOnly?'Use image':'Insert image';
+    mediaStatus('Loading images…');selectMedia(null);mediaControls();mediaDialog.showModal();
+    try{await refreshMedia();mediaStatus('');}catch(error){mediaStatus(error.message,true);}
+    finally{mediaLoading=false;mediaControls();}
+  }
+  $('media-search').addEventListener('input',renderMediaList);
+  $('media-dialog').addEventListener('cancel',event=>{if(mediaLoading)event.preventDefault();});
+  $('media-dialog').addEventListener('close',()=>{mediaGeneration++;mediaCallback=null;$('media-preview').removeAttribute('src');});
+  $('media-upload').addEventListener('click',()=>$('image-file').click());
+  $('image-file').addEventListener('change',async event=>{
+    const file=event.target.files?.[0];if(!file||mediaLoading)return;
+    mediaLoading=true;mediaControls();mediaStatus('Uploading…');
+    try{
+      if(file.size>5*1024*1024)throw new Error('Image exceeds 5 MB');
+      const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('Could not read the image'));reader.readAsDataURL(file);});
+      const result=await api('image','POST',{name:file.name,data});
+      $('media-search').value='';await refreshMedia(result.url);mediaStatus('Image uploaded to public/images.');
+    }catch(error){mediaStatus(error.message,true);}
+    finally{mediaLoading=false;mediaControls();event.target.value='';}
+  });
+  $('media-use').addEventListener('click',()=>{
+    if(!mediaSelected||!mediaCallback||mediaLoading)return;
+    const callback=mediaCallback,item=mediaSelected,alt=$('media-alt').value;
+    mediaDialog.close();callback(item,alt);
+  });
+  $('media-button').addEventListener('click',()=>openMedia(null));
+  $('image-button').addEventListener('click',()=>{
+    if(!current||busy)return;
+    const target=current.path;
+    openMedia((item,alt)=>{
+      if(current?.path!==target||busy)return;
+      const escaped=alt.replace(/([\\\[\]])/g,'\\$1').replace(/[\r\n]+/g,' ');
+      insert('!['+escaped+']('+item.url+')');show('Image inserted. Save the document to keep changes.');
+    });
   });
   // Schema-driven controls are shared across settings categories. Keep edits in
   // memory until Save; the API only receives fields whose values actually changed.
@@ -338,22 +408,12 @@
     if(field.type==='asset'){
       input.placeholder='/static/images/logo.png';
       const box=document.createElement('div');box.className='setting-asset';box.append(wrapper);
-      const upload=document.createElement('button');upload.type='button';upload.className='button secondary';upload.textContent='Upload';
-      upload.setAttribute('aria-label','Upload '+field.label.toLowerCase());
-      const file=document.createElement('input');file.type='file';file.accept='image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp';file.hidden=true;
-      upload.addEventListener('click',()=>file.click());
-      file.addEventListener('change',async()=>{
-        const chosen=file.files?.[0];if(!chosen)return;
-        upload.disabled=true;
-        try{
-          if(chosen.size>5*1024*1024)throw new Error('Image exceeds 5 MB');
-          const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=reject;reader.readAsDataURL(chosen);});
-          const result=await api('image','POST',{name:chosen.name,data});
-          input.value=result.url;updateSetting(field.key,result.url);settingStatus('Asset uploaded to public/images. Save settings to use it.');
-        }catch(error){settingStatus(error.message,true);}
-        finally{upload.disabled=false;file.value='';}
-      });
-      box.append(upload,file);return box;
+      const picker=document.createElement('button');picker.type='button';picker.className='button secondary';picker.textContent='Choose image';
+      picker.setAttribute('aria-label','Choose '+field.label.toLowerCase());
+      picker.addEventListener('click',()=>openMedia(item=>{
+        input.value=item.url;updateSetting(field.key,item.url);settingStatus('Image selected. Save settings to use it.');
+      },true));
+      box.append(picker);return box;
     }
     return wrapper;
   }
@@ -703,9 +763,10 @@
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
     if(button.dataset.close==='settings-dialog'&&!canCloseSettings())return;
     if(button.dataset.close==='collection-copy-dialog'&&copying)return;
+    if(button.dataset.close==='media-dialog'&&mediaLoading)return;
     $(button.dataset.close).close();
   }));
-  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });
+  window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if(mediaDialog.open)return; if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });
   window.addEventListener('beforeunload', event => { if (dirty || ($('settings-dialog').open && settings && Object.keys(settingsChanges()).length)) { event.preventDefault(); event.returnValue = ''; } });
   async function initialize() {
     if (!token) throw new Error('Open the session URL printed by ncmds studio.');

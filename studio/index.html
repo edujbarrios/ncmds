@@ -23,6 +23,7 @@
       <label class="sr-only" for="filter">Find document</label>
       <input id="filter" type="search" placeholder="Find a document…">
       <button id="collection-copy-button" class="button secondary" type="button">Compare / copy collections</button>
+      <button id="media-button" class="button secondary" type="button">Media library</button>
       <nav id="documents" aria-label="Project documents"></nav>
       <div class="sidebar-footer"><span class="dot"></span> Local workspace</div>
     </aside>
@@ -43,7 +44,6 @@
         <button type="button" data-insert="[label](url)" title="Link">Link</button>
         <button type="button" data-insert="&#96;&#96;&#96;&#10;code&#10;&#96;&#96;&#96;" title="Code block">Code</button>
         <button type="button" id="image-button">Image</button>
-        <input id="image-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp" hidden>
       </div>
       <div class="editor-grid">
         <section class="editor-pane">
@@ -93,6 +93,28 @@
         <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary" id="settings-save">Save settings</button></div>
       </footer>
     </form>
+  </dialog>
+  <dialog id="media-dialog" aria-labelledby="media-heading">
+    <section class="media-panel">
+      <header class="dialog-heading"><div><h2 id="media-heading">Media library</h2><p class="muted small">Reuse project images or upload a new one.</p></div><button type="button" class="close" data-close="media-dialog" aria-label="Close media library">×</button></header>
+      <div class="media-tools">
+        <label>Search images<input id="media-search" type="search" placeholder="Search by file or folder"></label>
+        <button id="media-upload" class="button secondary" type="button">Upload image</button>
+        <input id="image-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp,image/avif,image/bmp" hidden>
+      </div>
+      <div class="media-layout">
+        <div><p id="media-count" class="muted small"></p><div id="media-list" aria-label="Project images" class="media-list"></div></div>
+        <section class="media-detail">
+          <div class="media-preview"><img id="media-preview" alt="" hidden><p id="media-preview-note" class="muted small">Select an image to preview it.</p></div>
+          <strong id="media-name"></strong>
+          <p id="media-size" class="muted small"></p>
+          <label>Image URL<input id="media-url" readonly></label>
+          <label id="media-alt-label">Alternative text<input id="media-alt" maxlength="300" placeholder="Describe the image for readers"></label>
+          <p id="media-alt-hint" class="muted small">Leave empty only for decorative images.</p>
+        </section>
+      </div>
+      <footer class="media-footer"><p id="media-status" role="status" aria-live="polite"></p><div class="dialog-actions"><button type="button" class="button secondary" data-close="media-dialog">Close</button><button type="button" id="media-use" class="button primary" disabled>Insert image</button></div></footer>
+    </section>
   </dialog>
   <dialog id="collection-copy-dialog" aria-labelledby="collection-copy-heading">
     <form id="collection-copy-form">

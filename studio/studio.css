@@ -86,3 +86,20 @@ input:not([type=checkbox]),textarea:not(#markdown),select{min-width:0;width:100%
 @media(max-width:640px){.structured-row .form-grid{grid-template-columns:1fr}}
 
 #collection-copy-button{margin-bottom:10px;white-space:normal}#copy-results{max-height:30vh;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px}#copy-results h3{margin:8px 0 4px;font-size:13px}#copy-results ul{margin:0;padding-left:19px}#copy-status{margin:0;font-size:13px}#copy-status.error{color:#b43e49}#collection-copy-dialog{max-height:92vh;overflow:auto}
+
+#media-button{margin-bottom:10px}
+#media-dialog{width:min(820px,94vw);max-height:92vh;overflow:auto}
+.media-panel{display:grid;gap:14px;padding:20px;min-width:0}
+.media-panel p{margin:0}.media-tools{display:flex;align-items:end;gap:10px}.media-tools label{flex:1}
+.media-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.media-list{display:grid;gap:4px;max-height:42vh;overflow:auto;margin-top:8px;align-content:start}
+.media-item{display:grid;gap:3px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px;color:var(--text);overflow-wrap:anywhere;min-width:0}
+.media-item[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}.media-item:hover{background:var(--soft)}
+.media-detail{display:grid;gap:9px;min-width:0;align-content:start;overflow-wrap:anywhere}
+.media-preview{min-height:140px;max-height:220px;display:grid;place-items:center;background:repeating-conic-gradient(#edf0f4 0% 25%,#fff 0% 50%) 0 0/24px 24px;border:1px solid var(--line);border-radius:8px;padding:12px}
+.media-preview img{max-width:100%;max-height:190px;object-fit:contain;display:block}.media-preview img[hidden]{display:none}
+.media-preview p{background:#fff;border-radius:4px;padding:5px}.media-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#media-status{font-size:13px;overflow-wrap:anywhere}#media-status.error{color:#b43e49}
+@media(max-width:640px){.media-panel{padding:14px}.media-layout{grid-template-columns:1fr}.media-list{max-height:22vh}.media-preview{min-height:110px;max-height:160px}.media-preview img{max-height:135px}.media-tools{flex-wrap:wrap}.media-tools label{min-width:140px}}
+
+#media-dialog [hidden]{display:none!important}

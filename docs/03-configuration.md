@@ -341,3 +341,8 @@ Under **Intelligent search**, configure the independent embeddings provider and 
 ### Visual homepage and navigation
 
 In Studio, **Homepage** includes ordered action buttons, feature highlights, and cards; **Navigation & footer** includes header links and nested footer groups. New links accept site-root paths, anchors, or HTTP(S) URLs without embedded credentials. Site-root links are rewritten during static export under a base path. The optional header menu uses `header.links` entries with `text`, `url`, and optional `external` (opens a new tab). It is hidden when empty. Reordering retains comments and unknown properties on retained YAML entries; removing an entry intentionally removes its settings. No documents are modified.
+
+
+### Reuse images in Studio
+
+Open **Media library** from the document sidebar, or use **Image** in the editor toolbar to upload or reuse an image with alternative text. Shared images under `public/images/` and existing raster images within your configured documentation directory are searchable and can be previewed without sending files to external services. **Choose image** in site settings reuses shared images for the site logo, favicon and hero; upload new images from the same picker. New uploads support PNG, JPEG, GIF, WebP, AVIF and BMP (up to 5 MB), check the file signature, and never replace an existing file. Studio can preview images up to 5 MB and lists up to 1,000 images. Images are saved immediately, but the document or setting must still be saved separately. Renaming and deleting assets are not available in the library yet, to avoid breaking existing references.
