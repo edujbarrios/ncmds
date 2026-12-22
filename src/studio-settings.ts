@@ -4,11 +4,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { siteDefaults } from './config-defaults';
 import { paletteLabels, presets, resolveTheme } from './theme';
 import { collectionModel, collectionTextLabels, patchCollections } from './studio-collections';
+import { listSchemas, listModel, patchList } from './studio-lists';
 
 type Mapping = Record<string, any>;
 type Value = string | number | boolean | null | string[];
 type Field = {
-  key: string; label: string; type: 'text' | 'textarea' | 'select' | 'boolean' | 'number' | 'color' | 'asset' | 'collections' | 'credential' | 'endpoint' | 'list' | 'optional-number';
+  key: string; label: string; type: 'text' | 'textarea' | 'select' | 'boolean' | 'number' | 'color' | 'asset' | 'collections' | 'credential' | 'endpoint' | 'list' | 'optional-number' | 'rows';
   options?: {value:string; label:string}[]; maxLength?:number; min?:number; max?:number; step?:number; hint?:string; fallback?:Value; clearWhenEmpty?:boolean;
 };
 type Group = { id:string; label:string; fields:Field[]; description?:string };
@@ -50,16 +51,21 @@ const groups:Group[]=[
     toggle('hero.enabled','Show homepage hero'),text('hero.project_name','Project name',200),text('hero.tagline','Tagline',300),
     text('hero.description','Hero description',2000,'textarea'),text('hero.logo_path','Hero image',500,'asset'),
     text('hero.logo_alt','Hero image alternative text',200),toggle('hero.badge.enabled','Show hero badge'),
-    text('hero.badge.text','Badge text',100),toggle('hero.cards.enabled','Show feature cards'),
+    text('hero.badge.text','Badge text',100),toggle('hero.badge.show_icon','Show badge icon'),toggle('hero.cards.enabled','Show feature cards'),text('hero.cards.title','Feature cards heading',200),
     toggle('hero.effects.particles','Particle effects'),toggle('hero.effects.grid_animation','Animated grid'),
-    toggle('hero.effects.glow_effect','Glow effect'),toggle('hero.effects.scroll_indicator','Scroll indicator')
+    toggle('hero.effects.glow_effect','Glow effect'),toggle('hero.effects.scroll_indicator','Scroll indicator'),
+    ...['hero.buttons','hero.features','hero.cards.list'].map(key=>({key,label:listSchemas[key].label,type:'rows' as const}))
+  ]},
+  {id:'navigation',label:'Navigation & footer',fields:[
+    text('ui_text.navigation_links','Header menu label',100),
+    ...['header.links','footer.links'].map(key=>({key,label:listSchemas[key].label,type:'rows' as const}))
   ]},
   {id:'localization',label:'Languages & versions',fields:[
     {key:'documentation.collections',label:'Documentation collections',type:'collections'}
   ]},
   {id:'interface',label:'Interface text',fields:[
     ...Object.entries(collectionTextLabels).map(([key,label])=>text('ui_text.'+key,label,500)),
-    ...Object.keys(siteDefaults({},false).ui_text).filter(key=>!Object.hasOwn(collectionTextLabels,key)&&!['no_documents_message','footer_copyright'].includes(key)).map(key=>text('ui_text.'+key,key.replaceAll('_',' ').replace(/^./,char=>char.toUpperCase()),500))
+    ...Object.keys(siteDefaults({},false).ui_text).filter(key=>!Object.hasOwn(collectionTextLabels,key)&&!['no_documents_message','footer_copyright','navigation_links'].includes(key)).map(key=>text('ui_text.'+key,key.replaceAll('_',' ').replace(/^./,char=>char.toUpperCase()),500))
   ]},
   {id:'ai',label:'AI assistant',fields:[
     toggle('ai_chat.enabled','Enable the documentation assistant'),
@@ -142,8 +148,8 @@ function valueFor(config:Mapping, defaults:Mapping, field:Field):Value {
 }
 export function settingsModel(config:Mapping,sourceCheckout:boolean) {
   const defaults=siteDefaults(config,sourceCheckout);
-  const values=Object.fromEntries([...fields].map(([key,field])=>[key,(field.type==='collections'?collectionModel(config):valueFor(config,defaults,field))]));
-  return {groups,values,themePalettes:presets,collectionTextLabels,
+  const values=Object.fromEntries([...fields].map(([key,field])=>[key,(field.type==='collections'?collectionModel(config):field.type==='rows'?listModel(config,key,sourceCheckout):valueFor(config,defaults,field))]));
+  return {groups,values,themePalettes:presets,collectionTextLabels,listSchemas,
     credentialStatuses:Object.fromEntries(Object.keys(credentialKeys).map(key=>[key,credentialStatus(config,key)])),
     hiddenEndpoints:['ai_chat.api_url','ai_chat.embeddings.api_url'].filter(key=>typeof read(config,key)==='string'&&!validEndpoint(String(read(config,key)),key)),
     // Preserve the original Studio settings API for existing local clients.
@@ -205,11 +211,12 @@ function parse(raw:string):Mapping {
 // as the engine to guarantee unknown settings (including aliases) remain equivalent.
 export function patchSettings(raw:string,changes:unknown,sourceCheckout:boolean) {
   if(!changes||typeof changes!=='object'||Array.isArray(changes))throw new Error('Settings changes must be an object');
-  const originalRaw=Object.hasOwn(changes,'documentation.collections')?patchCollections(raw,(changes as Mapping)['documentation.collections']):raw;
+  let originalRaw=Object.hasOwn(changes,'documentation.collections')?patchCollections(raw,(changes as Mapping)['documentation.collections']):raw;
+  for(const key of Object.keys(listSchemas))if(Object.hasOwn(changes,key))originalRaw=patchList(originalRaw,key,(changes as Mapping)[key],sourceCheckout);
   const original=parse(originalRaw), current=settingsModel(original,sourceCheckout).values;
   const pending: [string,Value,boolean][]=[];
   for(const [key,input] of Object.entries(changes)){
-    if(key==='documentation.collections')continue;
+    if(key==='documentation.collections'||Object.hasOwn(listSchemas,key))continue;
     const field=fields.get(key);
     if(!field)throw new Error('Unknown or protected setting: '+key);
     if(isDeepStrictEqual(input,current[key]))continue;

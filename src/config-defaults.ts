@@ -15,10 +15,11 @@ export function siteDefaults(input: Record<string, any>, sourceCheckout: boolean
       effects: { particles: false, grid_animation: false, glow_effect: false, scroll_indicator: false },
       buttons: [{ text: 'Read the docs', url: '/docs', icon: 'book', style: 'primary' }]
     },
+    header: { links: [] },
     footer: { links: [{ title: 'Documentation', items: [{ text: 'Home', url: '/' }, { text: 'Documentation', url: '/docs' }] }] },
     ui_text: {
       logo_text: 'MD', toggle_menu_aria: 'Toggle menu', sidebar_title: 'Documentation',
-      home_label: 'Home', insights_label: 'Insights',
+      home_label: 'Home', insights_label: 'Insights', navigation_links: 'Links',
       no_documents_message: 'No documents yet. Add <code>.md</code> files to the <code>docs/</code> folder.',
       nav_previous: 'Previous', nav_next: 'Next', toc_title: 'On this page',
       footer_copyright: '&copy; {{ year }} {{ author }}. All rights reserved.',

@@ -14,7 +14,7 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     assert.equal(run('init', path.join(temp, 'project')).status, 0);
     const cwd = path.join(temp, 'project');
     const build = (...args) => spawnSync(process.execPath, [cli, 'build', ...args], { cwd, encoding: 'utf8' });
-    fs.appendFileSync(path.join(cwd, 'config/config.yaml'), '\nai_chat:\n  enabled: true\n  api_key: SECRET_TEST_KEY\nsite_url: https://example.com\nmarkdown:\n  allow_html: true\n');
+    fs.appendFileSync(path.join(cwd, 'config/config.yaml'), '\nai_chat:\n  enabled: true\n  api_key: SECRET_TEST_KEY\nsite_url: https://example.com\nmarkdown:\n  allow_html: true\nheader:\n  links:\n    - text: Guide\n      url: /docs/02-getting-started\n    - text: Unsafe\n      url: javascript:alert(1)\n');
     fs.writeFileSync(path.join(cwd, 'docs/01-index.md'), '# Welcome\n[Setup](02-getting-started.md#example)\n![Image](picture.png)\n\n<img src="/static/pixel.png" srcset="/static/pixel.png 1x, /static/pixel2.png 2x, data:image/png;base64,/9 3x" data-href="/keep">');
     fs.writeFileSync(path.join(cwd, 'docs/03-draft.md'), '---\ndraft: true\n---\n# Hidden draft\nDRAFT_SECRET');
     fs.mkdirSync(path.join(cwd, 'docs/.hidden'));
@@ -26,6 +26,10 @@ test('static export reuses rendering, supports a base path and excludes secrets'
     assert.equal(result.status, 0, result.stderr);
     const out = path.join(cwd, 'dist/site');
     const html = fs.readFileSync(path.join(out, 'docs/01-index/index.html'), 'utf8');
+    assert.match(html,/class="custom-nav"/);
+    assert.match(html, /href="\/manual\/docs\/02-getting-started\/">Guide/);
+    assert.doesNotMatch(html,/javascript:alert\(1\)/);
+    assert.match(fs.readFileSync(path.join(out,'index.html'),'utf8'),/class="custom-nav"/);
     assert.match(html, /href="\/manual\/docs\/02-getting-started\/#example"/);
     assert.match(html, /src="\/manual\/docs-assets\/picture.png"/);
     assert.ok(html.includes('srcset="/manual/static/pixel.png 1x, /manual/static/pixel2.png 2x, data:image/png;base64,/9 3x"'));

@@ -263,6 +263,7 @@
                 </a>
             </div>
             <nav class="header-nav">
+                {% include "components/html/custom_nav.html" %}
                 {% if config.sections.reading_preferences %}{% include "components/html/reader_preferences.html" %}{% endif %}
                 {% if config.theme.toggle_enabled %}
                 <button class="theme-toggle" id="themeToggle" type="button" aria-label="{{ config.ui_text.theme_toggle_dark }}" aria-pressed="false" title="{{ config.ui_text.theme_toggle_dark }}">

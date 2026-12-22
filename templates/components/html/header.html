@@ -77,6 +77,7 @@
         <div class="search-backdrop" id="searchBackdrop" hidden></div>{% endif %}
         
         <nav class="header-nav">
+                {% include "components/html/custom_nav.html" %}
                 {% if config.sections.reading_preferences %}{% include "components/html/reader_preferences.html" %}{% endif %}
             {% if config.sections.search %}<button class="search-mobile-trigger" id="searchMobileTrigger" aria-label="Open search">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
