@@ -369,6 +369,28 @@ test('installed Studio renders and saves documents locally', async () => {
     const navigated=fs.readFileSync(path.join(temp,'config/config.yaml'),'utf8');
     assert.match(navigated,/text: Read more/);
     assert.match(navigated,/text: Guide/);
+    await page.locator('#settings-button').click();
+    await page.locator('[data-group="localization"]').click();
+    await page.locator('#collection-add').click();
+    const target=page.locator('.collection-card').last();
+    await target.locator('[data-collection-field="id"]').fill('v3-en');
+    await target.locator('[data-collection-field="version"]').fill('3');
+    await target.locator('[data-collection-field="language"]').fill('en');
+    await target.locator('[data-collection-field="path"]').fill('version3');
+    await page.locator('#settings-save').click();
+    await page.locator('#settings-dialog').waitFor({state:'hidden'});
+    await page.locator('#collection-copy-button').click();
+    await page.locator('#collection-copy-dialog').waitFor({state:'visible'});
+    await page.locator('#copy-source').selectOption('v2-es');
+    await page.locator('#copy-target').selectOption('v3-en');
+    assert.equal(await page.locator('#copy-confirm').isDisabled(),true);
+    await page.locator('#copy-preview').click();
+    await page.locator('#copy-results').getByText('version3/02-new.md',{exact:true}).waitFor();
+    await page.locator('#copy-confirm').click();
+    await page.locator('#copy-status').filter({hasText:/Created \d+ drafts/}).waitFor();
+    assert.match(fs.readFileSync(path.join(temp,'docs/version3/02-new.md'),'utf8'),/draft: true/);
+    await page.locator('#collection-copy-dialog [data-close]').first().click();
+    await page.locator('#documents').getByText('version3',{exact:true}).first().waitFor();
     assert.deepEqual(errors,[]);
   } finally {if(browser) await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));fs.rmSync(temp,{recursive:true,force:true});}
 });

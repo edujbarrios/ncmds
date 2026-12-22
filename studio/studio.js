@@ -12,6 +12,7 @@
   let docs = [], current = null, dirty = false, metaChanges = {}, settings = null;
   let visualMode = false, visualGeneration = 0, visualPrefix = '', visualBlocks = [];
   let gitState = null, gitRunning = false;
+  let copyPlan = null, copying = false;
   let previewTimer, generation = 0, pathMode = 'new', buildMode = 'static', busy = false;
   function show(message, error = false) { status.textContent = message; status.classList.toggle('error', error); }
   async function api(endpoint, method = 'GET', body) {
@@ -30,6 +31,7 @@
     $('move-button').disabled = !current || busy;
     $('delete-button').disabled = !current || busy;
     $('new-button').disabled = busy;
+    $('collection-copy-button').disabled = busy;
     $('save-state').textContent = current ? dirty ? 'Unsaved changes' : 'Saved to disk' : '';
     document.querySelectorAll('.toolbar button').forEach(button => button.disabled = !current || busy);
     $('visual-mode').disabled = !current || busy;
@@ -609,6 +611,70 @@
     }catch(error){settingStatus(error.message,true);}
     finally{savingSettings=false;$('settings-content').inert=false;$('settings-nav').inert=false;$('settings-save').disabled=!Object.keys(settingsChanges()).length;}
   });
+  const copyDialog=$('collection-copy-dialog'), copySource=$('copy-source'), copyTarget=$('copy-target');
+  function copySelection(){return {sourceId:copySource.value,targetId:copyTarget.value};}
+  function copyStatus(message,error=false){$('copy-status').textContent=message;$('copy-status').classList.toggle('error',error);}
+  function copyControls(){
+    copySource.disabled=copying;copyTarget.disabled=copying;
+    $('copy-preview').disabled=copying||!copySource.value||!copyTarget.value||copySource.value===copyTarget.value;
+    $('copy-confirm').disabled=copying||!copyPlan?.create.length;
+    copyDialog.querySelectorAll('[data-close]').forEach(button=>button.disabled=copying);
+  }
+  function resetCopy(){
+    copyPlan=null;$('copy-results').hidden=true;$('copy-results').replaceChildren();copyStatus('');copyControls();
+  }
+  copySource.addEventListener('change',resetCopy);copyTarget.addEventListener('change',resetCopy);
+  copyDialog.addEventListener('cancel',event=>{if(copying)event.preventDefault();});
+  $('collection-copy-button').addEventListener('click',async()=>{
+    if(dirty||busy){show('Save the current document before copying collections.',true);return;}
+    if(copying)return;
+    copying=true;
+    try{
+      const data=await api('collection-copy');
+      for(const select of [copySource,copyTarget]){
+        select.replaceChildren(new Option('Choose a collection',''));
+        for(const c of data.collections)select.add(new Option(c.label+' ('+c.path+')',c.id));
+      }
+      copySource.value=data.collections[0]?.id||'';copyTarget.value=data.collections[1]?.id||'';
+      resetCopy();
+      if(data.collections.length<2)copyStatus('Configure at least two collections in Site settings → Languages & versions.');
+      copyDialog.showModal();
+    }catch(error){show(error.message,true);}
+    finally{copying=false;copyControls();}
+  });
+  $('collection-copy-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    if($('copy-preview').disabled)return;
+    resetCopy();copying=true;copyControls();copyStatus('Comparing…');
+    try{
+      copyPlan=await api('collection-copy/preview','POST',copySelection());
+      const results=$('copy-results');
+      for(const [heading,items] of [
+        ['Missing pages ('+copyPlan.create.length+')',copyPlan.create],
+        ['Existing counterparts ('+copyPlan.existing.length+')',copyPlan.existing.map(item=>item.path+' — '+item.status)]
+      ]){
+        const title=document.createElement('h3');title.textContent=heading;results.append(title);
+        if(!items.length){const empty=document.createElement('p');empty.textContent='None';results.append(empty);continue;}
+        const list=document.createElement('ul');
+        for(const item of items){const li=document.createElement('li');li.textContent=item;list.append(li);}
+        results.append(list);
+      }
+      results.hidden=false;
+      copyStatus(copyPlan.create.length+' missing · '+copyPlan.existing.filter(item=>item.status==='published').length+' published · '+copyPlan.existing.filter(item=>item.status==='draft').length+' drafts in target');
+    }catch(error){copyStatus(error.message,true);}
+    finally{copying=false;copyControls();}
+  });
+  $('copy-confirm').addEventListener('click',async()=>{
+    if(copying||!copyPlan?.create.length)return;
+    if(dirty||busy){copyStatus('Save the current document first.',true);return;}
+    copying=true;copyControls();copyStatus('Creating drafts…');
+    try{
+      const result=await api('collection-copy','POST',{...copySelection(),confirmed:true,fingerprint:copyPlan.fingerprint});
+      resetCopy();copyStatus('Created '+result.created.length+' drafts. Kept '+result.skipped+' existing pages.');
+      await refreshList();
+    }catch(error){resetCopy();copyStatus(error.message,true);}
+    finally{copying=false;copyControls();}
+  });
   function openBuild(mode) {
     if (dirty || busy) { show('Save your changes before checking or exporting.',true); return; }
     buildMode = mode;
@@ -636,6 +702,7 @@
   $('settings-dialog').addEventListener('cancel',event=>{if(!canCloseSettings())event.preventDefault();});
   document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => {
     if(button.dataset.close==='settings-dialog'&&!canCloseSettings())return;
+    if(button.dataset.close==='collection-copy-dialog'&&copying)return;
     $(button.dataset.close).close();
   }));
   window.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); if($('settings-dialog').open)$('settings-form').requestSubmit();else save(); } });

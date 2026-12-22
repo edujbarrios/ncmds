@@ -22,6 +22,7 @@
       <div class="sidebar-heading"><h2>Documents</h2><button id="new-button" class="button icon" type="button" aria-label="New document">+</button></div>
       <label class="sr-only" for="filter">Find document</label>
       <input id="filter" type="search" placeholder="Find a document…">
+      <button id="collection-copy-button" class="button secondary" type="button">Compare / copy collections</button>
       <nav id="documents" aria-label="Project documents"></nav>
       <div class="sidebar-footer"><span class="dot"></span> Local workspace</div>
     </aside>
@@ -91,6 +92,18 @@
         <div id="settings-status" role="status" aria-live="polite"></div>
         <div class="dialog-actions"><button type="button" class="button secondary" data-close="settings-dialog">Cancel</button><button type="submit" class="button primary" id="settings-save">Save settings</button></div>
       </footer>
+    </form>
+  </dialog>
+  <dialog id="collection-copy-dialog" aria-labelledby="collection-copy-heading">
+    <form id="collection-copy-form">
+      <div class="dialog-heading"><h2 id="collection-copy-heading">Compare collections</h2><button type="button" class="close" data-close="collection-copy-dialog" aria-label="Close">×</button></div>
+      <p class="muted small">Find missing pages in a version or language and copy them as unpublished drafts. Existing pages are never replaced.</p>
+      <label>Source collection<select id="copy-source" required></select></label>
+      <label>Target collection<select id="copy-target" required></select></label>
+      <p class="muted small">Only Markdown is copied, not images or other files. Review relative links, assets and translations before publishing drafts.</p>
+      <p id="copy-status" role="status" aria-live="polite"></p>
+      <div id="copy-results" hidden></div>
+      <div class="dialog-actions"><button type="button" class="button secondary" data-close="collection-copy-dialog">Close</button><button type="submit" class="button secondary" id="copy-preview" disabled>Compare</button><button type="button" class="button primary" id="copy-confirm" disabled>Copy as drafts</button></div>
     </form>
   </dialog>
   <dialog id="git-dialog">

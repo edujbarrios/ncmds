@@ -84,3 +84,5 @@ input:not([type=checkbox]),textarea:not(#markdown),select{min-width:0;width:100%
 .structured-nested{margin-top:12px;padding-left:10px;border-left:2px solid var(--line)}
 .structured-nested .structured-row{background:#f9fafc}
 @media(max-width:640px){.structured-row .form-grid{grid-template-columns:1fr}}
+
+#collection-copy-button{margin-bottom:10px;white-space:normal}#copy-results{max-height:30vh;overflow:auto;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:12px}#copy-results h3{margin:8px 0 4px;font-size:13px}#copy-results ul{margin:0;padding-left:19px}#copy-status{margin:0;font-size:13px}#copy-status.error{color:#b43e49}#collection-copy-dialog{max-height:92vh;overflow:auto}

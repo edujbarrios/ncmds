@@ -4,6 +4,9 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import yaml from 'js-yaml';
+import { parseDocument as parseYaml } from 'yaml';
+import { isDeepStrictEqual } from 'node:util';
+import { parseCollections } from './collections';
 import MarkdownIt from 'markdown-it';
 import anchor from 'markdown-it-anchor';
 import { markdownCallouts } from './callouts';
@@ -123,6 +126,111 @@ export function createStudioApp(projectDirectory: string, token: string) {
     const metadata = Object.fromEntries(metadataKeys.filter(key => Object.hasOwn(parsed.metadata, key)).map(key => [key, parsed.metadata[key]]));
     return { path: name, raw, metadata, metadataError: parsed.error, version: digest(raw) };
   };
+
+  // Collection copies are local, explicit, draft-only and never overwrite a translation.
+  function collectionConfig() {
+    const raw = readText(safePath(project, 'config/config.yaml'));
+    const config = configMapping(raw);
+    if (safePath(project, relativePath(config.directories?.docs ?? 'docs')) !== docs)
+      throw new StudioError(409, 'The documents directory changed. Restart Studio.');
+    return { version: digest(raw), items: parseCollections(config.documentation).items.map(({id,version,language,path,label})=>({id,version,language,path,label})) };
+  }
+  function draftCopy(raw: string, name: string) {
+    const bom = raw.startsWith('\uFEFF') ? '\uFEFF' : '';
+    const match = raw.match(/^\uFEFF?---[ \t]*\r?\n([\s\S]*?)^---[ \t]*(?:\r?\n|$)/m);
+    const newline = raw.includes('\r\n') ? '\r\n' : '\n';
+    const invalid = () => { throw new StudioError(400, 'Fix the frontmatter before copying ' + name); };
+    if (!match || match.index !== 0) {
+      if (/^\uFEFF?---[ \t]*\r?\n/.test(raw)) return invalid();
+      return bom + '---' + newline + 'draft: true' + newline + '---' + newline + raw.slice(bom.length);
+    }
+    const original = parseDocument(raw);
+    if (original.error) return invalid();
+    if (original.metadata.draft === true) return raw;
+    const doc = parseYaml(match[1], {schema:'core',strict:true,uniqueKeys:true});
+    if (doc.errors.length) return invalid();
+    try {
+      let updated: string;
+      if (doc.toJS() == null) {
+        if (!match[1].split(/\r?\n/).every(line => /^\s*(?:#.*)?$/.test(line))) return invalid();
+        updated = match[1] + 'draft: true' + newline;
+      } else {
+        doc.set('draft',true);
+        updated = doc.toString().replace(/\n/g,newline);
+      }
+      const content = bom + '---' + newline + updated + '---' + newline + original.content;
+      const parsed = parseDocument(content);
+      if (parsed.error || parsed.content !== original.content ||
+          !isDeepStrictEqual(parsed.metadata,{...original.metadata,draft:true})) return invalid();
+      return content;
+    } catch { return invalid(); }
+  }
+  function copyPlan(body: any) {
+    const config = collectionConfig();
+    const source = config.items.find(c=>c.id === body?.sourceId);
+    const target = config.items.find(c=>c.id === body?.targetId);
+    if (!source || !target || source.id === target.id) throw new StudioError(400,'Choose two different configured collections.');
+    const from = safePath(docs,source.path), to = safePath(docs,target.path);
+    for (const dir of [from,to]) if (fs.existsSync(dir) && !fs.lstatSync(dir).isDirectory())
+      throw new StudioError(400,'Collection folder is not a directory.');
+    const paths = entries(from);
+    if (paths.length > 500) throw new StudioError(400,'Copy supports up to 500 source documents at a time.');
+    const create: {path:string; raw:string}[] = [], existing: {path:string; status:'draft'|'published'|'invalid'}[] = [];
+    const snapshots: string[][] = [];
+    let total = 0;
+    for (const relative of paths) {
+      const name = source.path+'/'+relative, dest = target.path+'/'+relative;
+      const original = readText(fileFor(name));
+      total += Buffer.byteLength(original);
+      const file = fileFor(dest);
+      if (fs.existsSync(file)) {
+        const previous = readText(file), parsed = parseDocument(previous);
+        total += Buffer.byteLength(previous);
+        existing.push({path:dest,status:parsed.error?'invalid':parsed.metadata.draft===true?'draft':'published'});
+        snapshots.push([name,digest(original),dest,digest(previous)]);
+      } else {
+        const raw = draftCopy(original,name);
+        if (Buffer.byteLength(raw)>MAX_DOC) throw new StudioError(400,'Copied document would exceed the size limit: '+name);
+        create.push({path:dest,raw});
+        snapshots.push([name,digest(original),dest,'missing']);
+      }
+      if (total > 32*1024*1024) throw new StudioError(400,'Collection comparison exceeds 32 MB.');
+    }
+    return { source, target, create, existing, fingerprint:digest(JSON.stringify([config.version,source.id,target.id,snapshots])) };
+  }
+  app.get('/api/collection-copy', (_req,res)=>res.json({collections:collectionConfig().items}));
+  app.post('/api/collection-copy/preview',(req,res)=>{
+    const {source,target,create,existing,fingerprint} = copyPlan(req.body);
+    res.json({source,target,create:create.map(item=>item.path),existing,fingerprint});
+  });
+  app.post('/api/collection-copy',(req,res)=>{
+    if (req.body?.confirmed !== true || typeof req.body.fingerprint !== 'string')
+      throw new StudioError(400,'Preview and confirm the draft copy first.');
+    const plan = copyPlan(req.body);
+    if (plan.fingerprint !== req.body.fingerprint) throw new StudioError(409,'Collections changed on disk. Preview again before copying.');
+    const created: {name:string; raw:string}[] = [];
+    try {
+      for (const item of plan.create) {
+        const file = fileFor(item.path,true);
+        const temporary = path.join(path.dirname(file),'.ncmds-copy-'+crypto.randomBytes(8).toString('hex'));
+        try {
+          fs.writeFileSync(temporary,item.raw,{flag:'wx'});
+          fs.linkSync(temporary,file); // exclusive creation, including concurrent conflicts
+          created.push({name:item.path,raw:item.raw});
+        } finally { fs.rmSync(temporary,{force:true}); }
+      }
+    } catch (error) {
+      // Roll back our files only; never remove a file changed by another editor.
+      for (const item of created.reverse()) {
+        try {
+          const file = fileFor(item.name);
+          if (fs.lstatSync(file).isFile() && readText(file)===item.raw) fs.unlinkSync(file);
+        } catch { /* leave independently modified files alone */ }
+      }
+      throw error;
+    }
+    res.status(201).json({created:plan.create.map(item=>item.path),skipped:plan.existing.length});
+  });
 
   app.get('/api/documents', (_req, res) => res.json({ documents: entries(docs) }));
   app.get('/api/document', (req, res) => res.json(docResponse(relativePath(req.query.path, '.md'))));
