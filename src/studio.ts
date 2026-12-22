@@ -15,6 +15,7 @@ import { studioGit } from './studio-git';
 import { readRedirects, retargetRedirects } from './redirects';
 import { resolveTheme } from './theme';
 import { settingsModel, patchSettings } from './studio-settings';
+import { imageMime, imageUrl, validImageSignature } from './studio-images';
 
 const engine = path.resolve(__dirname, '../..');
 const MAX_DOC = 2 * 1024 * 1024;
@@ -361,20 +362,64 @@ export function createStudioApp(projectDirectory: string, token: string) {
     res.json(settings());
   });
 
-  const imageTypes: Record<string, string> = { '.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.avif':'image/avif','.bmp':'image/bmp' };
+  function imageFile(scope: unknown, name: unknown) {
+    const relative=relativePath(name);
+    if (!imageMime(relative)) throw new StudioError(400,'Use a supported raster image');
+    if(scope==='public')return safePath(publicDir,'images/'+relative);
+    if(scope==='docs')return safePath(docs,relative);
+    throw new StudioError(400,'Invalid image scope');
+  }
+  app.get('/api/images',(_req,res)=>{
+    const images:{scope:'public'|'docs';path:string;url:string;bytes:number}[]=[];
+    const roots=[{scope:'public' as const,folder:safePath(publicDir,'images')},{scope:'docs' as const,folder:docs}];
+    let visited=0,truncated=false;
+    for(const {scope,folder} of roots){
+      if(!fs.existsSync(folder))continue;
+      if(!fs.lstatSync(folder).isDirectory())throw new StudioError(400,'Image folder is not a directory');
+      const pending=[{dir:folder,prefix:''}];
+      while(pending.length&&!truncated){
+        const {dir,prefix}=pending.pop()!;
+        // Check the full path again before traversing a queued directory.
+        if(prefix)safePath(folder,prefix.slice(0,-1));
+        for(const entry of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+          if(++visited>20000||images.length>=1000){truncated=true;break;}
+          if(entry.name.startsWith('.')||entry.isSymbolicLink())continue;
+          const relative=prefix+entry.name;
+          try{relativePath(relative);}catch{continue;}
+          if(entry.isDirectory())pending.push({dir:path.join(dir,entry.name),prefix:relative+'/'});
+          else if(entry.isFile()&&imageMime(relative)){
+            const stat=fs.lstatSync(imageFile(scope,relative));
+            if(stat.isFile())images.push({scope,path:relative,url:imageUrl(scope,relative),bytes:stat.size});
+          }
+        }
+      }
+      if(truncated)break;
+    }
+    images.sort((a,b)=>a.scope===b.scope?a.path.localeCompare(b.path,undefined,{numeric:true}):a.scope==='public'?-1:1);
+    res.json({images,truncated});
+  });
+  app.get('/api/images/preview',(req,res)=>{
+    const file=imageFile(req.query.scope,req.query.path);
+    if(!fs.existsSync(file))throw new StudioError(404,'Image not found');
+    const stat=fs.lstatSync(file);
+    if(!stat.isFile()||stat.size>MAX_IMAGE)throw new StudioError(400,'Preview supports images up to 5 MB');
+    const data=fs.readFileSync(file);
+    if(!validImageSignature(file,data))throw new StudioError(400,'Image contents do not match its format');
+    res.json({data:'data:'+imageMime(file)+';base64,'+data.toString('base64')});
+  });
   app.post('/api/image', (req, res) => {
     const name = relativePath(req.body?.name);
     if (name.includes('/')) throw new StudioError(400, 'Use an image filename');
-    const extension = path.extname(name).toLowerCase();
-    if (!Object.hasOwn(imageTypes, extension)) throw new StudioError(400, 'Use a PNG, JPEG, GIF, WebP, AVIF or BMP image');
+    if (!imageMime(name)) throw new StudioError(400, 'Use a PNG, JPEG, GIF, WebP, AVIF or BMP image');
     const encoded = boundedString(req.body?.data, Math.ceil(MAX_IMAGE / 3) * 4, 'image');
     if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) throw new StudioError(400, 'Invalid image encoding');
     const data = Buffer.from(encoded, 'base64');
     if (!data.length || data.length > MAX_IMAGE) throw new StudioError(400, 'Image exceeds 5 MB');
+    if (!validImageSignature(name,data)) throw new StudioError(400,'Image contents do not match its format');
     const target = safePath(publicDir, 'images/' + name, true);
     if (fs.existsSync(target)) throw new StudioError(409, 'Image already exists');
     fs.writeFileSync(target, data, { flag: 'wx' });
-    res.status(201).json({ url: '/static/images/' + encodeURIComponent(name) });
+    res.status(201).json({ url: imageUrl('public',name) });
   });
 
   app.post('/api/blocks', (req, res) => {
@@ -429,12 +474,17 @@ export function createStudioApp(projectDirectory: string, token: string) {
       try {
         const uri = decodeURIComponent(href.split(/[?#]/)[0]);
         const root = uri.startsWith('/static/') ? publicDir : docs;
-        const relative = uri.startsWith('/static/') ? uri.slice(8) : path.posix.normalize(path.posix.join(path.posix.dirname(name), uri));
-        const type = imageTypes[path.extname(relative).toLowerCase()];
+        const relative = uri.startsWith('/static/') ? uri.slice(8)
+          : uri.startsWith('/docs-assets/') ? uri.slice(13)
+          : uri.startsWith('/docs/') ? uri.slice(6)
+          : uri.startsWith('/') ? '' : path.posix.normalize(path.posix.join(path.posix.dirname(name), uri));
+        const type = imageMime(relative);
         if (!type || /^(https?:|\/\/|data:)/i.test(uri)) throw new Error();
         const file = safePath(root, relative);
         if (!fs.statSync(file).isFile() || fs.statSync(file).size > MAX_IMAGE) throw new Error();
-        child.attrSet('src', 'data:' + type + ';base64,' + fs.readFileSync(file).toString('base64'));
+        const data=fs.readFileSync(file);
+        if(!validImageSignature(file,data))throw new Error();
+        child.attrSet('src', 'data:' + type + ';base64,' + data.toString('base64'));
       } catch { child.attrSet('src', ''); }
     }
     res.json({ html: md.renderer.render(tokens, md.options, {}), palette });
