@@ -272,6 +272,7 @@ function buildNavigation(): NavItem[] {
 let navigation = buildNavigation();
 
 type BrokenLink = {
+  kind: 'link' | 'image';
   source: string;
   href: string;
   reason: string;
@@ -284,6 +285,7 @@ type DocsGraph = {
   outgoing: Map<string, Set<string>>;
   incoming: Map<string, Set<string>>;
   broken_links: BrokenLink[];
+  headingSlugsByDoc: Map<string, Set<string>>;
   orphan_docs: string[];
   page_word_count: Map<string, number>;
   page_reading_time_minutes: Map<string, number>;
@@ -664,7 +666,7 @@ function getDocsGraph(): DocsGraph {
         if (src && !isExternalHref(src)) health.references++;
         if (src && !isExternalHref(src) && !resolveLocalImage(source, src)) {
           health.broken++;
-          broken_links.push({ source, href: src, reason: 'Local image is missing or unsupported' });
+          broken_links.push({ kind:'image', source, href: src, reason: 'Local image is missing or unsupported' });
         }
         continue;
       }
@@ -680,7 +682,7 @@ function getDocsGraph(): DocsGraph {
       if (!docPathSet.has(targetDocPath) || !contentByDoc.has(targetDocPath)) {
         health.broken++;
         broken_links.push({
-          source,
+          kind:'link', source,
           href,
           reason: `Target document "${targetDocPath}" not found`
         });
@@ -692,7 +694,7 @@ function getDocsGraph(): DocsGraph {
         if (!slugs || !slugs.has(anchor)) {
           health.broken++;
           broken_links.push({
-            source,
+            kind:'link', source,
             href,
             reason: `Anchor "#${anchor}" not found in "${targetDocPath}"`
           });
@@ -728,6 +730,7 @@ function getDocsGraph(): DocsGraph {
     outgoing,
     incoming,
     broken_links,
+    headingSlugsByDoc,
     orphan_docs,
     page_word_count,
     page_reading_time_minutes
@@ -743,7 +746,12 @@ export function checkDocumentation() {
     message: link.reason + ' (' + link.href + ')'
   }))];
   if (!navigation.length) errors.push({ file: 'docs', message: 'No Markdown documents found' });
-  return { pages: navigation.length, errors, orphan_docs: graph.orphan_docs, health: graph.health };
+  const files=new Map(navigation.map(item=>[item.path,item.file.replace(/\\/g,'/')]));
+  return { pages: navigation.length, errors, orphan_docs: graph.orphan_docs, health: graph.health,
+    diagnostics: graph.diagnostics.map(item=>({...item,file:item.file.replace(/\\/g,'/')})),
+    broken_links: graph.broken_links.map(link=>({...link,file:files.get(link.source)??link.source})),
+    documents: navigation.map(item=>({path:item.path,file:files.get(item.path)!,title:item.title,anchors:[...(graph.headingSlugsByDoc.get(item.path)??[])]}))
+  };
 }
 
 function pickPreviousNext(docPath: string): { prevDoc: NavItem | null; nextDoc: NavItem | null } {

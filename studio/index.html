@@ -94,6 +94,25 @@
       </footer>
     </form>
   </dialog>
+  <dialog id="audit-dialog" aria-labelledby="audit-heading">
+    <section class="audit-panel">
+      <header class="dialog-heading"><div><h2 id="audit-heading">Documentation health</h2><p class="muted small">Check saved published pages, links, images and metadata.</p></div><button type="button" class="close" data-close="audit-dialog" aria-label="Close health report">×</button></header>
+      <p id="audit-status" role="status" aria-live="polite"></p>
+      <div id="audit-summary" class="audit-summary" hidden></div>
+      <div id="audit-content" hidden>
+        <label>Show issues<select id="audit-filter"><option value="links">Broken links and images</option><option value="metadata">Metadata errors</option><option value="quality">Quality suggestions</option></select></label>
+        <div id="audit-results" class="audit-results"></div>
+        <section id="audit-repair" class="audit-repair" hidden>
+          <h3>Choose a replacement</h3><p id="audit-old" class="muted small"></p>
+          <div id="audit-doc-target"><label>Document<select id="audit-target"></select></label><label>Heading (optional)<select id="audit-anchor"></select></label></div>
+          <div id="audit-image-target" hidden><button type="button" class="button secondary" id="audit-choose-image">Choose existing image</button><p id="audit-image-selection" class="muted small"></p></div>
+          <p class="muted small">Studio will stage the change in the editor for review. Nothing is written until you save the document.</p>
+          <div class="dialog-actions"><button type="button" class="button secondary" id="audit-cancel-repair">Cancel</button><button type="button" class="button primary" id="audit-apply" disabled>Review correction</button></div>
+        </section>
+      </div>
+      <footer class="dialog-actions"><button type="button" class="button secondary" data-close="audit-dialog">Close</button><button type="button" class="button primary" id="audit-refresh">Run check</button></footer>
+    </section>
+  </dialog>
   <dialog id="media-dialog" aria-labelledby="media-heading">
     <section class="media-panel">
       <header class="dialog-heading"><div><h2 id="media-heading">Media library</h2><p class="muted small">Reuse project images or upload a new one.</p></div><button type="button" class="close" data-close="media-dialog" aria-label="Close media library">×</button></header>

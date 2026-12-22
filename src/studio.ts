@@ -16,6 +16,7 @@ import { readRedirects, retargetRedirects } from './redirects';
 import { resolveTheme } from './theme';
 import { settingsModel, patchSettings } from './studio-settings';
 import { imageMime, imageUrl, validImageSignature } from './studio-images';
+import { repairDestination } from './studio-repair';
 
 const engine = path.resolve(__dirname, '../..');
 const MAX_DOC = 2 * 1024 * 1024;
@@ -491,6 +492,60 @@ export function createStudioApp(projectDirectory: string, token: string) {
   });
 
   let building = false;
+  app.post('/api/check', async (_req,res)=>{
+    if(building)throw new StudioError(409,'A build or check is already running');
+    building=true;
+    try{
+      const report=await new Promise<unknown>((resolve,reject)=>{
+        const child=spawn(process.execPath,[path.join(engine,'bin/ncmds.cjs'),'check','--json'],{cwd:project,windowsHide:true,stdio:['ignore','pipe','pipe']});
+        const chunks:Buffer[]=[];let bytes=0,tooLarge=false,timedOut=false;
+        child.stdout.on('data',(data:Buffer)=>{
+          bytes+=data.length;if(bytes>4*1024*1024){tooLarge=true;child.kill();return;}chunks.push(data);
+        });
+        child.stderr.resume(); // No configuration or provider details are returned through this API.
+        const timer=setTimeout(()=>{timedOut=true;child.kill();},120000);
+        child.once('error',()=>{clearTimeout(timer);reject(new StudioError(500,'Could not start the documentation checker'));});
+        child.once('close',code=>{
+          clearTimeout(timer);
+          if(tooLarge)return reject(new StudioError(413,'Documentation report exceeds 4 MB'));
+          if(timedOut||code!==0&&code!==1)return reject(new StudioError(422,'Documentation check did not complete'));
+          try{
+            const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            if(typeof value.pages!=='number'||!Array.isArray(value.errors)||!Array.isArray(value.broken_links)||!Array.isArray(value.documents))throw new Error();
+            resolve(value);
+          }catch{reject(new StudioError(422,'Could not read the documentation report. Check your project configuration.'));}
+        });
+      });
+      res.json(report);
+    }finally{building=false;}
+  });
+  app.post('/api/link-repair',(req,res)=>{
+    const name=relativePath(req.body?.path,'.md'),raw=readText(fileFor(name));
+    requireVersion(raw,req.body?.version);
+    const parsed=parseDocument(raw),kind=req.body?.kind;
+    if(parsed.error||parsed.metadata.draft===true)throw new StudioError(400,'Repair requires a published document with valid frontmatter');
+    if(Buffer.byteLength(raw)>512*1024)throw new StudioError(400,'Open this large document and edit the link manually');
+    const href=boundedString(req.body?.href,2000,'link destination');
+    let destination:string;
+    if(kind==='link'){
+      const target=relativePath(req.body?.target?.path,'.md');
+      const targetDoc=parseDocument(readText(fileFor(target)));
+      if(targetDoc.error||targetDoc.metadata.draft===true)throw new StudioError(400,'Choose a published document with valid frontmatter');
+      const heading=boundedString(req.body?.target?.anchor??'',300,'heading');
+      if(heading&&!md.parse(targetDoc.content,{}).some(token=>token.type==='heading_open'&&token.attrGet('id')===heading))
+        throw new StudioError(409,'The selected heading no longer exists. Run the check again.');
+      const encode=(part:string)=>encodeURIComponent(part).replace(/[!'()*]/g,char=>'%'+char.charCodeAt(0).toString(16).toUpperCase());
+      destination='/docs/'+target.slice(0,-3).split('/').map(encode).join('/')+(heading?'#'+encode(heading):'');
+    }else if(kind==='image'){
+      const scope=req.body?.target?.scope,relative=relativePath(req.body?.target?.path);
+      const file=imageFile(scope,relative);
+      if(!fs.existsSync(file)||!fs.lstatSync(file).isFile())throw new StudioError(409,'The selected image no longer exists');
+      destination=imageUrl(scope,relative);
+    }else throw new StudioError(400,'Invalid link type');
+    const updated=repairDestination(md,parsed.content,kind,href,destination);
+    if(updated===null)throw new StudioError(409,'This destination is repeated or uses ambiguous Markdown. Open the document and edit it manually.');
+    res.json({raw:raw.slice(0,raw.length-parsed.content.length)+updated,destination});
+  });
   app.post('/api/build', async (req, res) => {
     if (building) { res.status(409).json({ error: 'A build is already running' }); return; }
     const mode = req.body?.mode === 'index' ? 'index' : req.body?.mode === 'check' ? 'check' : req.body?.mode === 'hybrid' ? 'hybrid' : req.body?.mode === 'static' ? 'static' : '';
